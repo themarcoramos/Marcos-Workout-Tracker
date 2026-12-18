@@ -16,6 +16,8 @@ var PRECACHE = [
     "custom-edit.html",
     "custom-day.html",
     "custom.js",
+    "backup.html",
+    "backup.js",
     "exercises.js",
     "day1-legs.html",
     "day2-push.html",

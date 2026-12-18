@@ -110,6 +110,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tile.resume { background: linear-gradient(135deg, rgba(10,95,208,.35), rgba(47,140,255,.12)); border-color: rgba(47,140,255,.55); }
 .tile.resume .tile-sub strong { color: var(--text); font-weight: 600; }
 
+.tile.quiet { background: transparent; }
+.tile.quiet .tile-title { font-size: 1.35rem; }
+.tile-flag[hidden] { display: none; }
+
 /* ---------- exercise blocks ---------- */
 .lifts { display: grid; gap: 14px; margin-top: 20px; }
 
@@ -385,6 +389,16 @@ details.own input, details.own select {
 details.own input:focus, details.own select:focus { border-color: var(--blue); outline: none; box-shadow: 0 0 0 3px rgba(47,140,255,.25); }
 .form-error { color: #ff9b94; font-size: 0.92rem; }
 .form-error:empty { display: none; }
+
+/* ---------- backup and restore ---------- */
+.notice[hidden], .preview[hidden] { display: none; }
+.notice.good { background: rgba(53,208,127,.08); border-color: rgba(53,208,127,.45); color: #a9ecc8; overflow-wrap: anywhere; }
+.btn:disabled { opacity: .4; cursor: default; filter: none; }
+.file-btn { cursor: pointer; position: relative; }
+.file-btn:focus-within { outline: 2px solid var(--blue); outline-offset: 2px; }
+.preview { margin-top: 16px; padding: 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line-strong); }
+.preview h3 { font-family: var(--font-display); font-weight: 700; font-size: 1.45rem; line-height: 1.1; }
+.preview .section-note { margin-top: 10px; }
 
 @media (max-width: 380px) {
     .set { grid-template-columns: 1.5rem minmax(0, 1fr) 3.9rem 3.1rem 2.5rem; gap: 5px; }

@@ -340,6 +340,13 @@
         tile.classList.toggle("is-done", total > 0 && done === total);
     }
     function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
+    var BACKUP_EVERY = 14;   // days before the home page reminds you to back up again
+    function hasLogs() {
+        try {
+            for (var i = 0; i < localStorage.length; i++) { if (/^hist:|^custom:program$/.test(localStorage.key(i))) { return true; } }
+        } catch (e) { /* ignore */ }
+        return false;
+    }
     function initMenu() {
         var P = window.PROGRAM;
         if (!P) { return; }
@@ -371,6 +378,12 @@
             } else if (scope === "custom") {
                 var cp = readJSON("custom:program"), nd = cp && Array.isArray(cp.days) ? cp.days.length : 0;
                 setTile(tile, 0, 0, nd ? plural(nd, "day") + " built" : "Nothing built yet");
+            } else if (scope === "backup") {
+                var lastB = parseInt(store.get("backup:last"), 10), days = lastB ? Math.floor((Date.now() - lastB) / 864e5) : 0;
+                var due = hasLogs() && (!lastB || days >= BACKUP_EVERY);
+                setTile(tile, 0, 0, lastB ? "Last backup " + (days < 1 ? "in the past day" : plural(days, "day") + " ago") : "Keep a copy of your workouts");
+                var flag = tile.querySelector("[data-backup-due]");
+                if (flag) { flag.hidden = !due; }
             } else if (scope === "program") {
                 var wk = 0, nw = 0, st2 = 0, dn2 = 0;
                 P.phases.forEach(function (p) { p.weeks.forEach(function (w) {
@@ -382,6 +395,7 @@
         });
         var resume = document.getElementById("resume");
         if (resume) {
+            resume.hidden = true;
             var last = readJSON("lastDay");
             var customDay = null;
             if (last && typeof last.href === "string") {
@@ -401,6 +415,15 @@
 
     document.addEventListener("DOMContentLoaded", function () {
         if (document.querySelector(".lift")) { initDay(); } else { initMenu(); }
+    });
+
+    // Coming back with the back button can show an old copy of the page. Refresh the tiles, and reload
+    // completely if a backup was restored in the meantime.
+    var restoredAt = store.get("backup:restored");
+    window.addEventListener("pageshow", function (e) {
+        if (!e.persisted) { return; }
+        if (store.get("backup:restored") !== restoredAt) { location.reload(); return; }
+        if (!document.querySelector(".lift")) { initMenu(); }
     });
 
     // ---------- installable app: offline support ----------

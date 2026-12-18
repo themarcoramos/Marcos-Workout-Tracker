@@ -1,16 +1,14 @@
-/* Marco's Workout Plans: shared behaviour for every page.
+/* Marco's Workout Plans: shared behaviour for every page. Needs data.js, which does the saving.
    Everything you log is saved in this browser (localStorage), keyed by each field's id. */
 (function () {
     "use strict";
 
-    // ---------- storage (never throws, e.g. private mode) ----------
-    var store = {
-        get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-        set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
-    };
-    function readJSON(k) { try { return JSON.parse(store.get(k)); } catch (e) { return null; } }
+    var WK = window.WK, readJSON = WK.readJSON;
+    var store = { get: WK.get, set: WK.put };
 
     var PAGE = (document.body && document.body.dataset.page) || location.pathname.split("/").pop();
+    // This workout's id in the history. Pages of the PPL program get a new one each time the program is restarted.
+    var WORKOUT = PAGE.indexOf("custom-day.html") === 0 ? PAGE : WK.pplId(PAGE);
 
     // ---------- RPE helpers ----------
     var RPE_TEXT = {
@@ -55,25 +53,26 @@
     };
 
     window.saveData = function (el) {
+        var lift = el.closest(".lift"), set = el.closest(".set");
         if (el.type === "checkbox") {
             store.set(el.id, el.checked);
             if (el.checked && el.classList.contains("work-checkbox")) { onSetDone(el); }
-            var set = el.closest(".set");
             if (set && el.checked) { recordHistory(set); }
         } else {
             store.set(el.id, el.value);
             if (el.tagName === "SELECT") {
                 window.updateLink(el);
-                var lift = el.closest(".lift");
                 if (lift) { renderLast(lift); refreshHints(lift); }
             } else {
                 if (el.classList.contains("rpe-field")) { renderRpe(el); }
-                var s = el.closest(".set");
-                var box = s && s.querySelector("input[type=checkbox]");
-                if (s && box && box.checked) { recordHistory(s); }
-                var l = el.closest(".lift");
-                if (l && el.classList.contains("weight-input")) { refreshHints(l); }
+                var box = set && set.querySelector("input[type=checkbox]");
+                if (set && box && box.checked) { recordHistory(set); }
+                if (lift && el.classList.contains("weight-input")) { refreshHints(lift); }
             }
+        }
+        if (lift) {
+            saveWorkout();
+            renderRecords(el.type === "checkbox" && el.checked ? el : null);
         }
         updateProgress();
     };
@@ -87,39 +86,262 @@
         if (!setEl.classList.contains("work")) { return; }
         var lift = setEl.closest(".lift");
         var w = setEl.querySelector(".weight-input");
-        var r = setEl.querySelector(".rpe-field");
+        var r = setEl.querySelector(".rpe-field"), n = setEl.querySelector(".reps-field");
         if (!lift || !w || w.value === "") { return; }
-        store.set("hist:" + exerciseName(lift), JSON.stringify({ w: w.value, r: r ? r.value : "", t: Date.now(), p: PAGE }));
+        // Keep the set before this workout too (b), so "Last time" doesn't vanish once you log today's.
+        var key = "hist:" + exerciseName(lift), old = readJSON(key);
+        var b = !old ? null : old.p === WORKOUT ? old.b : { w: old.w, n: old.n, r: old.r };
+        store.set(key, JSON.stringify({ w: w.value, n: n ? n.value : "", r: r ? r.value : "", t: Date.now(), p: WORKOUT, b: b || undefined }));
+    }
+    // The last set of an exercise from an earlier workout, so it stays up while you log today's.
+    var earlier = null;
+    function lastTime(name) {
+        if (!earlier) {
+            var mine = WK.workout(WORKOUT), until = mine ? mine.t : Date.now();
+            earlier = WK.workouts().filter(function (r) { return r.id !== WORKOUT && r.t <= until; });
+        }
+        for (var i = earlier.length - 1; i >= 0; i--) {
+            var s = earlier[i].s.filter(function (x) { return x.x === name && x.w > 0; }).pop();
+            if (s) { return { w: String(s.w), n: s.n, r: s.e }; }
+        }
+        var h = readJSON("hist:" + name);   // logged before workout history existed
+        if (h && h.p === WORKOUT) { h = h.b; }
+        return h && h.w ? h : null;
     }
     function renderLast(lift) {
-        var chip = lift.querySelector(".chip.last");
+        var chip = lift.querySelector(".chip.last"), h = chip && lastTime(exerciseName(lift));
         if (!chip) { return; }
-        var h = readJSON("hist:" + exerciseName(lift));
-        if (h && h.p !== PAGE && h.w) {
-            chip.textContent = "Last time: " + h.w + " lb" + (h.r ? " at RPE " + h.r : "");
-            chip.hidden = false;
-        } else {
-            chip.hidden = true;
-        }
+        chip.hidden = !h;
+        if (h) { chip.textContent = "Last time " + h.w + " lb" + (h.n ? " × " + h.n : "") + (h.r ? " at RPE " + h.r : ""); }
     }
     function refreshHints(lift) {
-        var h = readJSON("hist:" + exerciseName(lift));
-        var carry = h && h.p !== PAGE && h.w ? h.w : "";
+        var h = lastTime(exerciseName(lift)), carry = h ? h.w : "";
         lift.querySelectorAll(".set.work .weight-input").forEach(function (inp) {
             inp.placeholder = carry || "lbs";
             if (inp.value !== "") { carry = inp.value; }
         });
     }
+    // Ticking a set without typing accepts the grey numbers: last time's weight and the low end of the rep target.
+    function accept(field) {
+        if (field && field.value === "" && /^\d+(\.\d+)?$/.test(field.placeholder)) {
+            field.value = field.placeholder;
+            store.set(field.id, field.value);
+        }
+    }
     function onSetDone(box) {
         var set = box.closest(".set");
-        var w = set && set.querySelector(".weight-input");
-        if (w && w.value === "" && /^\d+(\.\d+)?$/.test(w.placeholder)) {
-            w.value = w.placeholder;
-            store.set(w.id, w.value);
-        }
+        if (set) { accept(set.querySelector(".weight-input")); accept(set.querySelector(".reps-field")); }
         var lift = box.closest(".lift");
         var secs = lift ? parseInt(lift.dataset.rest || "0", 10) : 0;
         if (secs > 0) { startRest(secs, "Rest"); }
+    }
+
+    // ---------- reps ----------
+    // "10–12 reps" starts at 10, "8+8 reps" is 16, and AMRAP or timed sets have no number to suggest.
+    function targetReps(text) {
+        var t = text.replace(/\s*reps?\s*$/i, "").trim(), plus = /^\d+(\s*\+\s*\d+)+$/.test(t);
+        if (plus) { return String(t.split("+").reduce(function (n, x) { return n + parseInt(x, 10); }, 0)); }
+        var m = /^(\d+)(?:\s*[-–]\s*\d+)?$/.exec(t);
+        return m ? m[1] : "";
+    }
+    // Adds a box for the reps you actually did to every work set; the target stays beside it.
+    function addRepFields() {
+        document.querySelectorAll(".set.head").forEach(function (head) {
+            var label = document.createElement("span");
+            label.textContent = "Reps";
+            head.insertBefore(label, head.children[3]);
+        });
+        document.querySelectorAll(".set.work").forEach(function (set) {
+            var w = set.querySelector(".weight-input"), target = set.querySelector(".reps");
+            if (!w) { return; }
+            var r = document.createElement("input");
+            r.type = "number"; r.className = "field reps-field"; r.id = w.id.replace(/-w$/, "-reps");
+            r.inputMode = "numeric"; r.min = "0"; r.max = "999"; r.step = "1";
+            r.placeholder = (target && targetReps(target.textContent)) || "–";
+            r.setAttribute("aria-label", (w.getAttribute("aria-label") || "").replace(/weight in pounds$/, "reps you did"));
+            r.addEventListener("input", function () { window.saveData(r); });
+            w.parentNode.insertBefore(r, w.nextSibling);
+        });
+    }
+
+    // ---------- workout history and records ----------
+    var before = {};   // sets that were already ticked before history existed, so they get no date
+    function saveWorkout() {
+        var old = WK.workout(WORKOUT), seen = {}, now = Date.now(), sets = [];
+        if (old) { old.s.forEach(function (s) { seen[s.i] = s; }); }
+        document.querySelectorAll(".lift").forEach(function (lift) {
+            lift.querySelectorAll(".set.work").forEach(function (set) {
+                var w = set.querySelector(".weight-input"), box = set.querySelector("input[type=checkbox]");
+                if (!w || !box || !box.checked) { return; }
+                var n = set.querySelector(".reps-field"), e = set.querySelector(".rpe-field"), id = box.id;
+                sets.push({
+                    i: id, x: exerciseName(lift), w: parseFloat(w.value) || 0, n: n && n.value !== "" ? parseInt(n.value, 10) || 0 : null,
+                    e: e ? e.value : "", t: seen[id] ? seen[id].t : before[id] ? null : now
+                });
+            });
+        });
+        if (!sets.length) { WK.drop("wk:" + WORKOUT); return; }
+        var ok = store.set("wk:" + WORKOUT, JSON.stringify({
+            t: old ? old.t : now, u: now, l: document.body.dataset.label || "", p: PAGE,
+            q: document.querySelectorAll(".work-checkbox").length, s: sets
+        }));
+        if (!ok) { banner("Couldn't save that set", "Your browser's storage is full or turned off."); }
+    }
+    function recordText(f) {
+        return f.kind === "weight" ? "Heaviest yet, up from " + WK.commas(f.was) + " lb" : "Most reps at this weight, up from " + f.was;
+    }
+    var announced = {};
+    function renderRecords(ticked) {
+        var marks = {};
+        WK.recordsIn(WORKOUT).forEach(function (f) { marks[f.i] = f; });
+        document.querySelectorAll(".work-checkbox").forEach(function (box) {
+            var num = box.closest(".set").querySelector(".set-num"), pr = num.querySelector(".pr");
+            if (marks[box.id] && !pr) {
+                pr = document.createElement("span"); pr.className = "pr"; pr.textContent = "PR";
+                num.appendChild(pr);
+            } else if (!marks[box.id] && pr) { pr.remove(); }
+        });
+        var f = ticked && marks[ticked.id], said = f && f.x + f.w + f.kind + f.n;
+        if (f && announced[f.i] !== said) {
+            announced[f.i] = said;
+            banner("New record: " + f.x, WK.setText(f.w, f.n) + ". " + recordText(f) + ".", null, "🏆");
+            if (navigator.vibrate) { try { navigator.vibrate(60); } catch (e) { /* ignore */ } }
+        }
+    }
+
+    // ---------- banner and confirmation ----------
+    var bannerEl = null, bannerT = null;
+    function banner(title, text, action, icon) {
+        if (!bannerEl) {
+            bannerEl = document.createElement("div");
+            bannerEl.className = "banner"; bannerEl.setAttribute("role", "status");
+            document.body.appendChild(bannerEl);
+        }
+        bannerEl.textContent = "";
+        function part(tag, cls, str, host) { var x = document.createElement(tag); x.className = cls; x.textContent = str; (host || bannerEl).appendChild(x); return x; }
+        if (icon) { part("span", "banner-icon", icon).setAttribute("aria-hidden", "true"); }
+        var body = part("div", "banner-body", "");
+        part("strong", "", title, body); part("span", "", text, body);
+        if (action) {
+            var b = part("button", "banner-btn", action.label); b.type = "button";
+            b.addEventListener("click", action.run);
+        }
+        clearTimeout(bannerT);
+        requestAnimationFrame(function () { bannerEl.classList.add("is-on"); });
+        bannerT = setTimeout(function () { bannerEl.classList.remove("is-on"); }, action ? 10000 : 5000);
+    }
+    function confirmFirst(opts) {
+        var d = document.createElement("dialog");
+        d.className = "alert"; d.setAttribute("aria-labelledby", "alert-title"); d.setAttribute("aria-describedby", "alert-text");
+        d.innerHTML = '<h2 id="alert-title"></h2><p id="alert-text"></p><div class="alert-btns"><button type="button" data-no autofocus>Cancel</button><button type="button" data-yes></button></div>';
+        d.querySelector("h2").textContent = opts.title;
+        d.querySelector("p").textContent = opts.text;
+        d.querySelector("[data-yes]").textContent = opts.action;
+        d.addEventListener("click", function (e) {
+            if (e.target.closest("[data-yes]")) { d.close(); opts.run(); } else if (e.target.closest("[data-no]")) { d.close(); }
+        });
+        d.addEventListener("close", function () { d.remove(); });
+        document.body.appendChild(d);
+        d.showModal();
+    }
+    // After a reset the page reloads, then offers to take it back.
+    function reloadWith(title, text) {
+        try { sessionStorage.setItem("note", JSON.stringify({ title: title, text: text })); } catch (e) { /* ignore */ }
+        location.reload();
+    }
+    function showNote() {
+        var n = null;
+        try { n = JSON.parse(sessionStorage.getItem("note")); sessionStorage.removeItem("note"); } catch (e) { /* ignore */ }
+        if (!n) { return; }
+        banner(n.title, n.text, WK.undoInfo() ? { label: "Undo", run: function () { if (WK.undo()) { location.reload(); } } } : null);
+    }
+    function initRestart() {
+        var b = document.getElementById("restart");
+        if (!b) { return; }
+        b.disabled = !WK.anyLogged();
+        b.addEventListener("click", function () {
+            confirmFirst({
+                title: "Restart the program?",
+                text: "This clears every weight, rep count, RPE and checkmark in all 13 weeks. Your records, workout history and exercise swaps stay.",
+                action: "Restart",
+                run: function () { WK.restartProgram(); reloadWith("Program restarted", "Every week is ready to go again."); }
+            });
+        });
+    }
+
+    // ---------- after the workout ----------
+    function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+    function dayName(label) { return String(label).split(", ").pop(); }
+    function row(a, b, sub) {
+        return '<li><span class="row-main"><span class="log-name">' + esc(a) + '</span>' + (sub ? '<span class="row-sub">' + esc(sub) + '</span>' : "") + '</span><span class="log-meta">' + esc(b) + '</span></li>';
+    }
+    // Shows the summary for the workout on this page. done() runs when it's closed with the Done button.
+    window.showSummary = function (done, always) {
+        stopRest();
+        if (bannerEl) { bannerEl.classList.remove("is-on"); }
+        if (!WK.workout(WORKOUT)) { saveWorkout(); }   // sets ticked before history existed
+        var r = WK.workout(WORKOUT);
+        if (!r) {
+            if (always) { done(); } else { banner("Nothing to add up yet", "Check off a set first, then finish the workout."); }
+            return;
+        }
+        var total = WK.volume(r), like = WK.compare(total, WORKOUT), prs = WK.topRecords(WK.recordsIn(WORKOUT)), name = dayName(r.l);
+        var last = WK.workouts().filter(function (o) { return o.id !== WORKOUT && o.t < r.t && dayName(o.l) === name; }).pop();
+        var noReps = r.s.filter(function (s) { return s.w > 0 && s.n === null; }).length;
+        var d = document.createElement("dialog");
+        d.className = "sheet summary"; d.setAttribute("aria-labelledby", "summary-title");
+        d.innerHTML = '<div class="sheet-inner"><div class="sheet-grab"></div>' +
+            '<p class="summary-kicker">' + esc(r.l) + '</p>' +
+            '<h2 id="summary-title">' + (r.s.length >= r.q || document.body.classList.contains("is-complete-day") ? "Workout complete" : "Nice work") + '</h2>' +
+            (total > 0
+                ? '<div class="summary-hero">' + (like ? '<div class="summary-icon" aria-hidden="true">' + like.icon + '</div>' : "") +
+                  '<p class="summary-total">' + WK.commas(total) + ' <small>lb</small></p>' +
+                  '<p class="summary-like">You lifted ' + (like ? esc(like.text) : "that in total") + '.</p></div>'
+                : '<p class="summary-like">Add weight and reps to your sets to see how much you lifted.</p>') +
+            (prs.length ? '<h3>' + (prs.length === 1 ? "New record" : prs.length + " new records") + '</h3><ul class="log-list gold">' +
+                prs.map(function (f) { return row(f.x, WK.setText(f.w, f.n), recordText(f)); }).join("") + '</ul>' : "") +
+            '<ul class="log-list">' +
+            row("Sets", document.querySelectorAll(".work-checkbox:checked").length + " of " + r.q) + row("Reps", WK.commas(WK.reps(r))) +
+            (last && WK.volume(last) > 0 ? row("Last " + name + " workout", WK.commas(WK.volume(last)) + " lb", WK.ago(last.t)) : "") + '</ul>' +
+            '<p class="summary-note">Total is weight times reps for every set you checked off. Warm-ups aren\'t included.' +
+            (noReps ? " " + plural(noReps, "set") + " without reps " + (noReps === 1 ? "isn't" : "aren't") + " counted." : "") + '</p>' +
+            '<button type="button" class="btn" data-done>Done</button></div>';
+        var finished = false;
+        d.addEventListener("click", function (e) {
+            if (e.target === d) { d.close(); } else if (e.target.closest("[data-done]")) { finished = true; d.close(); }
+        });
+        d.addEventListener("close", function () { d.remove(); if (finished || always) { done(); } });
+        document.body.appendChild(d);
+        d.showModal();
+        d.scrollTop = 0;
+    };
+    function addDayActions() {
+        var host = document.getElementById("day-actions"), back = document.querySelector(".back-link");
+        if (!host) {
+            host = document.createElement("div");
+            host.className = "day-actions";
+            host.innerHTML = '<button type="button" class="btn" data-finish>Finish workout</button>';
+            document.querySelector(".lifts").insertAdjacentElement("afterend", host);
+            host.querySelector("[data-finish]").addEventListener("click", function () {
+                window.showSummary(function () { location.href = back ? back.href : "index.html"; });
+            });
+        }
+        var clear = document.createElement("button");
+        clear.type = "button"; clear.className = "btn plain-red"; clear.textContent = "Clear this workout";
+        clear.addEventListener("click", function () {
+            confirmFirst({
+                title: "Clear this workout?",
+                text: "This removes the weights, reps, RPE and checkmarks on this page, and takes them out of your records.",
+                action: "Clear",
+                run: function () {
+                    var ids = [];
+                    document.querySelectorAll(".lift input[id]").forEach(function (f) { ids.push(f.id); });
+                    WK.clearWorkout(WORKOUT, ids);
+                    reloadWith("Workout cleared", "This page is empty again.");
+                }
+            });
+        });
+        host.appendChild(clear);
     }
 
     // ---------- progress ----------
@@ -276,6 +498,8 @@
 
     // ---------- day page ----------
     function initDay() {
+        addRepFields();
+        addDayActions();
         var els = document.querySelectorAll(".lift select, .lift input[id]");
         els.forEach(function (el) {
             var saved = store.get(el.id);
@@ -291,9 +515,24 @@
                 });
             }
         });
+        if (!WK.workout(WORKOUT)) {
+            document.querySelectorAll(".work-checkbox").forEach(function (b) { if (b.checked) { before[b.id] = true; } });
+        }
+        renderRecords(null);
+        if (store.get("pr:base") === null) {   // first visit since records were added, and not through the home page
+            var s = document.createElement("script");
+            s.src = "program.js"; s.onload = function () { WK.carryOver(); renderRecords(null); };
+            document.body.appendChild(s);
+        }
         document.querySelectorAll(".lift").forEach(function (lift) {
             renderLast(lift);
             refreshHints(lift);
+        });
+        // Correcting a set that's already ticked can make it a record too. Wait until the number is finished.
+        document.querySelector(".lifts").addEventListener("change", function (e) {
+            var set = e.target.matches(".weight-input, .reps-field") && e.target.closest(".set.work");
+            var box = set && set.querySelector(".work-checkbox");
+            if (box && box.checked) { renderRecords(box); }
         });
         document.querySelectorAll(".lift-note").forEach(function (note) {
             if (note.textContent.length > 110) {
@@ -335,8 +574,17 @@
     function setTile(tile, done, total, sub) {
         var sp = tile.querySelector(".tile-sub[data-sub]");
         if (sp) { sp.textContent = sub; }
-        var bar = tile.querySelector(".tile-bar span");
-        if (bar) { bar.style.width = (total ? (done / total) * 100 : 0) + "%"; }
+        if (tile.querySelector(".tile-bar")) {
+            var ring = tile.querySelector(".ring-fill");
+            if (!ring) {
+                tile.insertAdjacentHTML("afterbegin", '<svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="ring-fill" cx="22" cy="22" r="19" pathLength="100"/></svg>');
+                tile.classList.add("has-ring");
+                ring = tile.querySelector(".ring-fill");
+            }
+            var pct = total ? (done / total) * 100 : 0;
+            ring.style.strokeDasharray = pct + " 100";
+            ring.style.opacity = pct ? 1 : 0;
+        }
         tile.classList.toggle("is-done", total > 0 && done === total);
     }
     function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
@@ -378,6 +626,9 @@
             } else if (scope === "custom") {
                 var cp = readJSON("custom:program"), nd = cp && Array.isArray(cp.days) ? cp.days.length : 0;
                 setTile(tile, 0, 0, nd ? plural(nd, "day") + " built" : "Nothing built yet");
+            } else if (scope === "records") {
+                var nw2 = WK.workouts().length;
+                setTile(tile, 0, 0, nw2 ? plural(nw2, "workout") + " saved" : "Personal bests and past workouts");
             } else if (scope === "backup") {
                 var lastB = parseInt(store.get("backup:last"), 10), days = lastB ? Math.floor((Date.now() - lastB) / 864e5) : 0;
                 var due = hasLogs() && (!lastB || days >= BACKUP_EVERY);
@@ -414,7 +665,15 @@
     }
 
     document.addEventListener("DOMContentLoaded", function () {
-        if (document.querySelector(".lift")) { initDay(); } else { initMenu(); }
+        if (document.querySelector(".lift")) { initDay(); } else { initMenu(); initRestart(); }
+        showNote();
+        // The top bar turns to frosted glass once the page scrolls under it.
+        var bar = document.querySelector(".topbar");
+        if (bar) {
+            var onScroll = function () { bar.classList.toggle("is-stuck", window.scrollY > 4); };
+            window.addEventListener("scroll", onScroll, { passive: true });
+            onScroll();
+        }
     });
 
     // Coming back with the back button can show an old copy of the page. Refresh the tiles, and reload

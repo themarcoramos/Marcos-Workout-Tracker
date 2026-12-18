@@ -2,12 +2,11 @@
    - Every page of the program is cached on install, so all 13 weeks work offline.
    - Pages are served from the cache first and refreshed in the background, so changes you
      publish show up the next time the app is opened (no need to bump a version for content).
-   - Google Fonts are cached the first time they load. YouTube videos still need a connection.
+   - YouTube videos still need a connection.
    Bump CACHE_VERSION only if you change this file's strategy or want to force a full reset.
    Workout data is stored in localStorage, which this file never touches. */
-var CACHE_VERSION = "v1";
+var CACHE_VERSION = "v2";
 var PAGES = "workouts-" + CACHE_VERSION;
-var FONTS = "workouts-fonts-" + CACHE_VERSION;
 
 var PRECACHE = [
     "./",
@@ -18,6 +17,9 @@ var PRECACHE = [
     "custom.js",
     "backup.html",
     "backup.js",
+    "data.js",
+    "records.html",
+    "records.js",
     "exercises.js",
     "day1-legs.html",
     "day2-push.html",
@@ -115,7 +117,7 @@ self.addEventListener("activate", function (event) {
     event.waitUntil(
         caches.keys().then(function (keys) {
             return Promise.all(keys.filter(function (k) {
-                return k !== PAGES && k !== FONTS;
+                return k !== PAGES && k.indexOf("workouts-") === 0;
             }).map(function (k) { return caches.delete(k); }));
         }).then(function () { return self.clients.claim(); })
     );
@@ -141,11 +143,6 @@ self.addEventListener("fetch", function (event) {
     var request = event.request;
     if (request.method !== "GET") { return; }
     var url = new URL(request.url);
-
-    if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
-        event.respondWith(staleWhileRevalidate(request, FONTS));
-        return;
-    }
 
     if (url.origin !== self.location.origin) { return; } // YouTube and everything else: leave alone
 

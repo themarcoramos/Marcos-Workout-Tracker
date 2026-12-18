@@ -12,11 +12,6 @@
     <meta name="apple-mobile-web-app-title" content="Workouts">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <title>Ultimate PPL | Marco&#x27;s Workout Plans</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <!-- Fonts load without blocking the page, so it still works with a slow or missing connection -->
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap"></noscript>
     <link rel="stylesheet" href="app.css">
 </head>
 <body class="menu-page">
@@ -43,8 +38,11 @@
             <a class="tile phase" href="phase3.html" data-scope="phase" data-ref="3"><span class="tile-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="phase-num">3</span>
                 <span class="phase-body"><span class="tile-title">Super compensation</span><span class="tile-sub">High volume, moderate intensity</span><span class="tile-sub" data-sub></span></span><span class="tile-bar"><span></span></span></a>
         </nav>
+        <div class="day-actions"><button type="button" class="btn plain-red" id="restart">Restart program</button></div>
+        <p class="section-note center">Clears your logged sets so you can start again from week 1. Your records stay.</p>
     </div>
     <script src="program.js"></script>
+    <script src="data.js"></script>
     <script src="app.js"></script>
 </body>
 </html>

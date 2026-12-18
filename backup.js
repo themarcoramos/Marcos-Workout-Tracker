@@ -1,66 +1,21 @@
 /* Backup and restore: saves everything you've logged to one file, and loads it back on any device.
    Used by backup.html only. A backup file is JSON:
      { app: "marcos-workout-tracker", v: 1, exported: <ISO date>, data: { <storage key>: <saved text>, ... } }
-   Only keys this app writes are read, saved or replaced (see isOurs). Other sites on the same
-   github.io address share this browser storage, so anything that isn't ours is left alone.
-   If a new page starts saving a new kind of key, add it to isOurs or it won't be backed up.
+   Only keys this app writes are read, saved or replaced. They're listed in data.js (isOurs): if a new
+   page starts saving a new kind of key, add it there or it won't be backed up.
    Kept on this device only, never put in a backup:
      backup:last      when you last backed up
-     backup:undo      what was here before the last restore, so it can be undone for a week
+     backup:undo      what was here before the last restore or reset, so it can be undone for a week
      backup:restored  when saved data was last replaced, so pages left open know to reload */
 (function () {
     "use strict";
 
     var APP = "marcos-workout-tracker", VERSION = 1;
-    var MAX_FILE = 10 * 1024 * 1024, UNDO_DAYS = 7;
-    var K_LAST = "backup:last", K_UNDO = "backup:undo", K_RESTORED = "backup:restored";
+    var MAX_FILE = 10 * 1024 * 1024;
+    var K_LAST = "backup:last";
 
-    // ---------- which saved keys belong to this app ----------
-    var PPL_FIELD = /^(?:p\d+(?:w\d+)?d\d+-|w\d+-(?:d\d+-)?|d\d+-)?(?:ex\d+-(?:warm|work\d+)-(?:w|rpe|done)|sub-[a-z0-9-]+)$/;
-    var OWN_FIELD = /^cu-[A-Za-z0-9]{1,32}-\d+-[A-Za-z0-9]{1,32}-(?:sub|w\d+-(?:w|rpe|done))$/;
-    var OWN_RUNS = /^custom:sess:[A-Za-z0-9]{1,32}$/;
-    function isOurs(k) {
-        return k === "lastDay" || k === "custom:program" || k === "custom:exercises" || k === "custom:log" ||
-            k.indexOf("hist:") === 0 || PPL_FIELD.test(k) || OWN_FIELD.test(k) || OWN_RUNS.test(k);
-    }
-    // The few keys that hold structured data have to be the right shape, or the other pages can't read them.
-    function isUsable(k, v) {
-        if (typeof v !== "string") { return false; }
-        var wantsList = k === "custom:exercises" || k === "custom:log";
-        if (!wantsList && k !== "lastDay" && k !== "custom:program" && k.indexOf("hist:") !== 0) { return v.length <= 200; }
-        var x = parse(v);
-        if (wantsList) { return Array.isArray(x); }
-        if (!x || typeof x !== "object" || Array.isArray(x)) { return false; }
-        return k !== "custom:program" || Array.isArray(x.days);
-    }
-    function parse(s) { try { return JSON.parse(s); } catch (e) { return null; } }
-
-    // ---------- storage ----------
-    function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-    function put(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
-    function drop(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
-    function readAll() {
-        var out = {};
-        try {
-            for (var i = 0; i < localStorage.length; i++) {
-                var k = localStorage.key(i);
-                if (k && isOurs(k)) { out[k] = localStorage.getItem(k); }
-            }
-        } catch (e) { /* ignore */ }
-        return out;
-    }
-    function writeAll(data) {
-        Object.keys(readAll()).forEach(drop);
-        return Object.keys(data).every(function (k) { return put(k, data[k]); });
-    }
-    // All or nothing: if the new data doesn't fit, what was here goes straight back.
-    function replaceAll(data) {
-        var before = readAll();
-        if (writeAll(data)) { put(K_RESTORED, String(Date.now())); return true; }
-        writeAll(before);
-        return false;
-    }
-    function isEmpty(data) { return !Object.keys(data).some(function (k) { return k !== "lastDay"; }); }
+    var WK = window.WK, get = WK.get, put = WK.put, drop = WK.drop, parse = WK.parse, readAll = WK.readAll, isOurs = WK.isOurs, isUsable = WK.isUsable;
+    function isEmpty(data) { return !Object.keys(data).some(function (k) { return k !== "lastDay" && k !== "pr:base" && k !== "ppl:run"; }); }
 
     // ---------- small helpers ----------
     function $(id) { return document.getElementById(id); }
@@ -92,13 +47,13 @@
 
     // ---------- what's in a set of saved data ----------
     function summarize(data) {
-        var sets = 0;
-        Object.keys(data).forEach(function (k) { if (/-work\d+-done$/.test(k) && data[k] === "true") { sets++; } });
+        var sets = 0, history = 0;
+        Object.keys(data).forEach(function (k) { if (k.indexOf("wk:") === 0) { history++; } if (/-work\d+-done$/.test(k) && data[k] === "true") { sets++; } });
         var prog = parse(data["custom:program"] || ""), log = parse(data["custom:log"] || "");
         return [
             ["Ultimate PPL", plural(sets, "set") + " done"],
             ["Your own program", plural(prog && Array.isArray(prog.days) ? prog.days.length : 0, "day") + " built"],
-            ["Your own workouts", (Array.isArray(log) ? log.length : 0) + " finished"]
+            ["Workout history", plural(Math.max(history, Array.isArray(log) ? log.length : 0), "workout")]
         ];
     }
     function renderSummary(host, data) {
@@ -199,43 +154,45 @@
         if (!pending) { return; }
         var before = readAll(), hadData = !isEmpty(before);
         if (hadData && !armed($("restore-btn"), "Tap again to replace")) { return; }
-        if (!replaceAll(pending.data)) {
+        if (!WK.replaceAll(pending.data)) {
             say("restore-status", "There wasn't enough room to restore that backup. What you had here hasn't changed.");
             return;
         }
-        var canUndo = hadData && put(K_UNDO, JSON.stringify({ t: Date.now(), data: before }));
-        if (!canUndo) { drop(K_UNDO); }
+        if (hadData) { WK.saveUndo("restore", before); } else { drop("backup:undo"); }
         clearPending();
         refresh();
         say("restore-status", "Your workouts are restored.", true);
     }
 
     // ---------- undo ----------
-    function undoData() {
-        var u = parse(get(K_UNDO) || "");
-        if (!u || !u.data || typeof u.data !== "object" || !(Date.now() - u.t < UNDO_DAYS * 864e5)) { drop(K_UNDO); return null; }
-        return u;
-    }
+    var UNDO = {
+        restore: ["Restored the wrong file?", "You restored a backup", "Undo the restore"],
+        restart: ["Didn't mean to restart?", "You restarted the program", "Undo the restart"],
+        clear: ["Cleared the wrong workout?", "You cleared a workout", "Undo the clear"]
+    };
     function undo() {
-        var u = undoData();
-        if (!u) { refresh(); return; }
+        if (!WK.undoInfo()) { refresh(); return; }
         if (!armed($("undo-btn"), "Tap again to undo")) { return; }
-        if (!replaceAll(u.data)) { say("restore-status", "The undo didn't work. Your current workouts haven't changed."); return; }
-        drop(K_UNDO);
+        if (!WK.undo()) { say("restore-status", "The undo didn't work. Your current workouts haven't changed."); return; }
         clearPending();
         refresh();
-        say("restore-status", "Undone. This device is back to how it was before the restore.", true);
+        say("restore-status", "Undone. This device is back to how it was before.", true);
     }
 
     // ---------- page ----------
     function refresh() {
-        var here = readAll(), none = isEmpty(here), last = parseInt(get(K_LAST), 10), u = undoData();
+        var here = readAll(), none = isEmpty(here), last = parseInt(get(K_LAST), 10), u = WK.undoInfo();
         renderSummary($("here-list"), here);
         $("backup-btn").disabled = none;
         $("last-backup").textContent = none ? "Nothing to back up yet. Log a workout first."
             : last ? "Last backup: " + fullDate(last) + "." : "You haven't backed up on this device yet.";
         $("undo").hidden = !u;
-        if (u) { $("undo-note").textContent = "You restored a backup on " + fullDate(u.t) + ". Undoing brings back what was here before and removes anything logged since."; }
+        if (u) {
+            var words = UNDO[u.why] || UNDO.restore;
+            $("undo-title").textContent = words[0];
+            $("undo-note").textContent = words[1] + " on " + fullDate(u.t) + ". Undoing brings back what was here before and removes anything logged since.";
+            if (!$("undo-btn")._armed) { $("undo-btn").textContent = words[2]; }
+        }
     }
 
     $("backup-btn").addEventListener("click", backUp);

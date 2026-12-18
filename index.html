@@ -19,28 +19,27 @@
     <meta property="og:url" content="https://themarcoramos.github.io/Marcos-Workout-Tracker/">
     <meta property="og:image" content="https://themarcoramos.github.io/Marcos-Workout-Tracker/icons/icon-512.png">
     <meta name="twitter:card" content="summary">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <!-- Fonts load without blocking the page, so it still works with a slow or missing connection -->
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap"></noscript>
     <link rel="stylesheet" href="app.css">
 </head>
 <body class="menu-page">
     <div class="page">
-        <section class="hero" style="padding-top: 56px;">
+        <section class="hero">
             <h1>Marco's workout plans</h1>
-            <p class="hero-lede">Log every set with weight and effort, get an automatic rest timer, and see what you lifted last time. Works offline and keeps your data on this device.</p>
+            <p class="hero-lede">Log your sets, beat your records, and see how much you lifted. Everything stays on this device.</p>
         </section>
+        <a class="resume-card" id="resume" href="#" hidden><span><span class="tile-sub">Pick up where you left off</span><span class="tile-title" data-resume-label></span></span><span class="resume-play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg></span></a>
         <nav class="tiles" aria-label="Plans">
-            <a class="tile resume" id="resume" href="#" hidden><span class="tile-sub">Pick up where you left off</span><span class="tile-title" data-resume-label></span></a>
-            <a class="tile" href="ultimate-ppl.html" data-scope="program"><span class="tile-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="tile-title">Ultimate PPL program</span><span class="tile-sub">Push, pull and legs across 13 weeks</span><span class="tile-sub" data-sub></span><span class="tile-bar"><span></span></span></a>
-            <a class="tile" href="custom.html" data-scope="custom"><span class="tile-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="tile-title">Design your own program</span><span class="tile-sub">Pick your own exercises and build your own days</span><span class="tile-sub" data-sub></span></a>
-            <a class="tile quiet" href="backup.html" data-scope="backup"><span class="tile-title">Backup and restore</span><span class="tile-sub" data-sub>Keep a copy of your workouts</span><span class="tile-flag" data-backup-due hidden>Time to back up</span></a>
+            <a class="tile" href="ultimate-ppl.html" data-scope="program"><span class="tile-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="tile-title">Ultimate PPL</span><span class="tile-sub">13 weeks of push, pull and legs</span><span class="tile-sub" data-sub></span><span class="tile-bar"><span></span></span></a>
+            <a class="tile" href="custom.html" data-scope="custom"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="tile-title">Design your own program</span><span class="tile-sub" data-sub></span></a>
         </nav>
-        <p class="section-note" style="margin-top: 28px;">Ultimate PPL program by Jeff Nippard. This is an unofficial personal tracker, not affiliated with or endorsed by him.</p>
+        <nav class="tiles" aria-label="Your data">
+            <a class="tile" href="records.html" data-scope="records"><span class="tile-icon gold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5c0 3 1.5 4.5 3.8 4.5M16 6h3.500c0 3-1.500 4.500-3.800 4.500M12 13v4M8.500 20h7M10 17h4v3h-4z"/></svg></span><span class="tile-title">Records</span><span class="tile-sub" data-sub>Personal bests and past workouts</span></a>
+            <a class="tile" href="backup.html" data-scope="backup"><span class="tile-icon grey"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></span><span class="tile-title">Backup and restore</span><span class="tile-sub" data-sub>Keep a copy of your workouts</span><span class="tile-flag" data-backup-due hidden>Time to back up</span></a>
+        </nav>
+        <p class="section-note">Ultimate PPL program by Jeff Nippard. This is an unofficial personal tracker, not affiliated with or endorsed by him.</p>
     </div>
     <script src="program.js"></script>
+    <script src="data.js"></script>
     <script src="app.js"></script>
 </body>
 </html>

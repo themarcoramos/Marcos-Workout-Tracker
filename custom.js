@@ -8,7 +8,7 @@
      custom:exercises    exercises you added yourself
      custom:sess:<day>   how many times you've finished that day (each run starts with empty sets)
      custom:log          one line per finished workout
-     cu-<day>-<run>-...  the weights, RPE and ticks of the run in progress (same field ids scheme as the PPL pages) */
+     cu-<day>-<run>-...  the weights, reps, RPE and ticks of the run in progress (same field ids scheme as the PPL pages) */
 (function () {
     "use strict";
 
@@ -613,7 +613,7 @@
             put("custom:sess:" + day.id, String(sess + 1));
             dropPrefix(setPrefix(day.id, sess));
             clearLastDay(day.id);
-            location.href = "custom.html";
+            window.showSummary(function () { location.href = "custom.html"; }, true);
         });
     }
 

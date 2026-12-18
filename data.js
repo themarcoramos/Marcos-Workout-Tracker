@@ -1,0 +1,284 @@
+/* Saved data, shared by every page: what's stored, workout history, personal records, totals, undo.
+   Everything lives in this browser (localStorage). Nothing is sent anywhere.
+     <field id>            what's typed on a workout page (weight, reps, RPE, tick, swap)
+     hist:<exercise>       the last set logged for that exercise ("Last time")
+     wk:<workout>          one finished or running workout: { t, u, l, p, q, s: [ { i, x, w, n, e, t } ] }
+                           i = set id, x = exercise, w = weight, n = reps, e = RPE, t = when it was ticked
+     ppl:run               how many times the PPL program has been restarted
+     pr:base               heaviest weights logged before workout history existed
+     custom:*, cu-*        Design your own program (see custom.js)
+     backup:*              this device only, never in a backup file (see backup.js)
+   Restarting the program clears the fields but never the wk: history, so records survive it. */
+(function () {
+    "use strict";
+
+    // ---------- storage (never throws, e.g. private mode) ----------
+    function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function put(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+    function drop(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
+    function parse(s) { try { return JSON.parse(s); } catch (e) { return null; } }
+    function readJSON(k) { return parse(get(k)); }
+    function keys(test) {
+        var out = [];
+        try {
+            for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && test(k)) { out.push(k); } }
+        } catch (e) { /* ignore */ }
+        return out;
+    }
+    function isObj(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
+
+    // ---------- which saved keys belong to this app ----------
+    // Other sites on the same github.io address share this storage, so never touch anything else.
+    var PPL_FIELD = /^(?:p\d+(?:w\d+)?d\d+-|w\d+-(?:d\d+-)?|d\d+-)?(?:ex\d+-(?:warm|work\d+)-(?:w|reps|rpe|done)|sub-[a-z0-9-]+)$/;
+    var OWN_FIELD = /^cu-[A-Za-z0-9]{1,32}-\d+-[A-Za-z0-9]{1,32}-(?:sub|w\d+-(?:w|reps|rpe|done))$/;
+    var PLAIN = /^(?:ppl:run|custom:sess:[A-Za-z0-9]{1,32})$/;
+    var OBJECT = /^(?:lastDay$|pr:base$|custom:program$|hist:|wk:)/;
+    var LIST = /^custom:(?:exercises|log)$/;
+    function isOurs(k) { return PPL_FIELD.test(k) || OWN_FIELD.test(k) || PLAIN.test(k) || OBJECT.test(k) || LIST.test(k); }
+    // Structured values have to be the right shape, or the pages can't read them.
+    function isUsable(k, v) {
+        if (typeof v !== "string") { return false; }
+        if (LIST.test(k)) { return Array.isArray(parse(v)); }
+        if (!OBJECT.test(k)) { return v.length <= 200; }
+        var x = parse(v);
+        if (!isObj(x)) { return false; }
+        if (k === "custom:program") { return Array.isArray(x.days); }
+        return k.indexOf("wk:") !== 0 || !!cleanWorkout(x);
+    }
+
+    // ---------- everything at once (backup, restore, undo) ----------
+    function readAll() {
+        var out = {};
+        keys(isOurs).forEach(function (k) { out[k] = get(k); });
+        return out;
+    }
+    function writeAll(data) {
+        keys(isOurs).forEach(drop);
+        return Object.keys(data).every(function (k) { return put(k, data[k]); });
+    }
+    // All or nothing: if the new data doesn't fit, what was here goes straight back.
+    function replaceAll(data) {
+        var before = readAll();
+        if (writeAll(data)) { put("backup:restored", String(Date.now())); return true; }
+        writeAll(before);
+        return false;
+    }
+    var UNDO_DAYS = 7;
+    function saveUndo(why, before) {
+        var ok = put("backup:undo", JSON.stringify({ t: Date.now(), why: why, data: before }));
+        if (!ok) { drop("backup:undo"); }
+        return ok;
+    }
+    function undoInfo() {
+        var u = readJSON("backup:undo");
+        if (!isObj(u) || !isObj(u.data) || !(Date.now() - u.t < UNDO_DAYS * 864e5)) { drop("backup:undo"); return null; }
+        return u;
+    }
+    function undo() {
+        var u = undoInfo();
+        if (!u || !replaceAll(u.data)) { return false; }
+        drop("backup:undo");
+        return true;
+    }
+
+    // ---------- workout history ----------
+    function num(v) { v = parseFloat(v); return isFinite(v) && v >= 0 ? v : 0; }
+    function cleanWorkout(r) {
+        if (!isObj(r) || !(r.t > 0) || !Array.isArray(r.s)) { return null; }
+        return {
+            t: r.t, u: r.u > 0 ? r.u : r.t, l: typeof r.l === "string" ? r.l : "", p: typeof r.p === "string" ? r.p : "", q: num(r.q),
+            s: r.s.filter(function (s) { return isObj(s) && typeof s.x === "string" && s.x; }).map(function (s) {
+                return { i: String(s.i), x: s.x, w: num(s.w), n: s.n == null ? null : num(s.n), e: s.e == null ? "" : String(s.e), t: s.t > 0 ? s.t : null };
+            })
+        };
+    }
+    function workout(id) { return cleanWorkout(readJSON("wk:" + id)); }
+    function workouts() {
+        return keys(function (k) { return k.indexOf("wk:") === 0; }).map(function (k) {
+            var r = cleanWorkout(readJSON(k));
+            if (r) { r.id = k.slice(3); }
+            return r;
+        }).filter(Boolean).sort(function (a, b) { return a.t - b.t; });
+    }
+    function volume(r) { return r.s.reduce(function (sum, s) { return sum + s.w * (s.n || 0); }, 0); }
+    function reps(r) { return r.s.reduce(function (sum, s) { return sum + (s.n || 0); }, 0); }
+    // Each run of the program gets its own ids, so week 1 the second time doesn't overwrite week 1 the first time.
+    function run() { return parseInt(get("ppl:run"), 10) || 0; }
+    function pplId(page) { var r = run(); return page + (r ? "#r" + r : ""); }
+
+    // ---------- personal records ----------
+    // Two kinds: the heaviest weight ever for an exercise, or more reps than ever at a weight you've used before.
+    // The first time you log an exercise sets the mark to beat, so it doesn't count as a record.
+    // Assisted lifts are skipped, because there less weight is better.
+    function newBest() { return { w: 0, sets: {}, seen: false }; }
+    function addSet(b, w, n) {
+        b.seen = true;
+        if (n === 0) { return; }
+        if (w > b.w) { b.w = w; }
+        if (n && !(b.sets[w] >= n)) { b.sets[w] = n; }
+    }
+    function startingBests() {
+        var base = readJSON("pr:base"), out = {};
+        if (isObj(base)) { Object.keys(base).forEach(function (x) { out[x] = newBest(); addSet(out[x], num(base[x]), null); }); }
+        return out;
+    }
+    // Finds the records in one workout given the bests before it, then folds the workout into those bests.
+    function scan(r, bests) {
+        var found = [], known = {};
+        r.s.forEach(function (s) { known[s.x] = !!(bests[s.x] && bests[s.x].seen); });
+        r.s.forEach(function (s) {
+            var b = bests[s.x] || (bests[s.x] = newBest());
+            if (known[s.x] && s.n !== 0 && !/assisted/i.test(s.x)) {
+                if (s.w > b.w) {
+                    if (b.w > 0) { found.push({ i: s.i, x: s.x, w: s.w, n: s.n, t: s.t || r.t, kind: "weight", was: b.w }); }
+                } else if (s.n && b.sets[s.w]) {
+                    var most = 0;
+                    Object.keys(b.sets).forEach(function (w) { if (parseFloat(w) >= s.w) { most = Math.max(most, b.sets[w]); } });
+                    if (s.n > most) { found.push({ i: s.i, x: s.x, w: s.w, n: s.n, t: s.t || r.t, kind: "reps", was: most }); }
+                }
+            }
+            addSet(b, s.w, s.n);
+        });
+        return found;
+    }
+    function recordsIn(id) {
+        var bests = startingBests(), all = workouts();
+        for (var i = 0; i < all.length; i++) {
+            var found = scan(all[i], bests);
+            if (all[i].id === id) { return found; }
+        }
+        return [];
+    }
+    // One line per exercise: the best of the workout's records for it.
+    function topRecords(found) {
+        var by = {};
+        found.forEach(function (f) {
+            var c = by[f.x];
+            if (c && !(f.w > c.w || (f.w === c.w && f.n > c.n))) { return; }
+            var kind = c && c.kind === "weight" ? "weight" : f.kind;
+            by[f.x] = { i: f.i, x: f.x, w: f.w, n: f.n, t: f.t, kind: kind, was: c && c.kind === kind ? c.was : f.was };
+        });
+        return Object.keys(by).map(function (x) { return by[x]; });
+    }
+    // Everything the Records page shows, in one pass through the history.
+    function overview() {
+        var bests = startingBests(), all = workouts(), ex = {}, recent = [], total = 0;
+        Object.keys(bests).forEach(function (x) { ex[x] = { x: x, w: bests[x].w, n: null, t: null, days: [] }; });
+        all.forEach(function (r) {
+            recent = recent.concat(topRecords(scan(r, bests)));
+            total += volume(r);
+            r.s.forEach(function (s) {
+                var e = ex[s.x] || (ex[s.x] = { x: s.x, w: 0, n: null, t: null, days: [] });
+                if (s.n !== 0 && (s.w > e.w || (s.w === e.w && (s.n || 0) > (e.n || 0)) || (!e.days.length && e.t === null && s.w === e.w))) {
+                    e.w = s.w; e.n = s.n; e.t = s.t;
+                }
+                var d = e.days[e.days.length - 1];
+                if (!d || d.id !== r.id) { d = { id: r.id, t: r.t, sets: [] }; e.days.push(d); }
+                d.sets.push(s);
+            });
+        });
+        return {
+            total: total, workouts: all, recent: recent.reverse(),
+            lifts: Object.keys(ex).map(function (x) { return ex[x]; }).sort(function (a, b) { return a.x.localeCompare(b.x); })
+        };
+    }
+    // Weights logged before history existed have no dates or reps, but they still set the mark to beat.
+    function carryOver() {
+        var P = window.PROGRAM;
+        if (get("pr:base") !== null || !P) { return; }
+        var base = {}, tracked = {};
+        workouts().forEach(function (r) { tracked[r.p] = true; });
+        function add(x, w) { w = num(w); if (x && w > 0 && !(base[x] >= w)) { base[x] = w; } }
+        P.phases.forEach(function (ph) { ph.weeks.forEach(function (wk) { wk.days.forEach(function (d) {
+            if (tracked[d.file]) { return; }
+            d.lifts.forEach(function (l) {
+                d.ids.forEach(function (id) {
+                    if (id.indexOf(l[0] + "-work") === 0 && get(id) === "true") { add(get(l[1]) || l[2], get(id.replace(/done$/, "w"))); }
+                });
+            });
+        }); }); });
+        keys(function (k) { return k.indexOf("hist:") === 0; }).forEach(function (k) {
+            var h = readJSON(k);
+            if (isObj(h) && !tracked[String(h.p).split("&s=")[0]] && !tracked[h.p]) { add(k.slice(5), h.w); }
+        });
+        put("pr:base", JSON.stringify(base));
+    }
+
+    // ---------- reset ----------
+    function anyLogged() { return keys(function (k) { return PPL_FIELD.test(k) && !/^(?:.*-)?sub-/.test(k) && get(k) !== "" && get(k) !== "false"; }).length > 0; }
+    // Empties every weight, rep, RPE and tick in the PPL program. Swaps, records and "Last time" stay.
+    function restartProgram() {
+        carryOver();
+        saveUndo("restart", readAll());
+        keys(function (k) { return PPL_FIELD.test(k) && !/^(?:.*-)?sub-/.test(k); }).forEach(drop);
+        put("ppl:run", String(run() + 1));
+        var last = readJSON("lastDay");
+        if (last && String(last.href).indexOf("custom-day.html") !== 0) { drop("lastDay"); }
+        put("backup:restored", String(Date.now()));
+    }
+    // Empties one workout and takes it out of the history.
+    function clearWorkout(id, fieldIds) {
+        saveUndo("clear", readAll());
+        var gone = workout(id);
+        fieldIds.forEach(drop);
+        drop("wk:" + id);
+        if (gone) {
+            var all = workouts();
+            gone.s.forEach(function (g) {
+                var h = readJSON("hist:" + g.x);
+                if (!h || h.p !== id) { return; }
+                drop("hist:" + g.x);
+                for (var i = all.length - 1; i >= 0; i--) {
+                    var s = all[i].s.filter(function (y) { return y.x === g.x && y.w > 0; }).pop();
+                    if (s) { put("hist:" + g.x, JSON.stringify({ w: String(s.w), n: s.n == null ? "" : String(s.n), r: s.e, t: s.t || all[i].t, p: all[i].id })); break; }
+                }
+            });
+        }
+        put("backup:restored", String(Date.now()));
+    }
+
+    // ---------- "that's about two hippos" ----------
+    // Typical weights in pounds, rounded. Real ones vary, so the app always says "about".
+    var THINGS = [
+        ["bowling ball", "bowling balls", "🎳", 14], ["golden retriever", "golden retrievers", "🐕", 65], ["red kangaroo", "red kangaroos", "🦘", 150],
+        ["giant panda", "giant pandas", "🐼", 230], ["silverback gorilla", "silverback gorillas", "🦍", 350], ["grizzly bear", "grizzly bears", "🐻", 600],
+        ["touring motorcycle", "touring motorcycles", "🏍️", 800], ["horse", "horses", "🐎", 1100], ["dairy cow", "dairy cows", "🐄", 1500],
+        ["compact car", "compact cars", "🚗", 2900], ["hippo", "hippos", "🦛", 3300], ["minivan", "minivans", "🚐", 4400], ["white rhino", "white rhinos", "🦏", 5000],
+        ["Asian elephant", "Asian elephants", "🐘", 8800], ["ambulance", "ambulances", "🚑", 10500], ["African elephant", "African elephants", "🐘", 13000],
+        ["T. rex", "T. rexes", "🦖", 18000], ["school bus", "school buses", "🚌", 25000], ["fire engine", "fire engines", "🚒", 38000],
+        ["humpback whale", "humpback whales", "🐋", 60000], ["empty Boeing 737", "empty Boeing 737s", "✈️", 91000], ["blue whale", "blue whales", "🐳", 300000],
+        ["Statue of Liberty", "Statues of Liberty", "🗽", 450000], ["International Space Station", "International Space Stations", "🛰️", 925000],
+        ["fueled Saturn V rocket", "fueled Saturn V rockets", "🚀", 6200000]
+    ];
+    var COUNT = ["", "one", "two", "three", "four", "five", "six"];
+    function compare(lb, seed) {
+        if (!(lb >= 10)) { return null; }
+        var fits = THINGS.map(function (t) {
+            var k = Math.max(1, Math.min(6, Math.round(lb / t[3])));
+            return { k: k, thing: t, off: Math.abs(lb - k * t[3]) / lb };
+        }).sort(function (a, b) { return (a.off + a.k * 0.01) - (b.off + b.k * 0.01); });
+        var good = fits.filter(function (f) { return f.off <= 0.08; }).slice(0, 3), h = 0;
+        String(seed || "").split("").forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) >>> 0; });
+        var f = good.length ? good[h % good.length] : fits[0], the = /^(Statue|International)/.test(f.thing[0]);
+        if (!good.length && f.off > 0.5) { return { icon: "🏋️", text: lb > f.thing[3] ? "more than six " + f.thing[1] : "lighter than one " + f.thing[0] }; }
+        return { icon: f.thing[2], text: "about " + (f.k === 1 ? (the ? "the " : "one ") + f.thing[0] : COUNT[f.k] + " " + f.thing[1]) };
+    }
+
+    // ---------- wording ----------
+    function commas(n) { return (Math.round(n * 10) / 10).toLocaleString("en-US"); }
+    function setText(w, n) { return (w > 0 ? commas(w) + " lb" : "Bodyweight") + (n ? " × " + n : ""); }
+    function ago(t) {
+        var a = new Date(), b = new Date(t);
+        var d = Math.round((new Date(a.getFullYear(), a.getMonth(), a.getDate()) - new Date(b.getFullYear(), b.getMonth(), b.getDate())) / 864e5);
+        return d <= 0 ? "Today" : d === 1 ? "Yesterday" : d < 7 ? d + " days ago"
+            : b.toLocaleDateString(undefined, a.getFullYear() === b.getFullYear() ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" });
+    }
+
+    carryOver();
+    window.WK = {
+        get: get, put: put, drop: drop, parse: parse, readJSON: readJSON, isOurs: isOurs, isUsable: isUsable, readAll: readAll, replaceAll: replaceAll,
+        saveUndo: saveUndo, undoInfo: undoInfo, undo: undo, workout: workout, workouts: workouts, volume: volume, reps: reps, pplId: pplId,
+        recordsIn: recordsIn, topRecords: topRecords, overview: overview, carryOver: carryOver, anyLogged: anyLogged, restartProgram: restartProgram,
+        clearWorkout: clearWorkout, compare: compare, commas: commas, setText: setText, ago: ago
+    };
+})();

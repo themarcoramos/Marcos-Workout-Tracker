@@ -1,12 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <!-- Source artwork for the app icons. Everything sits inside the central safe zone,
+  <!-- Source artwork for the app icons: the loaded end of a barbell. Everything sits inside the central safe zone,
        so the same drawing works as a normal icon and as an Android maskable icon. -->
-  <rect width="512" height="512" fill="#000000"/>
-  <g transform="rotate(-45 256 256)" fill="#2f8cff">
-    <rect x="150" y="242" width="212" height="28" rx="8"/>
-    <rect x="120" y="161" width="44" height="190" rx="14"/>
-    <rect x="348" y="161" width="44" height="190" rx="14"/>
-    <rect x="84" y="196" width="32" height="120" rx="12"/>
-    <rect x="396" y="196" width="32" height="120" rx="12"/>
-  </g>
+  <rect width="512" height="512" fill="#0b0c0e"/>
+  <rect x="84" y="238" width="344" height="36" rx="6" fill="#a9b0b9"/>
+  <rect x="84" y="238" width="344" height="11" rx="5" fill="#dfe3e8"/>
+  <rect x="112" y="206" width="24" height="100" rx="5" fill="#d5dae0"/>
+  <rect x="146" y="116" width="62" height="280" rx="10" fill="#e23b35"/>
+  <rect x="216" y="116" width="56" height="280" rx="10" fill="#2f7ce8"/>
+  <rect x="280" y="116" width="50" height="280" rx="10" fill="#f7ca2b"/>
+  <rect x="338" y="166" width="40" height="180" rx="9" fill="#eef1f4"/>
+  <g stroke="#fff" stroke-opacity="0.38" stroke-width="5" stroke-linecap="round"><path d="M154 130v252M224 130v252M288 130v252"/></g>
 </svg>

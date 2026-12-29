@@ -50,18 +50,25 @@
         var m = /^plan-day\.html\?p=([a-z0-9]+)&w=(\d+)&d=(\d+)$/.exec(link), p = m && find(m[1]);
         return !!(p && dayOf(p, +m[2], +m[3]));
     }
+    // Everything the home page says about one workout: its week, and how many of that week's workouts are done.
+    function about(p, w, d) {
+        var f = phaseOf(p, w), n = 0, s = week(p.id, w, d), last = p.phases[p.phases.length - 1].to;
+        for (var i = 1; i <= f.days.length; i++) { var x = week(p.id, w, i); if (x.done === x.total) { n++; } }
+        return { href: href(p, w, d), name: dayOf(p, w, d).n, week: "Week " + w + " of " + last, weekNo: w, days: f.days.length, daysDone: n, sets: s.total, setsDone: s.done, lifts: dayOf(p, w, d).ex.length };
+    }
+    function here(link) { var m = /^plan-day\.html\?p=([a-z0-9]+)&w=(\d+)&d=(\d+)$/.exec(link), p = m && find(m[1]); return p && dayOf(p, +m[2], +m[3]) ? about(p, +m[2], +m[3]) : null; }
     // The workout to show on the home page: this one, or the next unfinished one when it's done. Null when nothing is left.
     function next(link) {
-        var m = /^plan-day\.html\?p=([a-z0-9]+)&w=(\d+)&d=(\d+)$/.exec(link), p = m && find(m[1]), w = m && +m[2], d = m && +m[3], first = true, f, s;
+        var m = /^plan-day\.html\?p=([a-z0-9]+)&w=(\d+)&d=(\d+)$/.exec(link), p = m && find(m[1]), w = m && +m[2], d = m && +m[3], f, s;
         for (; p && (f = phaseOf(p, w)); w++, d = 1) {
-            for (; d <= f.days.length; d++, first = false) {
+            for (; d <= f.days.length; d++) {
                 s = week(p.id, w, d);
-                if (s.done < s.total) { return { href: href(p, w, d), label: "Week " + w + ", " + dayOf(p, w, d).n, same: first }; }
+                if (s.done < s.total) { return about(p, w, d); }
             }
         }
         return null;
     }
-    window.PLAN = { stats: stats, week: week, has: has, next: next };
+    window.PLAN = { stats: stats, week: week, has: has, next: next, here: here };
 
     function tile(link, attrs, title, sub) {
         return '<a class="tile" href="' + esc(link) + '" ' + attrs + '><span class="tile-check">' + CHECK + '</span><span class="tile-title">' + esc(title) + '</span>' +
@@ -71,7 +78,7 @@
     // ---------- home page ----------
     var home = document.querySelector('.tile[data-scope="program"]');
     if (home) {
-        home.insertAdjacentHTML("afterend", PLANS.map(function (p) { return tile("plan.html?p=" + p.id, 'data-scope="plan" data-ref="' + p.id + '"', p.n, p.sub); }).join(""));
+        home.insertAdjacentHTML("afterend", PLANS.map(function (p) { return tile("plan.html?p=" + p.id, 'data-scope="plan" data-ref="' + p.id + '" data-days="' + p.phases[0].days.length + '"', p.n, p.sub); }).join(""));
     }
 
     // ---------- week list ----------

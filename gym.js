@@ -110,7 +110,7 @@
     function drawing(p) {
         var h = { 45: 96, 35: 82, 25: 68, 10: 50, 5: 40, 2.5: 32 };
         return '<div class="bar-pic" aria-hidden="true"><span class="bar-rod"></span>' + p.side.map(function (x) {
-            return '<span class="plate" style="height:' + h[x] + 'px;width:' + (x >= 25 ? 24 : 20) + 'px">' + x + '</span>';
+            return '<span class="plate ' + ({ 55: "p1", 45: "p2", 35: "p3", 25: "p4", 10: "p5" }[x] || "") + '" style="height:' + h[x] + 'px;width:' + (x >= 25 ? 24 : 20) + 'px">' + x + '</span>';
         }).join("") + '<span class="bar-end"></span></div>';
     }
     function openLoad(lift) {
@@ -184,10 +184,16 @@
                 if (u) { use(lift, u.getAttribute("data-use")); }
             });
             lift.addEventListener("change", function (e) {
-                if (e.target.tagName === "SELECT") { renderNote(lift); }
-                renderNext(lift);
+                if (e.target.tagName === "SELECT") { renderNote(lift); renderNext(lift); return; }
+                // Leaving a field and tapping the tick is one tap. If the suggestion went away mid-tap, the row would
+                // jump and the tick would miss, so wait until the finger is up.
+                clearTimeout(lift.nextWait);
+                lift.nextWait = setTimeout(function go() { if (held) { lift.nextWait = setTimeout(go, 80); } else { renderNext(lift); } }, 250);
             });
         });
+        var held = false;
+        document.addEventListener("pointerdown", function () { held = true; }, true);
+        ["pointerup", "pointercancel"].forEach(function (t) { document.addEventListener(t, function () { held = false; }, true); });
         // General warm-up, on the Ultimate PPL pages.
         if (!/^(?:custom|plan)-day/.test(DAY.workout)) {
             var legs = /legs|fullbody/.test(DAY.workout);

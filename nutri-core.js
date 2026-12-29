@@ -308,7 +308,7 @@
     }
     function bar(name, have, goal, unit) {
         var left = goal - have, say = Math.abs(left) < 0.5 ? "Done" : left > 0 ? n0(left) + unit + " to go" : n0(-left) + unit + " over";
-        return '<li><span class="nu-top"><span>' + name + '</span><span><strong>' + n0(have) + '</strong> of ' + n0(goal) + unit + '</span></span><span class="nu-track"><span style="width:' + Math.min(100, goal ? have / goal * 100 : 0).toFixed(1) + '%"></span></span><small>' + say + '</small></li>';
+        return '<li class="nu-' + name.toLowerCase() + '"><span class="nu-top"><span>' + name + '</span><span><strong>' + n0(have) + '</strong> of ' + n0(goal) + unit + '</span></span><span class="nu-track"><span style="width:' + Math.min(100, goal ? have / goal * 100 : 0).toFixed(1) + '%"></span></span><small>' + say + '</small></li>';
     }
     window.NU = { MEALS: MEALS, $: $, esc: esc, n0: n0, save: save, profile: profile, guide: guide, dayAt: dayAt, putDay: putDay, planAt: planAt, putPlan: putPlan, planKey: planKey, goalFor: goalFor, mealNow: mealNow, macros: macros, times: times, amount: amount, nice: nice,
         sheet: sheet, mine: mine, keep: keep, meals: meals, keepMeal: keepMeal, log: log, fromOFF: fromOFF, valid: valid, longUPC: longUPC, byCode: byCode, search: search, portion: portion, scan: scan, picker: picker, bar: bar };

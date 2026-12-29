@@ -21,6 +21,7 @@ I used to log my workouts in my notes. Notes can store numbers, but they can't t
 - **Your notes:** save a note on any exercise, and it shows every time you do it.
 - **Progress:** weekly totals, a workout calendar, sets per muscle, and a chart for every lift (estimated one-rep max, heaviest, total lifted). You can log body weight too.
 - **Scheduled programs:** programs with set weeks, like Ultimate PPL, each with its own tile, progress ring, supersets, drop sets and cardio targets.
+- **Home page:** the program you're on, with a barbell that gains a plate for each workout you finish that week, and your next workout one tap away.
 - **Exercise library:** 291 exercises, each with a form video, filtered by muscle or equipment.
 - **Ready-made programs:** Full Body Basics, Upper / Lower, Barbell Strength, Dumbbells Only, No Equipment and 30-Minute Express. Adding one copies its days into Your workouts, where you can change anything.
 - **Nutrition:** daily calorie, protein, carb, fat and water targets from your own numbers, a food log with USDA figures, and what to eat around a workout. Days you train the muscles your guide focuses on can get extra food. Estimates for healthy adults, not medical advice.
@@ -77,3 +78,4 @@ Videos open on YouTube and belong to the people who made them, including Jeff Ni
 - `backup.html` and `backup.js`: backup and restore.
 - `exercises.js`: the exercise library the picker uses (name, muscle group, form video, starting sets/reps/RPE/rest). Add or edit entries to change what people can pick from.
 - `manifest.webmanifest`, `sw.js`, `icons/`: what makes it installable and offline-capable. `sw.js` caches every page; if you add a new page, add it to the `PRECACHE` list (it also gets cached the first time it's visited).
+- `fonts/`: Barlow by Jeremy Tribby, under the SIL Open Font License (`fonts/LICENSE`).

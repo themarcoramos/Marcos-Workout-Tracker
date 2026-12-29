@@ -52,10 +52,16 @@
         if (link && url) { link.href = url; }
     };
 
+    // The home page shows the program you last ticked a set in. Just looking at a workout doesn't change it.
+    // Pages that are the same file with different contents (Design your own program) say where "resume" should go.
+    function markCurrent() {
+        store.set("lastDay", JSON.stringify({ href: document.body.dataset.resume || PAGE, label: document.body.dataset.label || "", t: Date.now() }));
+    }
     window.saveData = function (el) {
         var lift = el.closest(".lift"), set = el.closest(".set");
         if (el.type === "checkbox") {
             store.set(el.id, el.checked);
+            if (el.checked) { markCurrent(); }
             if (el.checked && el.classList.contains("work-checkbox")) { onSetDone(el); }
             if (set && el.checked) { recordHistory(set); }
         } else {
@@ -633,8 +639,6 @@
             b.addEventListener("click", function () { startRest(parseInt(b.getAttribute("data-hold"), 10) || 30, "Hold"); });
         });
         updateProgress();
-        // Pages that are the same file with different contents (Design your own program) say where "resume" should go.
-        store.set("lastDay", JSON.stringify({ href: document.body.dataset.resume || PAGE, label: document.body.dataset.label || "", t: Date.now() }));
     }
 
     // ---------- menu pages: progress on tiles ----------
@@ -668,12 +672,14 @@
         }
         tile.classList.toggle("is-done", total > 0 && done === total);
     }
-    // A program shows its progress once you've started it. Until then it's just an icon.
+    // A program in the home list: one mark for each day a week, in colour once you've started it.
     function setProgram(tile, done, total, weeks, all) {
-        setTile(tile, done, total, !done ? "" : weeks === all ? "Complete" : weeks + " of " + all + " weeks done");
-        if (!tile.querySelector(".tile-icon")) { tile.insertAdjacentHTML("afterbegin", '<span class="tile-icon idle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 6v12M17 6v12M3.5 9v6M20.500 9v6M7 12h10"/></svg></span>'); }
+        var sub = tile.querySelector(".tile-sub[data-sub]"), days = +tile.getAttribute("data-days") || 1;
+        sub.textContent = !done ? "" : done === total ? "Complete" : weeks + " of " + all + " weeks done";
+        tile.querySelector(".tile-bar span").style.width = (total ? done / total * 100 : 0).toFixed(1) + "%";
+        if (!tile.querySelector(".week-plates")) { tile.insertAdjacentHTML("afterbegin", '<span class="week-plates" aria-hidden="true">' + new Array(days + 1).join("<i></i>") + '</span>'); }
         tile.classList.toggle("is-started", done > 0 && done < total);
-        tile.classList.toggle("is-new", !done);
+        tile.classList.toggle("is-done", total > 0 && done === total);
     }
     function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
     var BACKUP_EVERY = 14;   // days before the home page reminds you to back up again
@@ -745,34 +751,61 @@
         arrangeHome(P, byFile);
     }
 
-    // ---------- home page: the program you're on goes on top, started ones come first in the list ----------
+    // ---------- home page: a barbell that gains a plate on each side for every workout you finish this week ----------
+    function barbell(days, done, fresh) {
+        var W = 390, H = 100, mid = H / 2, wide = [15, 14, 13, 12, 9, 7], tall = [92, 92, 92, 92, 60, 44], x = 126, plates = "", knurl = "";
+        for (var i = 0; i < Math.min(6, days); i++) {
+            x -= wide[i];
+            plates += '<g' + (i === done - 1 && fresh ? ' class="is-new"' : "") + '><rect x="' + x + '" y="' + (mid - tall[i] / 2) + '" width="' + wide[i] + '" height="' + tall[i] + '" rx="3" ' + (i < done ? 'style="fill:var(--plate-' + (i + 1) + ')"/><path d="M' + (x + 2) + " " + (mid - tall[i] / 2 + 4) + "v" + (tall[i] - 8) + '" stroke="#fff" stroke-opacity="0.35" stroke-width="1.5" stroke-linecap="round"/><path d="M' + (x + wide[i] - 1.5) + " " + (mid - tall[i] / 2 + 3) + "v" + (tall[i] - 6) + '" stroke="#000" stroke-opacity="0.28" stroke-width="1.5"/>' : 'fill="#101214" stroke="#454c55" stroke-width="1.5"/>') + '</g>';
+            x -= 2;
+        }
+        for (i = 150; i < 240; i += 3) { if (i < 180 || i > 208) { knurl += "M" + i + " " + (mid - 3) + "l3 6M" + (i + 3) + " " + (mid - 3) + "l-3 6"; } }
+        var side = '<rect x="14" y="' + (mid - 6) + '" width="114" height="12" rx="2" fill="#a9b0b9"/><rect x="14" y="' + (mid - 6) + '" width="114" height="3.500" rx="1.500" fill="#d5dae0"/><rect x="128" y="' + (mid - 13) + '" width="8" height="26" rx="2" fill="#c3c9d0"/><rect x="128" y="' + (mid - 13) + '" width="2" height="26" fill="#eef1f4"/>' + plates;
+        return '<svg class="barbell" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + done + " of " + plural(days, "workout") + ' done"><rect x="136" y="' + (mid - 3) + '" width="118" height="6" fill="#9aa2ab"/><rect x="136" y="' + (mid - 3) + '" width="118" height="1.500" fill="#d5dae0"/><path d="' + knurl + '" stroke="#5b636d" stroke-width="0.7" fill="none"/><g>' + side + '</g><g class="right" transform="translate(' + W + ' 0) scale(-1 1)">' + side + '</g></svg>';
+    }
     function arrangeHome(P, byFile) {
-        var resume = document.getElementById("resume"), list = document.getElementById("programs"), now = document.getElementById("now");
-        if (!resume || !list || !now) { return; }
-        var tiles = [].slice.call(list.children).concat([].slice.call(now.children)), last = readJSON("lastDay"), href = last && typeof last.href === "string" ? last.href : "";
-        var m = /^plan-day\.html\?p=([a-z0-9]+)&/.exec(href), cm = /^custom-day\.html\?d=([A-Za-z0-9]+)$/.exec(href), cprog = readJSON("custom:program"), go = null, mine = "";
+        var list = document.getElementById("programs"), rack = document.getElementById("current");
+        if (!rack || !list) { return; }
+        var last = readJSON("lastDay"), href = last && typeof last.href === "string" ? last.href : "", tiles = [].slice.call(list.children), mine = null, go = null, was = null;
+        var m = /^plan-day\.html\?p=([a-z0-9]+)&/.exec(href), cm = /^custom-day\.html\?d=([A-Za-z0-9]+)$/.exec(href), cprog = readJSON("custom:program");
+        function tile(q) { return list.querySelector(q); }
         if (m && window.PLAN && window.PLAN.has(href)) {
-            mine = '[data-ref="' + m[1] + '"]'; go = window.PLAN.next(href);
+            mine = tile('[data-ref="' + m[1] + '"]'); go = window.PLAN.next(href); was = window.PLAN.here(href);
         } else if (byFile[href]) {
-            mine = '[data-scope="program"]';
-            var days = []; P.phases.forEach(function (ph) { ph.weeks.forEach(function (w) { w.days.forEach(function (d) { days.push([d, "Phase " + ph.n + ", Week " + w.id.replace(/^.*w/, "") + ", " + d.name]); }); }); });
-            for (var i = days.map(function (d) { return d[0]; }).indexOf(byFile[href]); i < days.length; i++) {
-                var r = daysDone(days[i][0]);
-                if (r.done < r.total) { go = { href: days[i][0].file, label: days[i][1], same: days[i][0].file === href }; break; }
-            }
+            mine = tile('[data-scope="program"]');
+            var days = []; P.phases.forEach(function (ph) { ph.weeks.forEach(function (w) { w.days.forEach(function (d) { days.push({ d: d, w: w, ph: ph }); }); }); });
+            var about = function (x) { var s = weekStats(x.w), r = daysDone(x.d), no = x.w.id.replace(/^.*w/, ""); return { href: x.d.file, name: x.d.name, week: "Phase " + x.ph.n + ", Week " + no, weekNo: no, days: s.days, daysDone: s.daysDone, sets: r.total, setsDone: r.done, lifts: x.d.lifts.length }; };
+            var at = days.map(function (x) { return x.d; }).indexOf(byFile[href]); was = about(days[at]);
+            for (var i = at; i < days.length && !go; i++) { var r = daysDone(days[i].d); if (r.done < r.total) { go = about(days[i]); } }
         } else if (cm && cprog && Array.isArray(cprog.days) && cprog.days.some(function (d) { return d && d.id === cm[1]; })) {
-            mine = '[data-scope="custom"]'; go = { href: href, label: last.label.replace(/^Your program, /, ""), same: true };
+            mine = tile('[data-scope="custom"]');
+            var n = WK.workouts().filter(function (x) { return x.t > Date.now() - 7 * 864e5; }).length;
+            go = { href: href, name: last.label.replace(/^Your program, /, ""), week: "", days: Math.min(6, n), daysDone: Math.min(6, n), count: plural(n, "workout") + " in the past 7 days" };
         }
-        tiles.forEach(function (t, n) { if (!t.hasAttribute("data-order")) { t.setAttribute("data-order", n); } });
-        function rank(t) { return (t.classList.contains("is-started") ? 0 : 100) + +t.getAttribute("data-order"); }
-        tiles.sort(function (x, y) { return rank(x) - rank(y); }).forEach(function (t) { (mine && t.matches(mine) ? now : list).appendChild(t); });
-        document.getElementById("current").hidden = !mine;
-        resume.hidden = !go;
-        if (go) {
-            resume.href = go.href;
-            resume.querySelector("[data-resume-top]").textContent = go.same ? "Pick up where you left off" : "Up next";
-            resume.querySelector("[data-resume-label]").textContent = go.label;
+        // the program you're on is shown above, so it leaves the list; started ones come first
+        tiles.forEach(function (t, n) { if (!t.hasAttribute("data-order")) { t.setAttribute("data-order", n); } t.hidden = t === mine; });
+        function rank(t) { return (t.hidden ? 1000 : t.classList.contains("is-started") ? 0 : 100) + +t.getAttribute("data-order"); }
+        tiles.sort(function (x, y) { return rank(x) - rank(y); }).forEach(function (t) { list.appendChild(t); });
+
+        function put(q, text) { var e = rack.querySelector(q); e.textContent = text; e.hidden = !text; }
+        var now = document.getElementById("now"), btn = document.getElementById("resume"), show = go || was;
+        // the day you finish a week, the full bar stays up
+        if (was && was.daysDone === was.days && new Date(last.t).toDateString() === new Date().toDateString()) { show = was; }
+        now.hidden = !mine; btn.hidden = !mine;
+        if (!mine) { document.getElementById("barbell").innerHTML = barbell(4, 0); put("[data-count]", ""); put("[data-resume-label]", "Pick a program"); put("[data-resume-sub]", "Each workout you finish loads a plate on the bar."); return; }
+        now.href = mine.getAttribute("href");
+        put("[data-now]", mine.querySelector(".tile-title").textContent);
+        put("[data-week]", show.week || "Edit");
+        var key = href.replace(/&w=.*/, "") + show.week + show.daysDone, seen = "";
+        try { seen = sessionStorage.getItem("bar"); sessionStorage.setItem("bar", key); } catch (e) { seen = key; }
+        document.getElementById("barbell").innerHTML = barbell(show.days, show.daysDone, seen && seen !== key);
+        put("[data-count]", show.count || (show.daysDone === show.days ? "Every workout this week is done" : show.daysDone + " of " + plural(show.days, "workout") + " done this week"));
+        if (!go) {
+            put("[data-resume-label]", "Program finished"); put("[data-resume-sub]", "Run it again, or pick another one below."); btn.textContent = "See the program"; btn.href = now.href; return;
         }
+        put("[data-resume-label]", go.name);
+        put("[data-resume-sub]", !go.sets ? "" : go.setsDone ? go.setsDone + " of " + plural(go.sets, "set") + " done" : (go.weekNo !== show.weekNo ? "Week " + go.weekNo + ", " : "") + plural(go.lifts, "exercise") + ", " + plural(go.sets, "set"));
+        btn.href = go.href; btn.textContent = !go.sets ? "Open workout" : go.setsDone ? "Continue workout" : "Start workout";
     }
 
     document.addEventListener("DOMContentLoaded", function () {

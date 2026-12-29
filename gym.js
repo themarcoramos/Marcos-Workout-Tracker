@@ -40,6 +40,10 @@
         if (!row) { return null; }
         rows.forEach(function (r) { var t = L.range(r.querySelector(".reps").textContent); if (t && t[1] <= low) { low = t[1]; row = r; } });
         var target = row.querySelector(".reps").textContent, rpe = row.querySelector(".rpe-field");
+        if (row.dataset.pct && lift.dataset.maxfor === DAY.name(lift)) {   // the program sets this weight
+            var k = lift.dataset.max, kg = WK.percentOf(k, +row.dataset.pct), of = WK.maxes()[k], reps = L.range(target);
+            return { w: kg, n: reps ? reps[0] : 0, dir: "same", target: target, need: !kg, why: kg ? Math.round(+row.dataset.pct * 1000) / 10 + "% of your " + lb(of) + " max." : "" };
+        }
         var s = L.next(DAY.name(lift), target, DAY.parseGoal(rpe && rpe.getAttribute("data-goal")), earlier(), Date.now());
         if (s && lift.dataset.climb && s.w > 0) { s.climb = L.climb(s.w, rows.length, L.step(WK.clean(DAY.name(lift)))); if (s.climb[0] === s.w) { s.climb = null; } }   // too light to split into smaller jumps
         if (s) { s.target = target; s.some = rows.some(function (r) { return r.querySelector(".reps").textContent !== target; }); }
@@ -53,9 +57,14 @@
         });
     }
     function renderNext(lift) {
-        var box = lift.querySelector(".next-up"), s = WK.opts().hints ? suggestion(lift) : null, left = s ? open(lift, s.target).length : 0;
+        var box = lift.querySelector(".next-up"), s = WK.opts().hints || lift.dataset.max ? suggestion(lift) : null, left = s ? open(lift, s.target).length : 0;
         box.hidden = !s || !left;
         if (box.hidden) { box.textContent = ""; return; }
+        if (s.need) {
+            box.innerHTML = '<span class="next-main"><strong>What\'s your ' + esc(WK.MAXES[lift.dataset.max].toLowerCase()) + ' max?</strong><span>Add it to see today\'s weight.</span></span>' +
+                '<a class="mini-btn" href="' + esc(document.body.dataset.maxpage) + '">Add</a>';
+            return;
+        }
         var what = s.climb ? s.climb.slice(0, -1).map(WK.commas).join(", ") + ", then " + lb(s.w) + (s.dir === "up" ? "" : " × " + s.n) : s.w > 0 && s.some ? lb(s.w) + " on the sets of " + s.target.replace(/\s*reps?$/, "") : s.w > 0 ? (s.dir === "up" ? lb(s.w) + " for " + s.target : lb(s.w) + " × " + s.n) : s.n + (/sec/i.test(s.target) ? " seconds" : " reps");
         box.innerHTML = '<span class="next-main"><strong>Try ' + esc(what) + '</strong><span>' + esc(s.why) + '</span></span>' +
             (s.w > 0 ? '<button type="button" class="mini-btn" data-use="' + s.w + '" aria-label="Use ' + esc(lb(s.w)) + '">Use</button>' : "");
@@ -108,7 +117,7 @@
         var name = WK.clean(DAY.name(lift)), hasPlates = usesPlates(name), bar = defaultBar(name), st = L.step(name), s = suggestion(lift);
         var rows = lift.querySelectorAll(".set.work .weight-input"), w = 0;
         for (var i = 0; i < rows.length && !w; i++) { if (!rows[i].closest(".set").querySelector(".work-checkbox").checked) { w = parseFloat(rows[i].value) || 0; } }
-        w = w || (s && (s.climb ? s.climb[0] : s.w)) || (rows[0] && (parseFloat(rows[0].value) || parseFloat(rows[0].placeholder))) || (hasPlates ? bar + 90 : 50);
+        w = w || (s && (s.climb ? s.climb[0] : s.w || 0)) || (rows[0] && (parseFloat(rows[0].value) || parseFloat(rows[0].placeholder))) || (hasPlates ? bar + 90 : 50);
         // "3–4 sets" in the program's warm-up row means up to 4.
         var warm = lift.querySelectorAll(".set.warm"), said = warm.length === 1 && /(\d+)\s*sets?$/.exec(warm[0].querySelector(".reps").textContent), listed = said ? +said[1] : 0;
         var target = L.range(lift.querySelector(".set.work .reps").textContent), bars = [45, 35, 25, 15, 0];

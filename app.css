@@ -140,6 +140,7 @@ body > .page:first-child .hero { padding-top: 52px; }
 .yt-btn:active { opacity: 0.5; }
 .tempo { color: var(--muted); font-size: 15px; margin-top: 6px; line-height: 1.4; }
 .tempo strong { color: var(--text); font-weight: 600; }
+.yt-btn[hidden] { display: none; }
 .lift-note { color: var(--muted); font-size: 15px; margin-top: 8px; line-height: 1.4; }
 .lift-note.is-long { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .lift-note.is-long.is-open { display: block; }
@@ -542,3 +543,13 @@ dialog.tall { height: 92vh; height: 92dvh; }
 details.first-up { background: var(--card); }
 .first-up .nu-tips { padding-bottom: 4px; }
 .first-up .section-note { padding: 0 16px 16px; }
+
+/* ---------- one-rep maxes ---------- */
+.maxes .in { width: 92px; flex: none; }
+.maxes .in[aria-invalid], .from-set .in[aria-invalid] { box-shadow: 0 0 0 2px var(--red); }
+.maxes + .own { margin-top: 10px; }
+.from-set { padding: 0 16px 16px; }
+.pair-in { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+.pair-in label { font-size: 15px; color: var(--muted); }
+.pair-in .in { margin-top: 4px; }
+a.mini-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }

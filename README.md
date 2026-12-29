@@ -21,7 +21,7 @@ I used to log my workouts in my notes. Notes can store numbers, but they can't t
 - **Your notes:** save a note on any exercise, and it shows every time you do it.
 - **Progress:** weekly totals, a workout calendar, sets per muscle, and a chart for every lift (estimated one-rep max, heaviest, total lifted). You can log body weight too.
 - **Scheduled programs:** programs with set weeks, like Ultimate PPL, each with its own tile, progress ring, supersets, drop sets and cardio targets.
-- **Exercise library:** 264 exercises, each with a form video, filtered by muscle or equipment.
+- **Exercise library:** 286 exercises, each with a form video, filtered by muscle or equipment.
 - **Ready-made programs:** Full Body Basics, Upper / Lower, Barbell Strength, Dumbbells Only, No Equipment and 30-Minute Express. Adding one copies its days into Your workouts, where you can change anything.
 - **Nutrition:** daily calorie, protein, carb, fat and water targets from your own numbers, a food log with USDA figures, and what to eat around a workout. Days you train the muscles your guide focuses on can get extra food. Estimates for healthy adults, not medical advice.
 - **Workout summary:** tap Finish workout to see the total weight you lifted and something that weighs about the same.
@@ -68,7 +68,8 @@ Videos open on YouTube and belong to the people who made them, including Jeff Ni
 - `programs.js`: the ready-made programs.
 - `nutrition.html` and `nutrition.js`: the Nutrition page. `fuel.js` has the math, `foods.js` the foods (USDA Standard Reference, release 28) and `diets.js` the guides. Add a guide there and it becomes a choice.
 - `plans.js`: programs with a week-by-week schedule. Add one there and it gets its own pages.
-- `plan.js`, `plan.html` and `plan-day.html`: show the programs in `plans.js`.
+- `upper-lower.js`: the two Upper Lower programs, written more compactly because every week differs.
+- `plan.js`, `plan.html` and `plan-day.html`: show the programs in `plans.js` and `upper-lower.js`.
 - `records.html` and `records.js`: the Records page.
 - `backup.html` and `backup.js`: backup and restore.
 - `exercises.js`: the exercise library the picker uses (name, muscle group, form video, starting sets/reps/RPE/rest). Add or edit entries to change what people can pick from.

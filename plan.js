@@ -5,11 +5,12 @@
     var WK = window.WK, PLANS = window.PLANS || [];
     var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     var ID = { warm: "warm", work: "work", back: "back", drop: "more", pause: "more", cluster: "more", myo: "more", partial: "more", hold: "more" };   // kind of set → field id
+    var OPTIONAL = /, optional$/;
     function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
     function find(id) { return PLANS.filter(function (p) { return p.id === id; })[0] || null; }
     function param(k) { var m = new RegExp("[?&]" + k + "=([a-z0-9]+)").exec(location.search); return m ? m[1] : ""; }
     function phaseOf(p, w) { return p.phases.filter(function (f) { return w >= f.from && w <= f.to; })[0] || null; }
-    function dayOf(p, w, d) { var f = phaseOf(p, w), k = f && f.days[d - 1]; return k ? p.days[k] : null; }
+    function dayOf(p, w, d) { var f = phaseOf(p, w), k = f && f.days[d - 1]; return k ? p.days[k + "-" + w] || p.days[k] : null; }   // "d1-4" is d1 in week 4, when weeks differ
     function base(p, w, d) { return "pl-" + p.id + "-w" + w + "-d" + d + "-"; }
     function href(p, w, d) { return "plan-day.html?p=" + p.id + "&w=" + w + "&d=" + d; }
     // [ [ field id without its ending, set ], ... ] for one exercise
@@ -22,13 +23,14 @@
     function week(id, w, d) {
         var p = find(id), f = p && phaseOf(p, w), out = { done: 0, total: 0 };
         if (!f) { return out; }
-        f.days.forEach(function (key, i) {
+        f.days.forEach(function (k, i) {
             if (d && d !== i + 1) { return; }
-            p.days[key].ex.forEach(function (ex, x) {
+            dayOf(p, w, i + 1).ex.forEach(function (ex, x) {
                 rows(base(p, w, i + 1), x, ex).forEach(function (r) {
-                    if (r[1][0] === "warm") { return; }
+                    var did = WK.get(r[0] + "-done") === "true";
+                    if (r[1][0] === "warm" || (OPTIONAL.test(r[1][2]) && !did)) { return; }
                     out.total++;
-                    if (WK.get(r[0] + "-done") === "true") { out.done++; }
+                    if (did) { out.done++; }
                 });
             });
         });
@@ -72,6 +74,33 @@
     function cardio(f) { return (f.cardio || []).map(function (c) { return c[1] + "\u00a0×\u00a0" + c[0]; }).join(", plus "); }
     function list(lines) { return '<ul class="nu-tips">' + lines.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>'; }
     function setTitle(t) { document.querySelector("[data-title]").textContent = t; document.title = t + " | Marco's Workout Plans"; }
+    // ---------- your one-rep maxes ----------
+    function maxForm(p) {
+        var m = WK.maxes();
+        return '<h2 class="section-title" id="maxes">Your maxes</h2><p class="section-note">The most you can lift once, in pounds. Your main lifts are worked out from these.</p><ul class="log-list maxes">' +
+            p.max.map(function (k) {
+                var guess = WK.maxGuess(k);
+                return '<li><label class="row-main" for="max-' + k + '"><span class="log-name">' + esc(WK.MAXES[k]) + '</span>' + (guess ? '<span class="row-sub">About ' + guess + ' lb, going by your logged sets</span>' : "") + '</label>' +
+                    '<input class="in" id="max-' + k + '" data-max="' + k + '" type="number" inputmode="decimal" min="20" max="1500" step="any" placeholder="lb" value="' + (m[k] || "") + '"></li>';
+            }).join("") + '</ul><details class="own"><summary>Not sure? Work it out</summary><div class="from-set"><p class="section-note">Use a recent hard set of 6 reps or fewer.</p>' +
+            '<div class="pair-in"><label>Weight<input class="in" id="set-w" type="number" inputmode="decimal" min="0" max="1500" step="any" placeholder="lb"></label><label>Reps<input class="in" id="set-n" type="number" inputmode="numeric" min="1" max="6" step="1"></label></div>' +
+            '<p class="section-note" id="set-out" role="status"></p></div></details>';
+    }
+    function wireMaxes() {
+        var w = document.getElementById("set-w"), n = document.getElementById("set-n"), out = document.getElementById("set-out");
+        document.querySelectorAll("[data-max]").forEach(function (i) {
+            i.addEventListener("input", function () {
+                var v = parseFloat(i.value), ok = i.value === "" || (v >= 20 && v <= 1500);
+                if (ok) { i.removeAttribute("aria-invalid"); } else { i.setAttribute("aria-invalid", "true"); }
+                WK.setMax(i.getAttribute("data-max"), v);
+            });
+        });
+        function work() {
+            var lb = parseFloat(w.value), r = parseInt(n.value, 10);
+            out.textContent = !(lb > 0) || !(r > 0) ? "" : r > 6 ? "Use a set of 6 reps or fewer. Higher reps make the guess less accurate." : "Your max is about " + Math.round((r === 1 ? lb : lb * (1 + r / 30)) / 5) * 5 + " lb.";
+        }
+        w.addEventListener("input", work); n.addEventListener("input", work);
+    }
     if (view === "home") {
         var only = +param("w");
         setTitle(only ? "Week " + only : p.n);
@@ -80,11 +109,11 @@
             if (!g) { lost(); return; }
             var up = document.querySelector(".back-link"); up.href = "plan.html?p=" + p.id; up.lastChild.textContent = "Weeks";
             document.getElementById("plan").innerHTML = '<nav class="tiles" aria-label="Workouts">' + g.days.map(function (k, i) {
-                return tile(href(p, only, i + 1), 'data-scope="plan-week" data-ref="' + p.id + '" data-week="' + only + '" data-day="' + (i + 1) + '"', "Day " + (i + 1) + ": " + p.days[k].n);
+                return tile(href(p, only, i + 1), 'data-scope="plan-week" data-ref="' + p.id + '" data-week="' + only + '" data-day="' + (i + 1) + '"', "Day " + (i + 1) + ": " + dayOf(p, only, i + 1).n);
             }).join("") + '</nav>';
             return;
         }
-        document.getElementById("plan").innerHTML = '<p class="hero-lede">' + esc(p.about) + '</p>' +
+        document.getElementById("plan").innerHTML = '<p class="hero-lede">' + esc(p.about) + '</p>' + (p.max ? maxForm(p) : "") +
             p.phases.map(function (f) {
                 var html = "";
                 for (var w = f.from; w <= f.to; w++) {
@@ -96,6 +125,7 @@
             '<p class="section-note center">Clears your logged sets so you can start again from week 1. Your records stay.</p>' +
             (p.note ? '<p class="section-note">' + esc(p.note) + '</p>' : "") +
             '<p class="section-note">Program by ' + esc(p.by) + '. This is an unofficial personal tracker, not affiliated with or endorsed by its creators.</p>';
+        if (p.max) { wireMaxes(); }
         return;
     }
 
@@ -106,8 +136,21 @@
     (window.EXERCISE_LIBRARY || []).forEach(function (e) { VIDEO[e.n] = e.u; });
     function video(n) { return VIDEO[n] || "https://www.youtube.com/results?search_query=" + encodeURIComponent(n + " form"); }
     function restText(t) { return t % 60 ? (t > 60 ? Math.floor(t / 60) + " min " : "") + t % 60 + " sec" : t / 60 + " min"; }
+    // Your weak point carries over from the same workout in an earlier week, or else from your latest workout that has one.
+    function pickWeak(ex) {
+        function saved(k, i) {
+            var was = dayOf(p, k, i), found = "";
+            (was ? was.ex : []).forEach(function (e, x) { if (e.n === ex.n) { found = WK.get(base(p, k, i) + "ex" + (x + 1) + "-sub") || ""; } });
+            return ex.u.indexOf(found) >= 0 ? found : "";
+        }
+        var k, i, s;
+        for (k = w; k >= 1; k--) { s = saved(k, d); if (s) { return s; } }
+        for (k = w; k >= 1; k--) { for (i = k === w ? d - 1 : phaseOf(p, k).days.length; i >= 1; i--) { s = saved(k, i); if (s) { return s; } } }
+        return ex.n;
+    }
     // A swap you picked in an earlier week carries over until you change it.
     function pick(ex, x) {
+        if (ex.groups) { return pickWeak(ex); }
         for (var k = w; k >= 1; k--) {
             var was = dayOf(p, k, d);
             if (!was || !was.ex[x] || was.ex[x].n !== ex.n) { break; }
@@ -125,14 +168,14 @@
     }
     function row(r, i, all, ex) {
         var id = r[0], s = r[1], kind = s[0], next = all[i + 1] && all[i + 1][1][0], num = MARK[kind] || String(i + 1 - all.slice(0, i).filter(function (x) { return x[1][0] === "warm"; }).length);
-        var rest = s[3] !== undefined ? s[3] : next === "drop" || next === "myo" || next === "partial" ? 0 : next === "pause" ? 30 : ex["with"] && ex["with"][0] === "first" ? 0 : ex.t, rpe = /^RPE ([\d.–-]+)$/.exec(s[2] || "");
+        var rest = s[3] !== undefined ? s[3] : next === "drop" || next === "myo" || next === "partial" ? 0 : next === "pause" ? 30 : ex["with"] && ex["with"][0] === "first" ? 0 : ex.t, rpe = /^RPE ([\d.–-]+)(?:, optional)?$/.exec(s[2] || ""), pct = /^([\d.]+)% of max$/.exec(s[2] || "");
         var reps = s[1] || WORDS[kind][0], name = kind === "warm" ? "Warm-up " + r[2] : kind === "work" || kind === "cluster" ? "Set " + num : WORDS[kind][1] + " " + r[2];
         var head = '<span class="set-num">' + num + '</span><div class="target"><span class="reps">' + esc(/^[\d–+]+$/.test(reps) ? reps + " reps" : reps) + '</span><span class="goal">' + esc(s[2] || WORDS[kind][1]) + '</span></div>';
-        var tick = '<label class="done"><input type="checkbox"' + (kind === "warm" ? "" : ' class="work-checkbox"') + ' id="' + id + '-done" onchange="saveData(this)" aria-label="' + esc(name) + ' done"><span class="done-box">' + CHECK + '</span></label>';
+        var tick = '<label class="done"><input type="checkbox"' + (kind === "warm" ? "" : ' class="work-checkbox"' + (OPTIONAL.test(s[2]) ? ' data-optional' : "")) + ' id="' + id + '-done" onchange="saveData(this)" aria-label="' + esc(name) + ' done"><span class="done-box">' + CHECK + '</span></label>';
         if (kind === "hold") {
             return '<div class="set work hold" data-rest="' + (kind === "hold" ? ex.t : rest) + '" data-kind="hold">' + head + '<div class="hold-cell"><button type="button" class="hold-btn" data-hold="' + s[3] + '">Start ' + s[3] + 's</button></div>' + tick + '</div>';
         }
-        return '<div class="set ' + (kind === "warm" ? "warm" : "work") + '"' + (kind === "warm" || kind === "work" ? "" : ' data-kind="' + kind + '"') + ' data-rest="' + rest + '"' + (kind === "work" && ex.up ? ' data-reps="' + stepDown(r, all) + '"' : "") + (s[4] ? ' data-less="' + s[4] + '"' : "") + '>' + head +
+        return '<div class="set ' + (kind === "warm" ? "warm" : "work") + '"' + (kind === "warm" || kind === "work" ? "" : ' data-kind="' + kind + '"') + ' data-rest="' + rest + '"' + (kind === "work" && ex.up ? ' data-reps="' + stepDown(r, all) + '"' : "") + (s[4] ? ' data-less="' + s[4] + '"' : "") + (pct ? ' data-pct="' + Math.round(pct[1] * 10) / 1000 + '"' : "") + '>' + head +
             '<input type="number" class="field weight-input" id="' + id + '-w" inputmode="decimal" step="any" min="0" placeholder="lbs" oninput="saveData(this)" aria-label="' + esc(name) + ' weight in pounds">' +
             '<input type="number" class="field rpe-field" id="' + id + '-rpe" inputmode="none" readonly min="1" max="10" step="0.5" placeholder="RPE" data-goal="' + (rpe ? rpe[1].replace("–", "-") : "") + '" oninput="saveData(this)" aria-label="' + esc(name) + ' RPE, 1 to 10">' + tick + '</div>';
     }
@@ -144,13 +187,15 @@
     function lift(ex, x) {
         var id = base(p, w, d) + "ex" + (x + 1), now = pick(ex, x), pair = ex["with"], all = rows(base(p, w, d), x, ex);
         var opts = [ex.n].concat(ex.u || []);
-        return '<article class="lift" data-rest="' + ex.t + '"' + (ex.up ? ' data-climb="1"' : "") + '><div class="lift-head"><div class="swap' + (opts.length > 1 ? "" : " single") + '">' +
+        function option(n) { return '<option value="' + esc(n) + '" data-url="' + esc(n === ex.n && ex.v || video(n)) + '"' + (n === now ? " selected" : "") + '>' + esc(n) + '</option>'; }
+        return '<article class="lift" data-rest="' + ex.t + '"' + (ex.up ? ' data-climb="1"' : "") + (ex.max ? ' data-max="' + ex.max + '" data-maxfor="' + esc(ex.n) + '"' : "") + '><div class="lift-head"><div class="swap' + (opts.length > 1 ? "" : " single") + '">' +
             '<select class="swap-dropdown" id="' + id + '-sub" data-link-target="' + id + '-link" onchange="saveData(this)" aria-label="Exercise (swap for a substitution)">' +
-            opts.map(function (n) { return '<option value="' + esc(n) + '" data-url="' + esc(n === ex.n && ex.v || video(n)) + '"' + (n === now ? " selected" : "") + '>' + esc(n) + '</option>'; }).join("") + '</select></div></div>' +
+            (ex.groups ? '<option value="' + esc(ex.n) + '" data-url="">' + esc(ex.pick) + '</option>' + ex.groups.map(function (g) { return '<optgroup label="' + esc(g[0]) + '">' + g[1].map(option).join("") + '</optgroup>'; }).join("") : opts.map(option).join("")) + '</select></div></div>' +
             '<div class="lift-meta"><span class="chip">' + (pair && pair[0] === "first" && !ex.tt ? "No rest" : "Rest ~" + (ex.tt ? ex.tt + (/[a-z]/.test(ex.tt) ? "" : " min") : restText(ex.t))) + '</span><span class="chip last" hidden></span>' +
             '<a href="#" target="_blank" rel="noopener" class="yt-btn" id="' + id + '-link"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Form</a></div>' +
             (pair ? '<p class="pair">' + esc(pair[0] === "first" ? "Superset: after each set, go straight to " + pair[1] + "." : "Superset: do each set right after " + pair[1] + ", then rest.") + '</p>' : "") +
             (ex.p ? '<p class="tempo"><strong>Tempo ' + esc(ex.p) + '</strong> ' + esc(tempo(ex.p)) + '</p>' : "") +
+            (ex.groups ? '<p class="tempo" data-tips="' + esc(JSON.stringify(ex.tips)) + '" hidden></p>' : "") +
             '<p class="lift-note">' + esc(ex.c) + '</p><div class="sets" role="group" aria-label="Sets">' +
             '<div class="set head" aria-hidden="true"><span>Set</span><span>Target</span><span>Weight</span><span>RPE</span><span></span></div>' +
             all.map(function (r, i) { return row(r, i, all, ex); }).join("") + '</div></article>';
@@ -177,6 +222,12 @@
         }).join("") + '</ul>';
     }
     document.getElementById("plan").innerHTML = html;
+    if (p.max) { body.setAttribute("data-maxpage", "plan.html?p=" + p.id + "#maxes"); }
+    document.querySelectorAll("[data-tips]").forEach(function (tip) {   // how to do the weak point exercise you chose
+        var art = tip.closest(".lift"), sel = art.querySelector("select"), tips = JSON.parse(tip.getAttribute("data-tips"));
+        function show() { tip.textContent = tips[sel.value] || ""; tip.hidden = !tips[sel.value]; art.querySelector(".yt-btn").hidden = !sel.selectedIndex; }
+        sel.addEventListener("change", show); show();
+    });
     document.querySelectorAll(".cardio-box").forEach(function (b) {
         b.checked = WK.get(b.id) === "true";
         b.addEventListener("change", function () { WK.put(b.id, String(b.checked)); });

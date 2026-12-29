@@ -65,6 +65,26 @@ window.DIETS = [
         ]
     },
     {
+        id: "upperlower", n: "Upper Lower", by: "Based on Jeff Nippard's upper lower programs, 4 or 6 days",
+        big: null, build: 1.1, protein: [2, 2.2], water: { m: 104, f: 72 },
+        around: [
+            ["Before", "A normal meal 1 to 3 hours ahead", "Include some protein and carbs. Heavy squats and deadlifts go badly on an empty stomach."],
+            ["After", "20–40 g protein", "At your next meal is fine."]
+        ],
+        tips: [
+            "Eating slightly above maintenance gives you the best progress and recovery on this program.",
+            "You can still make progress at maintenance or while losing fat. It's just slower.",
+            "To lose fat, start with food before adding cardio.",
+            "Cardio: 1 to 4 easy sessions a week, 20 to 30 minutes each. Hard intervals once or twice a week at most.",
+            "Expect about a quarter to half a pound of muscle a month if you're experienced, and about half that for women."
+        ],
+        changed: [
+            ["Calories", "The program says a slight surplus without giving a number. For Build muscle, this adds 10%."],
+            ["Protein", "The program gives 0.8 to 1 gram per pound. This uses about 0.9, or 1 if you're losing fat. At higher body weights it goes by a leaner weight, so it doesn't overshoot."],
+            ["Meals and water", "The program doesn't cover meal timing or water, so those parts follow general guidelines."]
+        ]
+    },
+    {
         id: "cbumchest", n: "Thicc and Joocy Chest", by: "Based on Chris Bumstead's chest program",
         big: { label: "Chest day", groups: ["Chest"], boost: 0.15 }, water: 128,
         around: [

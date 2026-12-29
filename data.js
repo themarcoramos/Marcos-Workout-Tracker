@@ -9,6 +9,7 @@
      custom:*, cu-*        Design your own program (see custom.js)
      pl-<program>-*        the other programs in plans.js: same fields, plus cardio ticks
      pl:run:<program>      how many times that program has been restarted
+     pl:max                one-rep maxes for programs that use a percentage: { squat, bench, deadlift, press }
      note:<exercise>       your own note for an exercise
      body:log              body weight entries: [ { t, w } ]
      nu:profile            nutrition targets: height, weight, goal, which guide (see fuel.js)
@@ -42,7 +43,7 @@
     var OWN_FIELD = /^cu-[A-Za-z0-9]{1,32}-\d+-[A-Za-z0-9]{1,32}-(?:sub|w\d+-(?:w|reps|rpe|done))$/;
     var PLAN_FIELD = /^pl-[a-z0-9]{1,16}-w\d+-d\d+-(?:ex\d+-(?:sub|(?:warm|work|more|back)\d+-(?:w|reps|rpe|done))|cardio\d+-done)$/;
     var PLAIN = /^(?:ppl:run|pl:run:[a-z0-9]{1,16}|custom:sess:[A-Za-z0-9]{1,32})$/;
-    var OBJECT = /^(?:lastDay$|pr:base$|custom:program$|opts$|nu:profile$|nu:day:\d{4}-\d\d-\d\d$|hist:|wk:)/;
+    var OBJECT = /^(?:lastDay$|pr:base$|custom:program$|pl:max$|opts$|nu:profile$|nu:day:\d{4}-\d\d-\d\d$|hist:|wk:)/;
     var LIST = /^(?:custom:(?:exercises|log)|body:log|nu:foods)$/;
     var NOTE = /^note:./, NOTE_MAX = 500;
     function isOurs(k) { return PPL_FIELD.test(k) || PLAN_FIELD.test(k) || OWN_FIELD.test(k) || PLAIN.test(k) || OBJECT.test(k) || LIST.test(k) || NOTE.test(k); }
@@ -105,6 +106,25 @@
         return out;
     }
     function setOpt(k, v) { var o = opts(); o[k] = v; return put("opts", JSON.stringify(o)); }
+
+    // ---------- one-rep maxes ----------
+    var MAXES = { squat: "Squat", bench: "Bench Press", deadlift: "Deadlift", press: "Overhead Press" };
+    function maxes() {
+        var saved = readJSON("pl:max"), out = {};
+        Object.keys(MAXES).forEach(function (k) { var v = isObj(saved) ? parseFloat(saved[k]) : 0; if (v >= 20 && v <= 1500) { out[k] = v; } });
+        return out;
+    }
+    function setMax(k, v) { var m = maxes(); if (v >= 20 && v <= 1500) { m[k] = v; } else { delete m[k]; } return put("pl:max", JSON.stringify(m)); }
+    function percentOf(k, pct) { var m = maxes()[k]; return m ? Math.round(m * pct / 5) * 5 : 0; }
+    // Your best guess at a max from hard sets of 6 reps or fewer in the last 4 months, or 0.
+    function maxGuess(k) {
+        var best = 0;
+        workouts().forEach(function (r) {
+            if (Date.now() - r.t > 120 * 864e5) { return; }
+            r.s.forEach(function (s) { if (lift(s.x) === MAXES[k] && s.w > 0 && s.n >= 1 && s.n <= 6 && mainSet(s)) { best = Math.max(best, s.n === 1 ? s.w : s.w * (1 + s.n / 30)); } });
+        });
+        return Math.round(best / 5) * 5;
+    }
 
     // ---------- exercise names ----------
     // The program pages spell a few exercises more than one way. clean() gives the one true spelling, and lift() also
@@ -334,6 +354,7 @@
 
     carryOver();
     window.WK = {
+        MAXES: MAXES, maxes: maxes, setMax: setMax, percentOf: percentOf, maxGuess: maxGuess,
         get: get, put: put, drop: drop, parse: parse, readJSON: readJSON, isOurs: isOurs, isUsable: isUsable, readAll: readAll, replaceAll: replaceAll,
         planRun: planRun, planLogged: planLogged, restartPlan: restartPlan, mainSet: mainSet, wholeSet: wholeSet,
         opts: opts, setOpt: setOpt, clean: clean, lift: lift, noteMax: NOTE_MAX,

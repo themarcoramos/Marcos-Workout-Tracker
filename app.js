@@ -137,6 +137,8 @@
                 drop = inp.value || less;
                 return;
             }
+            var set = inp.closest(".set"), pct = set.dataset.pct && lift.dataset.maxfor === exerciseName(lift) ? WK.percentOf(lift.dataset.max, +set.dataset.pct) : 0;
+            if (pct) { inp.placeholder = String(pct); if (inp.value !== "") { carry = inp.value; } return; }   // a set percentage of your max
             if (climb && climb.length) { carry = String(Math.max(typed, parseFloat(climb[Math.min(at++, climb.length - 1)]) || 0)); }
             inp.placeholder = carry || "lbs";
             if (inp.value !== "") { carry = inp.value; typed = Math.max(typed, parseFloat(carry) || 0); }
@@ -205,7 +207,7 @@
         if (!sets.length) { WK.drop("wk:" + WORKOUT); return; }
         var ok = store.set("wk:" + WORKOUT, JSON.stringify({
             t: old ? old.t : now, u: now, l: document.body.dataset.label || "", p: PAGE,
-            q: document.querySelectorAll(".work-checkbox").length, s: sets
+            q: counted(document).length, s: sets
         }));
         if (!ok) { banner("Couldn't save that set", "Your browser's storage is full or turned off."); }
     }
@@ -380,8 +382,10 @@
     }
 
     // ---------- progress ----------
+    // An optional set only counts once you've done it.
+    function counted(where) { return Array.prototype.filter.call(where.querySelectorAll(".work-checkbox"), function (b) { return b.checked || !b.hasAttribute("data-optional"); }); }
     function updateProgress() {
-        var boxes = document.querySelectorAll(".work-checkbox");
+        var boxes = counted(document);
         if (!boxes.length) { return; }
         var done = 0;
         boxes.forEach(function (b) { if (b.checked) { done++; } });
@@ -392,7 +396,7 @@
         if (bar) { bar.style.width = (total ? (done / total) * 100 : 0) + "%"; }
         document.body.classList.toggle("is-complete-day", done === total);
         document.querySelectorAll(".lift").forEach(function (lift) {
-            var bs = lift.querySelectorAll(".work-checkbox");
+            var bs = counted(lift);
             var all = bs.length > 0;
             bs.forEach(function (b) { if (!b.checked) { all = false; } });
             lift.classList.toggle("is-complete", all);

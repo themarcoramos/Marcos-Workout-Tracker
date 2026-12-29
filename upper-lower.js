@@ -210,8 +210,8 @@
     var ABOUT = "Builds size and strength over 9 weeks. Squats, bench and deadlifts follow a set percentage of your max, and effort rises and falls every 3 weeks so you can recover.";
     var last = window.PLANS.length - 1;   // the once-a-week chest day stays at the end
     window.PLANS.splice(last, 0,
-        program("ul4", "Upper Lower, 4 days", "9 weeks, 4 workouts a week", ABOUT, FOUR, ["Lower 1", "Upper 1", "Lower 2", "Upper 2"], ["squat", "bench", "deadlift"],
+        program("ul4", "Upper Lower, 4 days", "9 weeks, 4 days a week", ABOUT, FOUR, ["Lower 1", "Upper 1", "Lower 2", "Upper 2"], ["squat", "bench", "deadlift"],
             ["Lower, upper, lower, upper, in that order.", "The program doesn't set rest days. A common way is two days on, one off, two on, two off."]),
-        program("ul6", "Upper Lower, 6 days", "9 weeks, 6 workouts a week", ABOUT.replace("Squats, bench and deadlifts follow", "Squats, bench, deadlifts and overhead press follow"), SIX, ["Lower 1", "Upper 1", "Lower 2", "Upper 2", "Lower 3", "Upper 3"], ["squat", "bench", "deadlift", "press"],
+        program("ul6", "Upper Lower, 6 days", "9 weeks, 6 days a week", ABOUT.replace("Squats, bench and deadlifts follow", "Squats, bench, deadlifts and overhead press follow"), SIX, ["Lower 1", "Upper 1", "Lower 2", "Upper 2", "Lower 3", "Upper 3"], ["squat", "bench", "deadlift", "press"],
             ["Lower and upper days take turns, 3 of each.", "Rest on day 7. One extra rest day won't set you back."]));
 })();

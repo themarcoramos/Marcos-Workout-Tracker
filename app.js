@@ -668,6 +668,13 @@
         }
         tile.classList.toggle("is-done", total > 0 && done === total);
     }
+    // A program shows its progress once you've started it. Until then it's just an icon.
+    function setProgram(tile, done, total, weeks, all) {
+        setTile(tile, done, total, !done ? "" : weeks === all ? "Complete" : weeks + " of " + all + " weeks done");
+        if (!tile.querySelector(".tile-icon")) { tile.insertAdjacentHTML("afterbegin", '<span class="tile-icon idle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 6v12M17 6v12M3.5 9v6M20.500 9v6M7 12h10"/></svg></span>'); }
+        tile.classList.toggle("is-started", done > 0 && done < total);
+        tile.classList.toggle("is-new", !done);
+    }
     function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
     var BACKUP_EVERY = 14;   // days before the home page reminds you to back up again
     function hasLogs() {
@@ -706,13 +713,13 @@
                 setTile(tile, setsDone, sets, wd === ph.weeks.length ? "Complete" : wd + " of " + ph.weeks.length + " weeks done");
             } else if (scope === "plan") {
                 var pl = window.PLAN.stats(tile.getAttribute("data-ref"));
-                setTile(tile, pl.done, pl.total, pl.weeksDone === pl.weeks ? "Complete" : pl.weeksDone + " of " + pl.weeks + " weeks done");
+                setProgram(tile, pl.done, pl.total, pl.weeksDone, pl.weeks);
             } else if (scope === "plan-week") {
                 var pw = window.PLAN.week(tile.getAttribute("data-ref"), +tile.getAttribute("data-week"), +tile.getAttribute("data-day") || 0);
                 setTile(tile, pw.done, pw.total, pw.done === 0 ? plural(pw.total, "set") : pw.done === pw.total ? "Complete" : pw.done + " of " + plural(pw.total, "set"));
             } else if (scope === "custom") {
                 var cp = readJSON("custom:program"), nd = cp && Array.isArray(cp.days) ? cp.days.length : 0;
-                setTile(tile, 0, 0, nd ? plural(nd, "day") + " added" : "Ready-made programs, or build your own");
+                setTile(tile, 0, 0, nd ? plural(nd, "day") + " added" : "Build your own or pick a plan");
             } else if (scope === "records") {
                 var nw2 = WK.workouts().length;
                 setTile(tile, 0, 0, nw2 ? plural(nw2, "workout") + " saved" : "Personal bests and past workouts");
@@ -732,26 +739,39 @@
                     var st = weekStats(w); nw++; st2 += st.total; dn2 += st.done;
                     if (st.total && st.done === st.total) { wk++; }
                 }); });
-                setTile(tile, dn2, st2, wk === nw ? "Complete" : wk + " of " + nw + " weeks done");
+                setProgram(tile, dn2, st2, wk, nw);
             }
         });
-        var resume = document.getElementById("resume");
-        if (resume) {
-            resume.hidden = true;
-            var last = readJSON("lastDay");
-            var customDay = null;
-            if (last && typeof last.href === "string") {
-                var cm = /^custom-day\.html\?d=([A-Za-z0-9]+)$/.exec(last.href), cprog = readJSON("custom:program");
-                if (cm && cprog && Array.isArray(cprog.days)) {
-                    customDay = cprog.days.filter(function (d) { return d && d.id === cm[1]; })[0] || null;
-                }
+        arrangeHome(P, byFile);
+    }
+
+    // ---------- home page: the program you're on goes on top, started ones come first in the list ----------
+    function arrangeHome(P, byFile) {
+        var resume = document.getElementById("resume"), list = document.getElementById("programs"), now = document.getElementById("now");
+        if (!resume || !list || !now) { return; }
+        var tiles = [].slice.call(list.children).concat([].slice.call(now.children)), last = readJSON("lastDay"), href = last && typeof last.href === "string" ? last.href : "";
+        var m = /^plan-day\.html\?p=([a-z0-9]+)&/.exec(href), cm = /^custom-day\.html\?d=([A-Za-z0-9]+)$/.exec(href), cprog = readJSON("custom:program"), go = null, mine = "";
+        if (m && window.PLAN && window.PLAN.has(href)) {
+            mine = '[data-ref="' + m[1] + '"]'; go = window.PLAN.next(href);
+        } else if (byFile[href]) {
+            mine = '[data-scope="program"]';
+            var days = []; P.phases.forEach(function (ph) { ph.weeks.forEach(function (w) { w.days.forEach(function (d) { days.push([d, "Phase " + ph.n + ", Week " + w.id.replace(/^.*w/, "") + ", " + d.name]); }); }); });
+            for (var i = days.map(function (d) { return d[0]; }).indexOf(byFile[href]); i < days.length; i++) {
+                var r = daysDone(days[i][0]);
+                if (r.done < r.total) { go = { href: days[i][0].file, label: days[i][1], same: days[i][0].file === href }; break; }
             }
-            if (last && last.href && (byFile[last.href] || customDay || (window.PLAN && window.PLAN.has(last.href)))) {
-                resume.href = last.href;
-                var lab = resume.querySelector("[data-resume-label]");
-                if (lab) { lab.textContent = last.label; }
-                resume.hidden = false;
-            }
+        } else if (cm && cprog && Array.isArray(cprog.days) && cprog.days.some(function (d) { return d && d.id === cm[1]; })) {
+            mine = '[data-scope="custom"]'; go = { href: href, label: last.label.replace(/^Your program, /, ""), same: true };
+        }
+        tiles.forEach(function (t, n) { if (!t.hasAttribute("data-order")) { t.setAttribute("data-order", n); } });
+        function rank(t) { return (t.classList.contains("is-started") ? 0 : 100) + +t.getAttribute("data-order"); }
+        tiles.sort(function (x, y) { return rank(x) - rank(y); }).forEach(function (t) { (mine && t.matches(mine) ? now : list).appendChild(t); });
+        document.getElementById("current").hidden = !mine;
+        resume.hidden = !go;
+        if (go) {
+            resume.href = go.href;
+            resume.querySelector("[data-resume-top]").textContent = go.same ? "Pick up where you left off" : "Up next";
+            resume.querySelector("[data-resume-label]").textContent = go.label;
         }
     }
 

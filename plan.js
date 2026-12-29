@@ -50,7 +50,18 @@
         var m = /^plan-day\.html\?p=([a-z0-9]+)&w=(\d+)&d=(\d+)$/.exec(link), p = m && find(m[1]);
         return !!(p && dayOf(p, +m[2], +m[3]));
     }
-    window.PLAN = { stats: stats, week: week, has: has };
+    // The workout to show on the home page: this one, or the next unfinished one when it's done. Null when nothing is left.
+    function next(link) {
+        var m = /^plan-day\.html\?p=([a-z0-9]+)&w=(\d+)&d=(\d+)$/.exec(link), p = m && find(m[1]), w = m && +m[2], d = m && +m[3], first = true, f, s;
+        for (; p && (f = phaseOf(p, w)); w++, d = 1) {
+            for (; d <= f.days.length; d++, first = false) {
+                s = week(p.id, w, d);
+                if (s.done < s.total) { return { href: href(p, w, d), label: "Week " + w + ", " + dayOf(p, w, d).n, same: first }; }
+            }
+        }
+        return null;
+    }
+    window.PLAN = { stats: stats, week: week, has: has, next: next };
 
     function tile(link, attrs, title, sub) {
         return '<a class="tile" href="' + esc(link) + '" ' + attrs + '><span class="tile-check">' + CHECK + '</span><span class="tile-title">' + esc(title) + '</span>' +

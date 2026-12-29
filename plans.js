@@ -222,7 +222,7 @@
 
 window.PLANS = [
     {
-        id: "minmax", n: "The Min-Max Program", sub: "12 weeks, 5 short, hard workouts a week",
+        id: "minmax", n: "The Min-Max Program", sub: "12 weeks, 5 days a week",
         by: "Jeff Nippard", about: "Only 1 or 2 sets per exercise, but nearly all of them to failure. Workouts take about 45 minutes. It's built for holding on to muscle while losing fat, or for when you're short on time.",
         note: "The book uses reps in reserve. This app shows the same targets as RPE: RPE 10 means none left, RPE 9 means one left, RPE 8 means two.",
         days: all(), ramp: 4,
@@ -243,7 +243,7 @@ window.PLANS = [
         ]
     },
     {
-        id: "men10", n: "10 Week Men's Program", sub: "4 weeks of strength, then 6 of growth",
+        id: "men10", n: "10 Week Men's Program", sub: "10 weeks, 4 days a week",
         by: "JPG Coaching and Fit With Bren", about: "Four workouts a week. The first 4 weeks build strength with heavy, low-rep sets. The last 6 use that strength to build muscle, going close to failure.",
         note: "The program doesn't say how to split the 6 growth weeks between its two phases, so this uses 3 and 3. Its later weeks don't list an RPE, so RPE 9 to 10 is the app's reading of \"close to failure\". The number of warm-up sets for each exercise is a suggestion too.",
         days: men10(), ramp: 12,
@@ -267,7 +267,7 @@ window.PLANS = [
         ]
     },
     {
-        id: "womens", n: "Women's Foundations", sub: "8 weeks, 3 full-body workouts a week",
+        id: "womens", n: "Women's Foundations", sub: "8 weeks, 3 days a week",
         by: "Stephanie Buttermore and Jeff Nippard", about: "Three full-body workouts a week, with extra work for your glutes. It builds up over two 4-week blocks, and the exercises change halfway.",
         note: "The copy this was built from had only the workout tables, so the swaps and the advice under How it works are the app's own. Two exercises in week 8 list three RPE targets for two sets, so those use 9, then 10.",
         days: womens(),
@@ -285,7 +285,7 @@ window.PLANS = [
         ]
     },
     {
-        id: "cbumchest", n: "Thicc and Joocy Chest", sub: "12 weeks, one chest day a week", icon: "CB",
+        id: "cbumchest", n: "Thicc and Joocy Chest", sub: "12 weeks, 1 chest day a week", icon: "CB",
         by: "Chris Bumstead", about: "A chest day to use once a week, with cardio targets. Swap it in for a push or chest day in the program you're already running.",
         note: "The book doesn't list rest times or RPE targets, so the rest timer uses common ones: 2 minutes for presses, 90 seconds for flyes.",
         days: {

@@ -600,3 +600,16 @@ a.mini-btn { display: inline-flex; align-items: center; justify-content: center;
 .sheet .shop-row input[type="checkbox"] { width: 24px; height: 24px; min-height: 0; padding: 0; margin: 0; }
 .picks .shop-row:has(input:disabled) { opacity: 0.4; }
 .home-hero .hero-context { margin-bottom: 2px; font-weight: 600; }
+
+/* ---------- home page ---------- */
+#now { margin-top: 10px; }
+.tile-icon.idle { display: none; background: #2c2c2e; color: var(--blue); }
+.tile.is-new > .tile-icon.idle { display: grid; }
+.tile.is-new > .ring { display: none; }
+.tile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 22px; }
+.tile-grid .tile { align-content: start; min-height: 0; padding: 14px 14px 16px; border-radius: var(--radius); background: var(--card); }
+.tile-grid .tile:active { background: var(--fill); }
+.tile-grid .tile::after { display: none; }
+.tile-grid .tile-icon { position: static; margin: 0 0 10px; }
+.tile-grid .tile-sub { font-size: 14px; }
+.section-title + .tiles { margin-top: 12px; }

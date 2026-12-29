@@ -131,18 +131,18 @@
             }).join("") + '</nav>';
             return;
         }
-        document.getElementById("plan").innerHTML = '<p class="hero-lede">' + esc(p.about) + '</p>' + (p.max ? maxForm(p) : "") +
+        document.getElementById("plan").innerHTML = '' + (p.about ? '<p class="hero-lede">' + esc(p.about) + '</p>' : "") + (p.max ? maxForm(p) : "") +
             p.phases.map(function (f) {
                 var html = "";
                 for (var w = f.from; w <= f.to; w++) {
-                    html += tile(f.days.length === 1 ? href(p, w, 1) : "plan.html?p=" + p.id + "&w=" + w, 'data-scope="plan-week" data-ref="' + p.id + '" data-week="' + w + '"', "Week " + w, f.days.length === 1 ? p.days[f.days[0]].n : "");
+                    html += tile(f.days.length === 1 ? href(p, w, 1) : "plan.html?p=" + p.id + "&w=" + w, 'data-scope="plan-week" data-ref="' + p.id + '" data-week="' + w + '"', "Week " + w, f.days.length === 1 ? dayOf(p, w, 1).n : "");
                 }
                 return '<h2 class="section-title">' + esc(f.n) + '</h2>' + (f.cardio ? '<p class="section-note">Cardio each week: ' + esc(cardio(f)) + '</p>' : "") + (f.note ? '<p class="section-note">' + esc(f.note) + '</p>' : "") + '<nav class="tiles" aria-label="' + esc(f.n) + '">' + html + '</nav>';
             }).join("") + (p.guide ? '<h2 class="section-title">How it works</h2><div class="guide">' + p.guide.map(function (t) { return '<details class="own"><summary>' + esc(t[0]) + '</summary>' + list(t[1]) + '</details>'; }).join("") + '</div>' : "") +
-            '<div class="day-actions"><button type="button" class="btn plain-red" id="restart" data-plan="' + p.id + '" data-name="' + esc(p.n) + '">Restart program</button></div>' +
+            '<div class="day-actions">' + (p.mine ? '<a class="btn secondary" href="build.html?id=' + p.id + '">Change this program</a>' : "") + '<button type="button" class="btn plain-red" id="restart" data-plan="' + p.id + '" data-name="' + esc(p.n) + '">Restart program</button>' + (p.mine ? '<button type="button" class="btn plain-red" id="delete-plan" data-plan="' + p.id + '" data-name="' + esc(p.n) + '">Delete program</button>' : "") + '</div>' +
             '<p class="section-note center">Clears your logged sets so you can start again from week 1. Your records stay.</p>' +
             (p.note ? '<p class="section-note">' + esc(p.note) + '</p>' : "") +
-            '<p class="section-note">Program by ' + esc(p.by) + '. This is an unofficial personal tracker, not affiliated with or endorsed by its creators.</p>';
+            '<p class="section-note">' + (p.mine && !p.by ? "You built this one in the app. If you have pain or a health condition, check with a doctor before you start." : (p.mine ? "You built this one, with days from " : "Program by ") + esc(p.by) + '. This is an unofficial personal tracker, not affiliated with or endorsed by its creators.') + '</p>';
         if (p.max) { wireMaxes(); }
         return;
     }
@@ -152,7 +152,7 @@
     if (!day) { lost(); return; }
     var VIDEO = {};
     (window.EXERCISE_LIBRARY || []).forEach(function (e) { VIDEO[e.n] = e.u; });
-    function video(n) { return VIDEO[n] || "https://www.youtube.com/results?search_query=" + encodeURIComponent(n + " form"); }
+    function video(n) { return VIDEO[n] || window.PPL_DAYS && window.PPL_DAYS.video[n] || "https://www.youtube.com/results?search_query=" + encodeURIComponent(n + " form"); }
     function restText(t) { return t % 60 ? (t > 60 ? Math.floor(t / 60) + " min " : "") + t % 60 + " sec" : t / 60 + " min"; }
     // Your weak point carries over from the same workout in an earlier week, or else from your latest workout that has one.
     function pickWeak(ex) {
@@ -214,7 +214,7 @@
             (pair ? '<p class="pair">' + esc(pair[0] === "first" ? "Superset: after each set, go straight to " + pair[1] + "." : "Superset: do each set right after " + pair[1] + ", then rest.") + '</p>' : "") +
             (ex.p ? '<p class="tempo"><strong>Tempo ' + esc(ex.p) + '</strong> ' + esc(tempo(ex.p)) + '</p>' : "") +
             (ex.groups ? '<p class="tempo" data-tips="' + esc(JSON.stringify(ex.tips)) + '" hidden></p>' : "") +
-            '<p class="lift-note">' + esc(ex.c) + '</p><div class="sets" role="group" aria-label="Sets">' +
+            (ex.c ? '<p class="lift-note">' + esc(ex.c) + '</p>' : "") + '<div class="sets" role="group" aria-label="Sets">' +
             '<div class="set head" aria-hidden="true"><span>Set</span><span>Target</span><span>Weight</span><span>RPE</span><span></span></div>' +
             all.map(function (r, i) { return row(r, i, all, ex); }).join("") + '</div></article>';
     }

@@ -681,3 +681,29 @@ a.mini-btn { display: inline-flex; align-items: center; justify-content: center;
 #programs .is-started .tile-bar span { display: block; height: 100%; background: var(--accent); }
 #programs .is-done > .tile-check { display: none; }
 .log-name { font-weight: 500; }
+
+/* ---------- build a program ---------- */
+.tile-icon.plus { background: var(--accent); color: var(--on-accent); }
+.tiles + #programs { margin-top: 12px; }
+.chip-row.two { display: grid; grid-template-columns: 1fr 1fr; }
+.chip-row.two .pick-chip { min-height: 46px; font-size: 16px; font-weight: 600; }
+.ask-q { margin-top: 28px; font-family: var(--font-num); font-weight: 600; font-size: 21px; line-height: 1.2; }
+.ask-q + .section-note { margin-top: 2px; }
+.fit { margin-top: 12px; }
+.build-day { margin-top: 16px; }
+.build-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 14px 0 16px; }
+.build-top h2 { font-family: var(--font-num); font-weight: 700; font-size: 22px; line-height: 1.2; }
+.build-day .log-list { margin-top: 6px; border-radius: 0; background: none; box-shadow: none; }
+.build-day .mine-actions { padding-top: 6px; }
+.log-list > li:has(> .build-row) { padding: 0; }
+.build-row { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 52px; padding: 8px 16px; text-align: left; }
+.build-row:active { background: var(--fill); }
+.build-row:disabled { opacity: 0.45; }
+.build-row .row-sub:empty { display: none; }
+.build-row .log-meta { font-family: var(--font-num); font-weight: 600; font-size: 18px; color: var(--text); white-space: nowrap; }
+.in-pair1::after, .in-pair2::after { content: ""; position: absolute; left: 0; width: 3px; background: var(--orange); }
+.in-pair1::after { top: 8px; bottom: 0; border-radius: 0 2px 0 0; }
+.in-pair2::after { top: 0; bottom: 8px; border-radius: 0 0 2px 0; }
+.big-num { font-family: var(--font-num); font-size: 40px; color: var(--text); }
+.save-bar { position: sticky; bottom: 0; z-index: 5; margin: 20px calc(var(--gutter) * -1) 0; padding: 12px var(--gutter) calc(14px + var(--safe-bottom)); background: linear-gradient(transparent, var(--bg) 30%); }
+.save-bar .btn { width: 100%; min-height: 54px; }

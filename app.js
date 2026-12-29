@@ -289,7 +289,21 @@
         banner(n.title, n.text, WK.undoInfo() ? { label: "Undo", run: function () { if (WK.undo()) { location.reload(); } } } : null);
     }
     function initRestart() {
-        var b = document.getElementById("restart");
+        var b = document.getElementById("restart"), del = document.getElementById("delete-plan");
+        if (del) {
+            del.addEventListener("click", function () {
+                confirmFirst({
+                    title: "Delete " + del.dataset.name + "?",
+                    text: "This removes the program and the sets you logged in it. Your records and workout history stay. You can undo it for a week from Backup and restore.",
+                    action: "Delete",
+                    run: function () {
+                        WK.removePlan(del.dataset.plan);
+                        try { sessionStorage.setItem("note", JSON.stringify({ title: "Program deleted", text: "Your records and history are still here." })); } catch (e) { /* ignore */ }
+                        location.href = "index.html";
+                    }
+                });
+            });
+        }
         if (!b) { return; }
         var plan = b.dataset.plan;   // one of the programs in plans.js, or Ultimate PPL
         b.disabled = plan ? !WK.planLogged(plan) : !WK.anyLogged();
@@ -725,7 +739,7 @@
                 setTile(tile, pw.done, pw.total, pw.done === 0 ? plural(pw.total, "set") : pw.done === pw.total ? "Complete" : pw.done + " of " + plural(pw.total, "set"));
             } else if (scope === "custom") {
                 var cp = readJSON("custom:program"), nd = cp && Array.isArray(cp.days) ? cp.days.length : 0;
-                setTile(tile, 0, 0, nd ? plural(nd, "day") + " added" : "Build your own or pick a plan");
+                setTile(tile, 0, 0, nd ? plural(nd, "day") + " added" : "Single days and quick plans");
             } else if (scope === "records") {
                 var nw2 = WK.workouts().length;
                 setTile(tile, 0, 0, nw2 ? plural(nw2, "workout") + " saved" : "Personal bests and past workouts");

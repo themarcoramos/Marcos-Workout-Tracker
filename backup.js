@@ -49,11 +49,12 @@
     function summarize(data) {
         var sets = 0, others = 0, history = 0;
         Object.keys(data).forEach(function (k) { if (k.indexOf("wk:") === 0) { history++; } if (/-(?:work|more|back)\d+-done$/.test(k) && data[k] === "true") { if (k.indexOf("pl-") === 0) { others++; } else { sets++; } } });
-        var prog = parse(data["custom:program"] || ""), log = parse(data["custom:log"] || "");
+        var mine = parse(data["my:plans"] || ""), prog = parse(data["custom:program"] || ""), log = parse(data["custom:log"] || "");
         return [
             ["Ultimate PPL", plural(sets, "set") + " done"],
             ["Other programs", plural(others, "set") + " done"],
-            ["Your own program", plural(prog && Array.isArray(prog.days) ? prog.days.length : 0, "day") + " built"],
+            ["Programs you built", plural(Array.isArray(mine) ? mine.length : 0, "program")],
+            ["Your single days", plural(prog && Array.isArray(prog.days) ? prog.days.length : 0, "day") + " built"],
             ["Nutrition", plural(Object.keys(data).filter(function (k) { return k.indexOf("nu:day:") === 0; }).length, "day") + " logged"],
             ["Workout history", plural(Math.max(history, Array.isArray(log) ? log.length : 0), "workout")]
         ];
@@ -196,7 +197,8 @@
     var UNDO = {
         restore: ["Restored the wrong file?", "You restored a backup", "Undo the restore"],
         restart: ["Didn't mean to restart?", "You restarted the program", "Undo the restart"],
-        clear: ["Cleared the wrong workout?", "You cleared a workout", "Undo the clear"]
+        clear: ["Cleared the wrong workout?", "You cleared a workout", "Undo the clear"],
+        "delete": ["Deleted the wrong program?", "You deleted a program", "Undo the delete"]
     };
     function undo() {
         if (!WK.undoInfo()) { refresh(); return; }

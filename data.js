@@ -48,7 +48,7 @@
     var PLAN_FIELD = /^pl-[a-z0-9]{1,16}-w\d+-d\d+-(?:ex\d+-(?:sub|(?:warm|work|more|back)\d+-(?:w|reps|rpe|done))|cardio\d+-done)$/;
     var PLAIN = /^(?:ppl:run|pl:run:[a-z0-9]{1,16}|custom:sess:[A-Za-z0-9]{1,32})$/;
     var OBJECT = /^(?:lastDay$|pr:base$|custom:program$|pl:max$|opts$|nu:(?:profile|eat|shop)$|nu:(?:day|plan):\d{4}-\d\d-\d\d$|hist:|wk:)/;
-    var LIST = /^(?:custom:(?:exercises|log)|body:log|nu:foods|nu:meals)$/;
+    var LIST = /^(?:my:plans|custom:(?:exercises|log)|body:log|nu:foods|nu:meals)$/;
     var NOTE = /^note:./, NOTE_MAX = 500;
     function isOurs(k) { return PPL_FIELD.test(k) || PLAN_FIELD.test(k) || OWN_FIELD.test(k) || PLAIN.test(k) || OBJECT.test(k) || LIST.test(k) || NOTE.test(k); }
     // Structured values have to be the right shape, or the pages can't read them.
@@ -298,6 +298,17 @@
         if (last && String(last.href).indexOf("plan-day.html?p=" + id + "&") === 0) { drop("lastDay"); }
         put("backup:restored", String(Date.now()));
     }
+    // Takes a program you built off the list, along with the sets logged in it. Records and workout history stay.
+    function removePlan(id) {
+        saveUndo("delete", readAll());
+        keys(function (k) { return PLAN_FIELD.test(k) && k.indexOf("pl-" + id + "-") === 0; }).forEach(drop);
+        drop("pl:run:" + id);
+        var list = readJSON("my:plans"), last = readJSON("lastDay");
+        list = (Array.isArray(list) ? list : []).filter(function (p) { return p && p.id !== id; });
+        if (list.length) { put("my:plans", JSON.stringify(list)); } else { drop("my:plans"); }
+        if (last && String(last.href).indexOf("plan-day.html?p=" + id + "&") === 0) { drop("lastDay"); }
+        put("backup:restored", String(Date.now()));
+    }
     // Empties one workout and takes it out of the history.
     function clearWorkout(id, fieldIds) {
         saveUndo("clear", readAll());
@@ -360,7 +371,7 @@
     window.WK = {
         MAXES: MAXES, maxes: maxes, setMax: setMax, percentOf: percentOf, maxGuess: maxGuess,
         get: get, put: put, drop: drop, parse: parse, readJSON: readJSON, isOurs: isOurs, isUsable: isUsable, readAll: readAll, replaceAll: replaceAll,
-        planRun: planRun, planLogged: planLogged, restartPlan: restartPlan, mainSet: mainSet, wholeSet: wholeSet,
+        planRun: planRun, planLogged: planLogged, restartPlan: restartPlan, removePlan: removePlan, mainSet: mainSet, wholeSet: wholeSet,
         opts: opts, setOpt: setOpt, clean: clean, lift: lift, noteMax: NOTE_MAX,
         saveUndo: saveUndo, undoInfo: undoInfo, undo: undo, workout: workout, workouts: workouts, volume: volume, reps: reps, pplId: pplId,
         recordsIn: recordsIn, topRecords: topRecords, overview: overview, carryOver: carryOver, anyLogged: anyLogged, restartProgram: restartProgram,

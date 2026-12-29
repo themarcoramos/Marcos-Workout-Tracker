@@ -22,6 +22,7 @@ I used to log my workouts in my notes. Notes can store numbers, but they can't t
 - **Progress:** weekly totals, a workout calendar, sets per muscle, and a chart for every lift (estimated one-rep max, heaviest, total lifted). You can log body weight too.
 - **Scheduled programs:** programs with set weeks, like Ultimate PPL, each with its own tile, progress ring, supersets, drop sets and cardio targets.
 - **Home page:** the program you're on, with a barbell that gains a plate for each workout you finish that week, and your next workout one tap away.
+- **Build a program:** answer a few questions and get weeks of workouts made for your goal, days, equipment and time, or mix days from any of the programs. Everything can be changed.
 - **Exercise library:** 291 exercises, each with a form video, filtered by muscle or equipment.
 - **Ready-made programs:** Full Body Basics, Upper / Lower, Barbell Strength, Dumbbells Only, No Equipment and 30-Minute Express. Adding one copies its days into Your workouts, where you can change anything.
 - **Nutrition:** daily calorie, protein, carb, fat and water targets from your own numbers, a food log with USDA figures, and what to eat around a workout. Days you train the muscles your guide focuses on can get extra food. Estimates for healthy adults, not medical advice.
@@ -73,6 +74,7 @@ Videos open on YouTube and belong to the people who made them, including Jeff Ni
 - `nutrition.html` and `nutrition.js`: the Nutrition page. `fuel.js` has the math, `foods.js` the foods (USDA Standard Reference, release 28) and `diets.js` the guides. Add a guide there and it becomes a choice.
 - `plans.js`: programs with a week-by-week schedule. Add one there and it gets its own pages.
 - `upper-lower.js`: the two Upper Lower programs, written more compactly because every week differs.
+- `build.html` and `build.js`: the Build a program page. `builder.js` chooses the exercises, sets and reps. `my-plans.js` turns saved programs into ones `plan.js` can run. `ppl.js`: the Ultimate PPL days as data, generated from its pages.
 - `plan.js`, `plan.html` and `plan-day.html`: show the programs in `plans.js` and `upper-lower.js`.
 - `records.html` and `records.js`: the Records page.
 - `backup.html` and `backup.js`: backup and restore.

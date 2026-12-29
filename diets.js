@@ -2,6 +2,7 @@
    Written for this app from each source's targets, not copied from it.
      big      the days that get extra food: { label, groups (muscles whose workouts turn it on), boost (0.15 = 15% more calories) }
      build    calories for the "Build muscle" goal, as a share of maintenance (1.1 when left out)
+     plus     or a set number of calories above maintenance for that goal
      protein  grams per kg of body weight: [ building or maintaining, losing fat ] ([ 1.8, 2 ] when left out)
      water    ounces a day; { m, f } when it depends on sex
      around   what to eat around a workout: [ when, what, note ]
@@ -41,6 +42,27 @@ window.DIETS = [
             "Keep hard cardio to twice a week at most, so it doesn't eat into your lifting."
         ],
         changed: [["The numbers", "The book gives cardio advice but no calorie, protein or water targets. These come from the app's own formula, with about 1 gram of protein per pound while losing fat to help you keep muscle."]]
+    },
+    {
+        id: "men10", n: "10 Week Men's Program", by: "Based on JPG Coaching and Fit With Bren's program",
+        big: null, plus: 225, protein: [1.8, 1.8], water: { m: 104, f: 72 },
+        around: [
+            ["1 to 2 hours before", "Protein and about 20% of your day's carbs", "Rice, potatoes and pasta are good choices."],
+            ["After", "Protein and another 20% of your carbs", "No need to rush."]
+        ],
+        tips: [
+            "New to this? Start with 3 to 6 meals a day, each with lean protein, plus 2 or 3 servings of fruit and vegetables.",
+            "Next, log your food and get within 5 grams of your protein and 50 calories of your target.",
+            "Once that's easy, split your protein evenly across your meals, 2 to 5 hours apart, and time your carbs around training.",
+            "Not sure which goal to pick? Lose fat if you have a fair amount to lose. Stay the same if you're new and neither lean nor muscular. Build if you're already lean.",
+            "Easy cardio for 1 to 2 hours a week, or 6,000 to 10,000 steps a day, is good for your heart at any goal.",
+            "You don't need supplements for this program."
+        ],
+        changed: [
+            ["Calories", "For Build muscle, the program says 150 to 300 above maintenance, so this adds 225. Its calculator uses 500 up or down instead. For Lose fat, the app takes off 15%."],
+            ["Protein", "The program's calculator is set to 0.8 grams per pound for losing fat, and 1.5 for everything else. This uses about 0.8 for every goal, since 1.5 is more than most people can use."],
+            ["Water", "The program doesn't give a target, so this follows general guidelines."]
+        ]
     },
     {
         id: "cbumchest", n: "Thicc and Joocy Chest", by: "Based on Chris Bumstead's chest program",

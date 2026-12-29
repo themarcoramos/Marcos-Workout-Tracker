@@ -95,7 +95,7 @@
             '<div class="day-actions"><button type="button" class="btn plain-red" id="restart" data-plan="' + p.id + '" data-name="' + esc(p.n) + '">Restart program</button></div>' +
             '<p class="section-note center">Clears your logged sets so you can start again from week 1. Your records stay.</p>' +
             (p.note ? '<p class="section-note">' + esc(p.note) + '</p>' : "") +
-            '<p class="section-note">Program by ' + esc(p.by) + '. This is an unofficial personal tracker, not affiliated with or endorsed by him.</p>';
+            '<p class="section-note">Program by ' + esc(p.by) + '. This is an unofficial personal tracker, not affiliated with or endorsed by its creators.</p>';
         return;
     }
 
@@ -118,28 +118,39 @@
     }
     var WORDS = { warm: ["", "Warm-up"], work: ["", "Main set"], back: ["", "Back-off, lighter"], drop: ["To failure", "Drop set"], pause: ["Max reps", "After 10–15 breaths"], cluster: ["", "10 sec between"], myo: ["Sets of 2", "5 sec between"], partial: ["Partial reps", "Stretched half"], hold: ["", "Stretch"] };
     var MARK = { warm: "W", back: "B", drop: "D", pause: "RP", myo: "M", partial: "P", hold: "H" };
+    // When the weight climbs, reps go from the top of the range on the first set to the bottom on the heaviest.
+    function stepDown(r, all) {
+        var m = /^(\d+)–(\d+)$/.exec(r[1][1]), main = all.filter(function (x) { return x[1][0] === "work"; });
+        return m && main.length > 1 ? Math.round(+m[2] - (m[2] - m[1]) * main.indexOf(r) / (main.length - 1)) : "";
+    }
     function row(r, i, all, ex) {
         var id = r[0], s = r[1], kind = s[0], next = all[i + 1] && all[i + 1][1][0], num = MARK[kind] || String(i + 1 - all.slice(0, i).filter(function (x) { return x[1][0] === "warm"; }).length);
-        var rest = s[3] !== undefined ? s[3] : next === "drop" || next === "myo" || next === "partial" ? 0 : next === "pause" ? 30 : ex["with"] && ex["with"][0] === "first" ? 0 : ex.t, rpe = /^RPE ([\d.-]+)$/.exec(s[2] || "");
+        var rest = s[3] !== undefined ? s[3] : next === "drop" || next === "myo" || next === "partial" ? 0 : next === "pause" ? 30 : ex["with"] && ex["with"][0] === "first" ? 0 : ex.t, rpe = /^RPE ([\d.–-]+)$/.exec(s[2] || "");
         var reps = s[1] || WORDS[kind][0], name = kind === "warm" ? "Warm-up " + r[2] : kind === "work" || kind === "cluster" ? "Set " + num : WORDS[kind][1] + " " + r[2];
         var head = '<span class="set-num">' + num + '</span><div class="target"><span class="reps">' + esc(/^[\d–+]+$/.test(reps) ? reps + " reps" : reps) + '</span><span class="goal">' + esc(s[2] || WORDS[kind][1]) + '</span></div>';
         var tick = '<label class="done"><input type="checkbox"' + (kind === "warm" ? "" : ' class="work-checkbox"') + ' id="' + id + '-done" onchange="saveData(this)" aria-label="' + esc(name) + ' done"><span class="done-box">' + CHECK + '</span></label>';
         if (kind === "hold") {
             return '<div class="set work hold" data-rest="' + (kind === "hold" ? ex.t : rest) + '" data-kind="hold">' + head + '<div class="hold-cell"><button type="button" class="hold-btn" data-hold="' + s[3] + '">Start ' + s[3] + 's</button></div>' + tick + '</div>';
         }
-        return '<div class="set ' + (kind === "warm" ? "warm" : "work") + '"' + (kind === "warm" || kind === "work" ? "" : ' data-kind="' + kind + '"') + ' data-rest="' + rest + '"' + (s[4] ? ' data-less="' + s[4] + '"' : "") + '>' + head +
+        return '<div class="set ' + (kind === "warm" ? "warm" : "work") + '"' + (kind === "warm" || kind === "work" ? "" : ' data-kind="' + kind + '"') + ' data-rest="' + rest + '"' + (kind === "work" && ex.up ? ' data-reps="' + stepDown(r, all) + '"' : "") + (s[4] ? ' data-less="' + s[4] + '"' : "") + '>' + head +
             '<input type="number" class="field weight-input" id="' + id + '-w" inputmode="decimal" step="any" min="0" placeholder="lbs" oninput="saveData(this)" aria-label="' + esc(name) + ' weight in pounds">' +
-            '<input type="number" class="field rpe-field" id="' + id + '-rpe" inputmode="none" readonly min="1" max="10" step="0.5" placeholder="RPE" data-goal="' + (rpe ? rpe[1] : "") + '" oninput="saveData(this)" aria-label="' + esc(name) + ' RPE, 1 to 10">' + tick + '</div>';
+            '<input type="number" class="field rpe-field" id="' + id + '-rpe" inputmode="none" readonly min="1" max="10" step="0.5" placeholder="RPE" data-goal="' + (rpe ? rpe[1].replace("–", "-") : "") + '" oninput="saveData(this)" aria-label="' + esc(name) + ' RPE, 1 to 10">' + tick + '</div>';
+    }
+    // "3-1-1-0" in words: lowering, pause at the bottom, lifting, squeeze at the top.
+    function tempo(t) {
+        var say = ["lower", "pause", "lift", "squeeze"];
+        return t.split("-").map(function (n, i) { return n === "0" ? "" : say[i] + " " + n; }).filter(Boolean).join(", ").replace(/\d/, "$& sec");
     }
     function lift(ex, x) {
         var id = base(p, w, d) + "ex" + (x + 1), now = pick(ex, x), pair = ex["with"], all = rows(base(p, w, d), x, ex);
         var opts = [ex.n].concat(ex.u || []);
-        return '<article class="lift" data-rest="' + ex.t + '"><div class="lift-head"><div class="swap' + (opts.length > 1 ? "" : " single") + '">' +
+        return '<article class="lift" data-rest="' + ex.t + '"' + (ex.up ? ' data-climb="1"' : "") + '><div class="lift-head"><div class="swap' + (opts.length > 1 ? "" : " single") + '">' +
             '<select class="swap-dropdown" id="' + id + '-sub" data-link-target="' + id + '-link" onchange="saveData(this)" aria-label="Exercise (swap for a substitution)">' +
-            opts.map(function (n) { return '<option value="' + esc(n) + '" data-url="' + esc(video(n)) + '"' + (n === now ? " selected" : "") + '>' + esc(n) + '</option>'; }).join("") + '</select></div></div>' +
-            '<div class="lift-meta"><span class="chip">' + (pair && pair[0] === "first" ? "No rest" : "Rest ~" + (ex.tt ? ex.tt + " min" : restText(ex.t))) + '</span><span class="chip last" hidden></span>' +
+            opts.map(function (n) { return '<option value="' + esc(n) + '" data-url="' + esc(n === ex.n && ex.v || video(n)) + '"' + (n === now ? " selected" : "") + '>' + esc(n) + '</option>'; }).join("") + '</select></div></div>' +
+            '<div class="lift-meta"><span class="chip">' + (pair && pair[0] === "first" && !ex.tt ? "No rest" : "Rest ~" + (ex.tt ? ex.tt + (/[a-z]/.test(ex.tt) ? "" : " min") : restText(ex.t))) + '</span><span class="chip last" hidden></span>' +
             '<a href="#" target="_blank" rel="noopener" class="yt-btn" id="' + id + '-link"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Form</a></div>' +
             (pair ? '<p class="pair">' + esc(pair[0] === "first" ? "Superset: after each set, go straight to " + pair[1] + "." : "Superset: do each set right after " + pair[1] + ", then rest.") + '</p>' : "") +
+            (ex.p ? '<p class="tempo"><strong>Tempo ' + esc(ex.p) + '</strong> ' + esc(tempo(ex.p)) + '</p>' : "") +
             '<p class="lift-note">' + esc(ex.c) + '</p><div class="sets" role="group" aria-label="Sets">' +
             '<div class="set head" aria-hidden="true"><span>Set</span><span>Target</span><span>Weight</span><span>RPE</span><span></span></div>' +
             all.map(function (r, i) { return row(r, i, all, ex); }).join("") + '</div></article>';
@@ -152,8 +163,8 @@
     back.lastChild.textContent = phase.days.length > 1 ? "Week " + w : "Weeks";
     document.querySelector("[data-context]").textContent = p.n + ", Week " + w;
     setTitle(day.n);
-    window.PLAN_RAMP = p.ramp === 4;   // the program has its own four-set warm-up
-    var html = (p.warm ? '<details class="own first-up"><summary>Warm up first (5 to 10 min)</summary>' + list(p.warm) + '<p class="section-note">Then do each exercise\'s own warm-up sets. The barbell button works out the weights.</p></details>' : "") + '<main class="lifts">' + day.ex.map(lift).join("") + '</main>';
+    window.PLAN_RAMP = p.ramp || 0;   // the program has its own way of warming up
+    var html = (p.warm ? '<details class="own first-up"><summary>Warm up first' + (p.warmFor ? ' (' + esc(p.warmFor) + ')' : "") + '</summary>' + list(p.warm) + '<p class="section-note">Then do each exercise\'s own warm-up sets. The barbell button works out the weights.</p></details>' : "") + '<main class="lifts">' + day.ex.map(lift).join("") + '</main>';
     if (phase.cardio) {
         var n = 0;
         html += '<h2 class="section-title">Cardio this week</h2><ul class="log-list cardio">' + phase.cardio.map(function (c) {

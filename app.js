@@ -108,6 +108,15 @@
         if (h && h.p === WORKOUT) { h = h.b; }
         return h && h.w ? h : null;
     }
+    // Every main set's weight from the last workout with this exercise, in order.
+    function lastClimb(name) {
+        lastTime(name);
+        for (var i = earlier.length - 1; i >= 0; i--) {
+            var s = earlier[i].s.filter(function (x) { return WK.clean(x.x) === WK.clean(name) && x.w > 0 && WK.mainSet(x); });
+            if (s.length) { return s.map(function (x) { return String(x.w); }); }
+        }
+        return [];
+    }
     function renderLast(lift) {
         var chip = lift.querySelector(".chip.last"), h = chip && lastTime(exerciseName(lift));
         if (!chip) { return; }
@@ -115,18 +124,22 @@
         if (h) { chip.textContent = "Last time " + h.w + " lb" + (h.n ? " × " + h.n : "") + (h.r ? " at RPE " + h.r : ""); }
     }
     function refreshHints(lift) {
-        var h = lastTime(exerciseName(lift)), carry = h ? h.w : "", drop = "";
+        var h = lastTime(exerciseName(lift)), carry = h ? h.w : "", drop = "", typed = 0;
+        // Sets that climb in weight each start from the same set last time, not from last time's heaviest.
+        var climb = lift.dataset.climb ? lastClimb(exerciseName(lift)) : null, at = 0;
+        if (climb && climb.length) { carry = climb[0]; }
         lift.querySelectorAll(".set.work .weight-input").forEach(function (inp) {
             // Drop and back-off sets suggest about 20% less, or what the program says: each drop from the one before it, a back-off from your main sets.
             var kind = inp.closest(".set").dataset.kind, w = parseFloat(kind === "drop" ? drop || carry : carry);
             if (kind === "drop" || kind === "back") {
                 var less = w > 0 ? String(Math.max(5, Math.round(w * (parseFloat(inp.closest(".set").dataset.less) || 0.8) / 5) * 5)) : "";
                 inp.placeholder = less || "lbs";
-                if (kind === "drop") { drop = inp.value || less; }
+                drop = inp.value || less;
                 return;
             }
+            if (climb && climb.length) { carry = String(Math.max(typed, parseFloat(climb[Math.min(at++, climb.length - 1)]) || 0)); }
             inp.placeholder = carry || "lbs";
-            if (inp.value !== "") { carry = inp.value; }
+            if (inp.value !== "") { carry = inp.value; typed = Math.max(typed, parseFloat(carry) || 0); }
             drop = "";
         });
     }
@@ -166,7 +179,7 @@
             var r = document.createElement("input");
             r.type = "number"; r.className = "field reps-field"; r.id = w.id.replace(/-w$/, "-reps");
             r.inputMode = "numeric"; r.min = "0"; r.max = "999"; r.step = "1";
-            r.placeholder = (target && targetReps(target.textContent)) || "–";
+            r.placeholder = set.dataset.reps || (target && targetReps(target.textContent)) || "–";
             r.setAttribute("aria-label", (w.getAttribute("aria-label") || "").replace(/weight in pounds$/, "reps you did"));
             r.addEventListener("input", function () { window.saveData(r); });
             w.parentNode.insertBefore(r, w.nextSibling);

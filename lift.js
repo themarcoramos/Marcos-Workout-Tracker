@@ -110,13 +110,17 @@
     // A common ramp: more reps while it's light, fewer as you get close to your working weight.
     // When the program lists how many warm-up sets to do, sets is that number and the ramp follows the Ultimate PPL book:
     // one set at 60%, two at 50 and 70%, or three at 45, 65 and 85%, with fewer reps as it gets heavier.
-    // A fourth set is the empty bar, unless the program has its own four-set ramp (four): 45, 60, 75 and 85%.
-    function warmups(name, w, lowReps, bar, sets, four) {
-        var barbell = info(name).q === "bar", st = step(name), out = [], last = 0;
+    // A fourth set is the empty bar, unless the program has its own ramp.
+    // own: 4 is a four-set ramp of 45, 60, 75 and 85%. A bigger number is how many reps the first, light set gets.
+    function warmups(name, w, lowReps, bar, sets, own) {
+        var four = own === 4, first = own > 4 ? own : 0, barbell = info(name).q === "bar", st = step(name), out = [], last = 0;
         if (sets) {
             var r = lowReps || 8, high = r >= 15, few = function (x) { return Math.max(1, Math.round((high ? 10 : r) * x)); };
             var plan = sets === 1 ? [[0.6, high ? 8 : r]] : sets === 2 ? [[0.5, few(1)], [0.7, few(0.7)]] : sets === 3 || !four ? [[0.45, few(1)], [0.65, few(0.7)], [0.85, few(0.5)]]
                 : [[0.45, few(1)], [0.6, few(0.7)], [0.75, few(0.5)], [0.85, few(0.4)]];
+            if (first) {
+                plan = sets === 1 ? [[0.6, first]] : sets === 2 ? [[0.5, first], [0.75, Math.min(r, first)]] : [[0.45, first], [0.65, Math.min(r, first)], [0.85, few(0.6)]];
+            }
             if (sets > 3 && !four && barbell && bar > 0 && w >= bar * 2.3) { out.push({ w: bar, n: 10, bar: true }); last = bar; }
             plan.forEach(function (p) {
                 var x = Math.round(w * p[0] / st) * st;
@@ -132,6 +136,13 @@
             if (barbell && x < bar) { return; }
             if (x > last && x < w) { out.push({ w: x, n: r[1] }); last = x; }
         });
+        return out;
+    }
+
+    // Weights for sets that get heavier up to w: about 5% less for each set before the last.
+    function climb(w, sets, st) {
+        var out = [w];
+        for (var i = 1; i < sets; i++) { out.unshift(Math.min(out[0], Math.max(st, Math.round(w * (1 - 0.05 * i) / st) * st))); }
         return out;
     }
 
@@ -176,5 +187,5 @@
         return out;
     }
 
-    window.LIFT = { info: info, pair: pair, step: step, max1: max1, range: range, next: next, warmups: warmups, plates: plates, weekStart: weekStart, week: week, series: series };
+    window.LIFT = { climb: climb, info: info, pair: pair, step: step, max1: max1, range: range, next: next, warmups: warmups, plates: plates, weekStart: weekStart, week: week, series: series };
 })();

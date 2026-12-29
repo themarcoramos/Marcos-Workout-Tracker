@@ -22,7 +22,7 @@
             notes.push("At your height and weight, losing more could work against you, so these targets keep you where you are. A doctor or dietitian can help if you want to change that.");
         }
         if (bmi < 18.5) { notes.push("Your weight is low for your height. It's worth talking to a doctor or dietitian."); }
-        var k = Math.max(rest, rest * p.act * (goal === "build" && guide.build || GOALS[goal][1]));
+        var k = Math.max(rest, goal === "build" && guide.plus ? rest * p.act + guide.plus : rest * p.act * (goal === "build" && guide.build || GOALS[goal][1]));
         if (p.kcal) { if (p.kcal >= rest) { k = p.kcal; } else { notes.push("The calorie target you set is less than your body uses at rest, so the app is using its own. Eating that little needs a doctor or dietitian's help."); } }
         k = round(k, 10);
         // Protein goes by body weight up to a BMI of 27, so it doesn't overshoot at higher weights.

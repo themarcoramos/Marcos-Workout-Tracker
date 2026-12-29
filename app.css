@@ -599,3 +599,4 @@ a.mini-btn { display: inline-flex; align-items: center; justify-content: center;
 .picks { margin: 0; border-radius: 0; background: none; }
 .sheet .shop-row input[type="checkbox"] { width: 24px; height: 24px; min-height: 0; padding: 0; margin: 0; }
 .picks .shop-row:has(input:disabled) { opacity: 0.4; }
+.home-hero .hero-context { margin-bottom: 2px; font-weight: 600; }

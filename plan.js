@@ -73,7 +73,7 @@
     if (!p) { lost(); return; }
     function cardio(f) { return (f.cardio || []).map(function (c) { return c[1] + "\u00a0×\u00a0" + c[0]; }).join(", plus "); }
     function list(lines) { return '<ul class="nu-tips">' + lines.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>'; }
-    function setTitle(t) { document.querySelector("[data-title]").textContent = t; document.title = t + " | Marco's Workout Plans"; }
+    function setTitle(t) { document.querySelector("[data-title]").textContent = t; document.title = t + " | Marco's Training"; }
     // ---------- your one-rep maxes ----------
     function maxForm(p) {
         var m = WK.maxes();

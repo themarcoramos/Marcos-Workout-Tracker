@@ -1,4 +1,4 @@
-/* Marco's Workout Plans: shared behaviour for every page. Needs data.js, which does the saving.
+/* Marco's Training: shared behaviour for every page. Needs data.js, which does the saving.
    Everything you log is saved in this browser (localStorage), keyed by each field's id. */
 (function () {
     "use strict";
@@ -717,7 +717,7 @@
                 var nw2 = WK.workouts().length;
                 setTile(tile, 0, 0, nw2 ? plural(nw2, "workout") + " saved" : "Personal bests and past workouts");
             } else if (scope === "nutrition") {
-                setTile(tile, 0, 0, readJSON("nu:profile") ? "Food, protein and water for today" : "Daily calories, protein and water");
+                setTile(tile, 0, 0, "Track your macros and plan meals");
             } else if (scope === "progress") {
                 setTile(tile, 0, 0, WK.workouts().length ? "Charts, calendar and sets per muscle" : "Charts show up after your first workout");
             } else if (scope === "backup") {
@@ -771,6 +771,10 @@
     // Coming back with the back button can show an old copy of the page. Refresh the tiles, and reload
     // completely if a backup was restored in the meantime.
     var restoredAt = store.get("backup:restored");
+    var today = document.getElementById("today");   // the date on the home page, kept right if the app stays open overnight
+    function showDate() { if (today) { today.textContent = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }); } }
+    showDate();
+    document.addEventListener("visibilitychange", showDate);
     window.addEventListener("pageshow", function (e) {
         if (!e.persisted) { return; }
         if (store.get("backup:restored") !== restoredAt) { location.reload(); return; }

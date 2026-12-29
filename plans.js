@@ -84,6 +84,81 @@
         });
         return out;
     }
+    // ---------- Women's Foundations Program ----------
+    // Two 4-week blocks. The exercises stay the same within a block, and reps and effort climb.
+    // [ name, its video, swaps, warm-up sets, sets, reps (weeks split by /), effort (weeks split by /, sets by a comma), rest, cue ]
+    var EASE = "7/8/9/9,9,10", EASE2 = "7/8/9/9,10", MAIN = "6/7/8/8";
+    var WF = [[
+        ["Full Body 1", [
+            ["Squat", "x1T027SHlUQ", ["Goblet Squat", "Smith Machine Squat", "Leg Press"], 3, 3, "4/5/5/6", MAIN, "2–3", "Sit back and down together, and push your knees out over your toes. Set the safeties."],
+            ["Overhead Press", "AzfnDGN-s8A", ["Seated DB Shoulder Press", "Seated Barbell Shoulder Press"], 2, 3, "8/9/9/10", MAIN, "2–3", "Glutes tight, so you stay tall instead of leaning back."],
+            ["Barbell Hip Thrust", "OrFnJjrAEFU", ["Machine Hip Thrust", "Barbell Glute Bridge"], 1, 3, "12", EASE, "2–3", "Chin down, ribs down. Finish with your glutes, not your lower back."],
+            ["Lat Pulldown", "q9Kqxs6ldDo", ["Pull-Up", "Neutral-Grip Lat Pulldown"], 1, 3, "10", "7/7/8/9,9,10", "2–3", "Think of tucking your elbows into your back pockets."],
+            ["Seated Leg Curl", "GLkxU3SB_Uw", ["Lying Leg Curl", "Sliding Leg Curl"], 1, 3, "12", EASE, "1–2", "Hold the squeeze in your hamstrings for a moment on every rep."],
+            ["Crunch", "WXCu4rErGs8", ["Cable Crunch", "Machine Crunch"], 0, 3, "10–12", "7/8/9/8", "1–2", "Curl up with your abs. Hands only rest on your head, no pulling."]
+        ]],
+        ["Full Body 2", [
+            ["Deadlift", "4NjbwAbSkYw", ["Sumo Deadlift", "Trap Bar Deadlift", "Barbell RDL"], 3, 4, "4/5/5/6", MAIN, "2–3", "Hips start high, back flat the whole way. Stop the set if your back rounds."],
+            ["Machine Chest Press", "nmXq3aUdD48", ["DB Bench Press", "Bench Press"], 2, 3, "5/6/6/7", MAIN, "2–3", "Pin your shoulder blades back and down, and leave them there."],
+            ["Walking Lunge", "VfiTjugSDCQ", ["DB Lunge", "DB Reverse Lunge"], 1, 2, "15", EASE2, "1–2", "15 steps with each leg. Front shin stays close to upright."],
+            ["Cable Seated Row", "sC1xDVs3j-o", ["Single-Arm DB Row", "Chest-Supported Machine Row"], 1, 3, "12", EASE, "2–3", "Pull low, elbows brushing past your sides."],
+            ["Cable Glute Kickback", "hGZgeyXQ1J4", ["Machine Glute Kickback", "Cable Pull-Through"], 0, 2, "15", EASE2, "1–2", "Let your glute do the moving. Don't swing or arch. Reps are for each leg."],
+            ["DB Lateral Raise", "y18whMZfRhY", ["Cable Lateral Raise", "Machine Lateral Raise"], 0, 2, "15", EASE2, "1–2", "Turn your thumbs down a touch. If that bothers your shoulders, keep them level."],
+            ["Barbell Curl", "TvaEQOZKDas", ["EZ-Bar Curl", "DB Curl"], 0, 2, "12", EASE2, "1–2", "Elbows still. Squeeze at the top."]
+        ]],
+        ["Full Body 3", [
+            ["Barbell Hip Thrust", "OrFnJjrAEFU", ["Machine Hip Thrust", "Barbell Glute Bridge"], 2, 4, "8/9/9/10", MAIN, "2–3", "Your heavier hip thrust day. Chin down, ribs down."],
+            ["Overhead Press", "AzfnDGN-s8A", ["Seated DB Shoulder Press", "Seated Barbell Shoulder Press"], 2, 4, "4/5/5/6", MAIN, "2–3", "Your heavier press day. Glutes tight, so you stay tall."],
+            ["DB RDL", "lFC9Ig-N6J0", ["Barbell RDL", "45° Hyperextension"], 1, 2, "12", EASE2, "2–3", "Send your hips straight back. Shins barely move."],
+            ["Face Pull", "vLpHw_5IozQ", ["Reverse Pec Deck", "Bent-Over Reverse DB Flye"], 1, 3, "15", EASE, "1–2", "Done sitting down here. Pull high, with your elbows out wide."],
+            ["Standing Calf Raise", "z9jjr-_-wsM", ["Leg Press Toe Press", "Seated Calf Raise"], 0, 2, "10", EASE2, "1–2", "All the way up onto your toes, then all the way down."],
+            ["Machine Hip Abduction", "vCHMWIzS3Gs", ["Cable Hip Abduction"], 0, 3, "15", EASE, "1–2", "Tense your glutes at the widest point."],
+            ["Triceps Pressdown", "BRnNlIALgFM", ["Rope Pushdown"], 0, 2, "12", EASE2, "1–2", "Use the V-bar. Lock out and squeeze."]
+        ]]
+    ], [
+        ["Full Body 1", [
+            ["Squat", "x1T027SHlUQ", ["Goblet Squat", "Smith Machine Squat", "Leg Press"], 3, 4, "8/9/9/10", MAIN, "2–3", "Sit back and down together, and push your knees out over your toes. Set the safeties."],
+            ["Seated DB Shoulder Press", "D-VO34S-JF4", ["Machine Shoulder Press", "Overhead Press"], 2, 3, "12", EASE, "2–3", "Stay tall against the bench. No leaning back."],
+            ["Barbell Hip Thrust", "OrFnJjrAEFU", ["Machine Hip Thrust", "Barbell Glute Bridge"], 1, 3, "12/13/13/14", MAIN, "2–3", "Chin down, ribs down. Finish with your glutes, not your lower back."],
+            ["1-Arm Cable Pulldown", "CLrpaqogyoY", ["1-Arm Half Kneeling Lat Pulldown", "Lat Pulldown"], 1, 3, "12", EASE, "2–3", "Bring your elbow down and in toward your side. Reps are for each arm."],
+            ["Single-Leg Seated Leg Curl", "l8l4bwO4HFw", ["Seated Leg Curl", "Lying Leg Curl"], 1, 3, "8", EASE, "1–2", "Squeeze your hamstring hard. Reps are for each leg."],
+            ["Bicycle Crunch", "UzVC4oW00rM", ["Elbow-to-Knee Crunch", "Crunch"], 0, 3, "8", EASE, "1–2", "Curl up first, then twist. Slow beats fast."]
+        ]],
+        ["Full Body 2", [
+            ["Deadlift", "4NjbwAbSkYw", ["Sumo Deadlift", "Trap Bar Deadlift", "Barbell RDL"], 3, 3, "6/7/7/8", MAIN, "2–3", "Hips start high, back flat the whole way. Stop the set if your back rounds."],
+            ["DB Bench Press", "EQWDLO3y94Q", ["Machine Chest Press", "Bench Press"], 2, 3, "8/9/9/10", MAIN, "2–3", "Pin your shoulder blades back and down, and leave them there."],
+            ["Single-Leg Leg Press", "j6obhIS_Rpo", ["Leg Press", "Bulgarian Split Squat"], 1, 2, "12", EASE2, "1–2", "Weaker leg first, then match it with the other. Set the safety stops."],
+            ["Single-Arm Cable Row", "ZgpJDISyCAI", ["Kneeling 1-Arm Cable Row", "Single-Arm DB Row"], 1, 3, "10", EASE, "2–3", "Elbow low and close. Don't twist to finish. Reps are for each arm."],
+            ["Knee-Banded Hip Thrust", "KO7SLzLhFkI", ["Barbell Hip Thrust", "Glute Bridge"], 0, 2, "20", EASE2, "1–2", "Band just above your knees. Push out against it the whole set."],
+            ["Cable Upright Row", "oocRUYGHfQA", ["DB Upright Row", "Cable Lateral Raise"], 0, 2, "10", EASE2, "1–2", "Stop when your upper arms are level with the floor."],
+            ["Alternating DB Curl", "qxAySNdkDmE", ["DB Curl", "Hammer Curl"], 0, 2, "8", EASE2, "1–2", "One arm at a time, with a squeeze at the top. Reps are for each arm."]
+        ]],
+        ["Full Body 3", [
+            ["Barbell Hip Thrust", "OrFnJjrAEFU", ["Machine Hip Thrust", "Barbell Glute Bridge"], 2, 4, "10/11/11/12", MAIN, "2–3", "Chin down, ribs down. Finish with your glutes, not your lower back."],
+            ["Overhead Press", "AzfnDGN-s8A", ["Seated DB Shoulder Press", "Seated Barbell Shoulder Press"], 2, 4, "10/11/11/12", MAIN, "2–3", "Glutes tight, so you stay tall instead of leaning back."],
+            ["Single-Leg DB RDL", "smNWieSlP64", ["DB RDL", "Barbell RDL"], 1, 2, "12", EASE2, "2–3", "Hips go back over the leg you're standing on. Hold something if you wobble. Reps are for each leg."],
+            ["Reverse Pec Deck", "RDqcEtGi3BI", ["Reverse Cable Flye", "Bent-Over Reverse DB Flye"], 1, 3, "12", EASE, "1–2", "Sweep your arms out wide instead of pulling back."],
+            ["Seated Calf Raise", "-hAzO7PlGnk", ["Standing Calf Raise", "Leg Press Toe Press"], 0, 2, "6", EASE2, "1–2", "Heavy and slow, right up onto your toes."],
+            ["Cable Hip Abduction", "GE82pgWtzuc", ["Machine Hip Abduction"], 0, 3, "8", EASE, "1–2", "Stand tall and move only your leg. Reps are for each leg."],
+            ["Cable Rope Kickback", "28JD9Mvm38w", ["DB Triceps Kickback", "Rope Pushdown"], 0, 2, "20", EASE2, "1–2", "Keep your elbows behind your body from start to finish."]
+        ]]
+    ]];
+    function womens() {   // "b1-6" is block 2's first day, in week 6
+        var out = {};
+        function at(list, i) { var a = list.split("/"); return a.length > 1 ? a[i] : a[0]; }
+        WF.forEach(function (block, b) {
+            block.forEach(function (day, d) {
+                [0, 1, 2, 3].forEach(function (i) {
+                    out["ab".charAt(b) + (d + 1) + "-" + (b * 4 + i + 1)] = { n: day[0], ex: day[1].map(function (x) {
+                        var s = x[3] ? [["warm", x[3] + (x[3] === 1 ? " set" : " sets")]] : [], effort = at(x[6], i).split(",");
+                        for (var k = 0; k < x[4]; k++) { s.push(["work", at(x[5], i), "RPE " + (effort[k] || effort[0])]); }
+                        return { n: x[0], v: "https://youtu.be/" + x[1], u: x[2], t: REST[x[7]], tt: x[7], c: x[8], s: s };
+                    }) };
+                });
+            });
+        });
+        return out;
+    }
     // ---------- 10 Week Men's Program ----------
     // Four workouts that keep their exercises for all 10 weeks. Weights climb from set to set.
     // [ name, its video, swaps, warm-up sets, big lift?, tempo, strength: [ sets, reps, rest ], growth: [ sets, reps, rest ], cue,
@@ -189,6 +264,24 @@ window.PLANS = [
             ["Straps and belts", ["Use straps on rows, pulldowns and RDLs when your grip gives out first.", "A belt helps on heavy squats if you know how to brace. It's optional."]],
             ["Cardio", ["Aim for 1 to 2 easy hours a week, in sessions of 20 minutes to an hour. You should sweat but still feel comfortable.", "Or walk 6,000 to 10,000 steps a day.", "Do hard intervals on rest days, or well apart from lifting."]],
             ["Checking your progress", ["Take photos once a week: front, back and both sides, in the same spot and light.", "Measure your waist at its narrowest point, relaxed. If your weight holds or goes up while your waist doesn't, that's a good sign.", "Pick this program's guide on the Nutrition page for your numbers."]]
+        ]
+    },
+    {
+        id: "womens", n: "Women's Foundations", sub: "8 weeks, 3 full-body workouts a week",
+        by: "Stephanie Buttermore and Jeff Nippard", about: "Three full-body workouts a week, with extra work for your glutes. It builds up over two 4-week blocks, and the exercises change halfway.",
+        note: "The copy this was built from had only the workout tables, so the swaps and the advice under How it works are the app's own. Two exercises in week 8 list three RPE targets for two sets, so those use 9, then 10.",
+        days: womens(),
+        phases: [
+            { n: "Weeks 1 to 4: block 1", from: 1, to: 4, days: ["a1", "a2", "a3"], note: "Week 1 should feel easy. By week 4, the last set of most smaller exercises goes all the way to RPE 10." },
+            { n: "Weeks 5 to 8: block 2", from: 5, to: 8, days: ["b1", "b2", "b3"], note: "New exercises, many of them one side at a time, and more reps on the big lifts. Week 5 eases off, then it builds again." }
+        ],
+        guide: [
+            ["Your week", ["Three workouts, in order. The program doesn't set the days, but leaving a rest day between them works well, like Monday, Wednesday and Friday."]],
+            ["How hard to push", ["RPE 6 means you could do about 4 more reps. RPE 8 means 2 more, RPE 9 means 1, and RPE 10 means none.", "Squats, deadlifts, chest presses and barbell overhead presses never go past RPE 8. Save the all-out sets for the smaller exercises.", "Can't judge it yet? Film a set. If the bar hasn't slowed down, you had more left."]],
+            ["When to add weight", ["Most weeks the program adds a rep or raises the RPE. Try to keep your weight the same or a little higher.", "When you hit the reps and it felt easier than the target, go up by the smallest plates you have.", "Block 2 uses higher reps on the big lifts, so start those lighter."]],
+            ["Warming up", ["Start with about 5 minutes of easy cardio.", "Then do the warm-up sets listed for each exercise, getting heavier each time. The barbell button works out the weights.", "If the empty bar is too heavy, use dumbbells or a lighter bar."]],
+            ["One side at a time", ["Do all the reps on one side, then the other. That's one set.", "Start with your weaker side, and match it with the stronger one."]],
+            ["After week 8", ["Run it again with the weights you've built up to, or move on to a program with more days."]]
         ]
     },
     {

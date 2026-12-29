@@ -21,7 +21,7 @@ I used to log my workouts in my notes. Notes can store numbers, but they can't t
 - **Your notes:** save a note on any exercise, and it shows every time you do it.
 - **Progress:** weekly totals, a workout calendar, sets per muscle, and a chart for every lift (estimated one-rep max, heaviest, total lifted). You can log body weight too.
 - **Scheduled programs:** programs with set weeks, like Ultimate PPL, each with its own tile, progress ring, supersets, drop sets and cardio targets.
-- **Exercise library:** 286 exercises, each with a form video, filtered by muscle or equipment.
+- **Exercise library:** 291 exercises, each with a form video, filtered by muscle or equipment.
 - **Ready-made programs:** Full Body Basics, Upper / Lower, Barbell Strength, Dumbbells Only, No Equipment and 30-Minute Express. Adding one copies its days into Your workouts, where you can change anything.
 - **Nutrition:** daily calorie, protein, carb, fat and water targets from your own numbers, a food log with USDA figures, and what to eat around a workout. Days you train the muscles your guide focuses on can get extra food. Estimates for healthy adults, not medical advice.
 - **Barcode scanning and meal plans:** scan a package to log it, plan a week of meals that fit your targets, and get a grocery list. Barcodes are read on the phone. Only the number goes to [Open Food Facts](https://world.openfoodfacts.org) (open data, ODbL).

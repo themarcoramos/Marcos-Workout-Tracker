@@ -74,7 +74,7 @@
         if (prev && d.s.w > 0 && d.s.e && d.s.e <= 7 && d.t - prev.t < 35 * DAY_MS && strength(prev.s) > strength(d.s)) { d = prev; }
         var s = d.s, reps = range(target), rpe = goal ? (goal[0] + goal[1]) / 2 : 8.5, st = step(name), away = Math.floor((now - d.t) / DAY_MS);
         if (!reps) {
-            if (!/amrap|failure/i.test(target)) { return null; }
+            if (!/amrap|failure|max sec/i.test(target)) { return null; }
             return { w: s.w, n: s.best + 1, dir: "same", why: "Your best set last time was " + s.best + ". Try to beat it." };
         }
         var lo = reps[0], hi = reps[1], can = able(s, rpe);
@@ -110,12 +110,14 @@
     // A common ramp: more reps while it's light, fewer as you get close to your working weight.
     // When the program lists how many warm-up sets to do, sets is that number and the ramp follows the Ultimate PPL book:
     // one set at 60%, two at 50 and 70%, or three at 45, 65 and 85%, with fewer reps as it gets heavier.
-    function warmups(name, w, lowReps, bar, sets) {
+    // A fourth set is the empty bar, unless the program has its own four-set ramp (four): 45, 60, 75 and 85%.
+    function warmups(name, w, lowReps, bar, sets, four) {
         var barbell = info(name).q === "bar", st = step(name), out = [], last = 0;
         if (sets) {
             var r = lowReps || 8, high = r >= 15, few = function (x) { return Math.max(1, Math.round((high ? 10 : r) * x)); };
-            var plan = sets === 1 ? [[0.6, high ? 8 : r]] : sets === 2 ? [[0.5, few(1)], [0.7, few(0.7)]] : [[0.45, few(1)], [0.65, few(0.7)], [0.85, few(0.5)]];
-            if (sets > 3 && barbell && bar > 0 && w >= bar * 2.3) { out.push({ w: bar, n: 10, bar: true }); last = bar; }
+            var plan = sets === 1 ? [[0.6, high ? 8 : r]] : sets === 2 ? [[0.5, few(1)], [0.7, few(0.7)]] : sets === 3 || !four ? [[0.45, few(1)], [0.65, few(0.7)], [0.85, few(0.5)]]
+                : [[0.45, few(1)], [0.6, few(0.7)], [0.75, few(0.5)], [0.85, few(0.4)]];
+            if (sets > 3 && !four && barbell && bar > 0 && w >= bar * 2.3) { out.push({ w: bar, n: 10, bar: true }); last = bar; }
             plan.forEach(function (p) {
                 var x = Math.round(w * p[0] / st) * st;
                 if (barbell && x < bar) { x = bar; }
@@ -162,7 +164,7 @@
             var sets = r.s.filter(function (s) { return WK.lift(s.x) === name && s.n !== 0; });
             if (!sets.length) { return; }
             var e = null, w = 0, v = 0, n = 0;
-            sets.forEach(function (s) { var m = max1(s.w, s.n); if (m && m > (e || 0)) { e = m; } w = Math.max(w, s.w); v += s.w * (s.n || 0); n = Math.max(n, s.n || 0); });
+            sets.forEach(function (s) { v += s.w * (s.n || 0); if (!WK.wholeSet(s)) { return; } var m = max1(s.w, s.n); if (m && m > (e || 0)) { e = m; } w = Math.max(w, s.w); n = Math.max(n, s.n || 0); });
             var d = out[out.length - 1];
             if (d && new Date(d.t).toDateString() === new Date(r.t).toDateString()) {   // twice in one day is one point
                 d.max = Math.max(d.max || 0, e || 0) || null; d.top = Math.max(d.top || 0, w) || null;

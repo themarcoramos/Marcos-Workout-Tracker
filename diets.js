@@ -28,6 +28,21 @@ window.DIETS = [
         ]
     },
     {
+        id: "minmax", n: "The Min-Max Program", by: "Based on Jeff Nippard's low-volume program",
+        big: null, protein: [1.8, 2.2], water: { m: 104, f: 72 },
+        around: [
+            ["Before", "A normal meal 1 to 3 hours ahead", "Include some protein and carbs."],
+            ["After", "20–40 g protein", "At your next meal is fine."]
+        ],
+        tips: [
+            "This program is made for eating less than you burn, but it works at any goal.",
+            "While losing fat, aim to keep your strength. Holding your weights steady is a win.",
+            "Cut food before you add cardio. If you do cardio, keep it to 20 to 30 easy minutes, 3 to 6 times a week.",
+            "Keep hard cardio to twice a week at most, so it doesn't eat into your lifting."
+        ],
+        changed: [["The numbers", "The book gives cardio advice but no calorie, protein or water targets. These come from the app's own formula, with about 1 gram of protein per pound while losing fat to help you keep muscle."]]
+    },
+    {
         id: "cbumchest", n: "Thicc and Joocy Chest", by: "Based on Chris Bumstead's chest program",
         big: { label: "Chest day", groups: ["Chest"], boost: 0.15 }, water: 128,
         around: [

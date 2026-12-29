@@ -117,10 +117,10 @@
     function refreshHints(lift) {
         var h = lastTime(exerciseName(lift)), carry = h ? h.w : "", drop = "";
         lift.querySelectorAll(".set.work .weight-input").forEach(function (inp) {
-            // Drop and back-off sets suggest about 20% less: each drop from the one before it, a back-off from your main sets.
+            // Drop and back-off sets suggest about 20% less, or what the program says: each drop from the one before it, a back-off from your main sets.
             var kind = inp.closest(".set").dataset.kind, w = parseFloat(kind === "drop" ? drop || carry : carry);
             if (kind === "drop" || kind === "back") {
-                var less = w > 0 ? String(Math.max(5, Math.round(w * 0.8 / 5) * 5)) : "";
+                var less = w > 0 ? String(Math.max(5, Math.round(w * (parseFloat(inp.closest(".set").dataset.less) || 0.8) / 5) * 5)) : "";
                 inp.placeholder = less || "lbs";
                 if (kind === "drop") { drop = inp.value || less; }
                 return;

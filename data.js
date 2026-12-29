@@ -149,6 +149,7 @@
     function planRun(id) { return parseInt(get("pl:run:" + id), 10) || 0; }
     // Drop sets, rest-pause sets and back-off sets are lighter or shorter on purpose, so they count toward what you
     // lifted but not toward "Last time", the next weight, or sets per muscle.
+    function wholeSet(s) { return !/-more\d+-done$/.test(s.i); }   // false for drop, rest-pause, split and partial sets
     function mainSet(s) { return !/-(?:more|back)\d+-done$/.test(s.i); }
 
     // ---------- personal records ----------
@@ -172,6 +173,7 @@
         var found = [], known = {};
         r.s.forEach(function (s) { var x = lift(s.x); known[x] = !!(bests[x] && bests[x].seen); });
         r.s.forEach(function (s) {
+            if (!wholeSet(s)) { return; }   // reps in these come from short rests or partial range, so they can't be records
             var x = lift(s.x), b = bests[x] || (bests[x] = newBest());
             if (known[x] && s.n !== 0 && !/assisted/i.test(x)) {
                 if (s.w > b.w) {
@@ -214,7 +216,7 @@
             total += volume(r);
             r.s.forEach(function (s) {
                 var x = lift(s.x), e = ex[x] || (ex[x] = { x: x, w: 0, n: null, t: null, days: [] });
-                if (s.n !== 0 && (s.w > e.w || (s.w === e.w && (s.n || 0) > (e.n || 0)) || (!e.days.length && e.t === null && s.w === e.w))) {
+                if (s.n !== 0 && wholeSet(s) && (s.w > e.w || (s.w === e.w && (s.n || 0) > (e.n || 0)) || (!e.days.length && e.t === null && s.w === e.w))) {
                     e.w = s.w; e.n = s.n; e.t = s.t;
                 }
                 var d = e.days[e.days.length - 1];
@@ -333,7 +335,7 @@
     carryOver();
     window.WK = {
         get: get, put: put, drop: drop, parse: parse, readJSON: readJSON, isOurs: isOurs, isUsable: isUsable, readAll: readAll, replaceAll: replaceAll,
-        planRun: planRun, planLogged: planLogged, restartPlan: restartPlan, mainSet: mainSet,
+        planRun: planRun, planLogged: planLogged, restartPlan: restartPlan, mainSet: mainSet, wholeSet: wholeSet,
         opts: opts, setOpt: setOpt, clean: clean, lift: lift, noteMax: NOTE_MAX,
         saveUndo: saveUndo, undoInfo: undoInfo, undo: undo, workout: workout, workouts: workouts, volume: volume, reps: reps, pplId: pplId,
         recordsIn: recordsIn, topRecords: topRecords, overview: overview, carryOver: carryOver, anyLogged: anyLogged, restartProgram: restartProgram,

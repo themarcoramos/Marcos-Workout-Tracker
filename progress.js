@@ -120,7 +120,7 @@
     function renderMuscles() {
         chips($("muscle-week"), [[0, "This week"], [1, "Last week"]], back);
         var d = new Date(L.weekStart(Date.now())); d.setDate(d.getDate() - 7 * back);
-        var by = L.week(all, d.getTime()).by, names = window.EXERCISE_GROUPS.filter(function (g) { return g !== "Full Body" || by[g]; }).concat(by.Other ? ["Other"] : []);
+        var by = L.week(all, d.getTime()).by, names = window.EXERCISE_GROUPS.filter(function (g) { return (g !== "Full Body" && g !== "Forearms") || by[g]; }).concat(by.Other ? ["Other"] : []);
         var most = Math.max.apply(null, [1].concat(names.map(function (g) { return by[g] || 0; })));
         $("muscles").innerHTML = names.map(function (g) {
             var n = by[g] || 0;

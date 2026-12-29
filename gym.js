@@ -34,10 +34,11 @@
         return Array.prototype.filter.call(lift.querySelectorAll(".set.work"), function (r) { return r.querySelector(".weight-input") && !r.dataset.kind; });
     }
     function suggestion(lift) {
-        // When the sets get heavier with fewer reps, go by the heaviest: the one with the lowest rep target.
+        // When the sets get heavier with fewer reps, go by the heaviest: the one with the lowest rep target,
+        // and the last of those, because effort targets are for the last set.
         var rows = mainRows(lift), row = rows[0], low = Infinity;
         if (!row) { return null; }
-        rows.forEach(function (r) { var t = L.range(r.querySelector(".reps").textContent); if (t && t[1] < low) { low = t[1]; row = r; } });
+        rows.forEach(function (r) { var t = L.range(r.querySelector(".reps").textContent); if (t && t[1] <= low) { low = t[1]; row = r; } });
         var target = row.querySelector(".reps").textContent, rpe = row.querySelector(".rpe-field");
         var s = L.next(DAY.name(lift), target, DAY.parseGoal(rpe && rpe.getAttribute("data-goal")), earlier(), Date.now());
         if (s) { s.target = target; s.some = rows.some(function (r) { return r.querySelector(".reps").textContent !== target; }); }
@@ -54,7 +55,7 @@
         var box = lift.querySelector(".next-up"), s = WK.opts().hints ? suggestion(lift) : null, left = s ? open(lift, s.target).length : 0;
         box.hidden = !s || !left;
         if (box.hidden) { box.textContent = ""; return; }
-        var what = s.w > 0 && s.some ? lb(s.w) + " on the sets of " + s.target.replace(/\s*reps?$/, "") : s.w > 0 ? (s.dir === "up" ? lb(s.w) + " for " + s.target : lb(s.w) + " × " + s.n) : s.n + " reps";
+        var what = s.w > 0 && s.some ? lb(s.w) + " on the sets of " + s.target.replace(/\s*reps?$/, "") : s.w > 0 ? (s.dir === "up" ? lb(s.w) + " for " + s.target : lb(s.w) + " × " + s.n) : s.n + (/sec/i.test(s.target) ? " seconds" : " reps");
         box.innerHTML = '<span class="next-main"><strong>Try ' + esc(what) + '</strong><span>' + esc(s.why) + '</span></span>' +
             (s.w > 0 ? '<button type="button" class="mini-btn" data-use="' + s.w + '" aria-label="Use ' + esc(lb(s.w)) + '">Use</button>' : "");
     }
@@ -128,7 +129,7 @@
                     (w < bar ? '<p class="section-note center">That\'s less than the bar on its own.</p>'
                         : p.exact ? "" : '<p class="section-note center">Your plates can\'t make ' + lb(w) + ' exactly. This is ' + lb(p.made) + '.</p>');
             } else if (L.pair(name)) { html += '<p class="load-line"><strong>' + WK.commas(w / 2) + ' lb</strong> in each hand</p>'; }
-            var ups = L.warmups(name, w, target && target[1], bar, listed);
+            var ups = L.warmups(name, w, target && target[1], bar, listed, !!window.PLAN_RAMP);
             html += '<h3>Warm-up</h3>' + (ups.length ? '<ul class="log-list">' + ups.map(function (u) {
                 var sub = hasPlates ? (u.bar || u.w <= bar ? "Just the bar" : platesOf(L.plates(u.w, bar, have)) + " each side") : L.pair(name) ? WK.commas(u.w / 2) + " lb in each hand" : "";
                 return '<li><span class="row-main"><span>' + lb(u.w) + '</span>' + (sub ? '<span class="row-sub">' + sub + '</span>' : "") + '</span><span class="log-meta">× ' + u.n + '</span></li>';

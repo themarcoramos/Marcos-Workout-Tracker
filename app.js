@@ -101,7 +101,7 @@
             earlier = WK.workouts().filter(function (r) { return r.id !== WORKOUT && r.t <= until; });
         }
         for (var i = earlier.length - 1; i >= 0; i--) {
-            var s = earlier[i].s.filter(function (x) { return x.x === name && x.w > 0; }).pop();
+            var s = earlier[i].s.filter(function (x) { return WK.clean(x.x) === WK.clean(name) && x.w > 0; }).pop();
             if (s) { return { w: String(s.w), n: s.n, r: s.e }; }
         }
         var h = readJSON("hist:" + name);   // logged before workout history existed
@@ -208,6 +208,9 @@
             if (navigator.vibrate) { try { navigator.vibrate(60); } catch (e) { /* ignore */ } }
         }
     }
+
+    // What gym.js (plates, warm-ups, notes, weight suggestions) needs from this page.
+    window.DAY = { workout: WORKOUT, name: exerciseName, targetReps: targetReps, parseGoal: parseGoal };
 
     // ---------- banner and confirmation ----------
     var bannerEl = null, bannerT = null;
@@ -385,18 +388,57 @@
             if (v === "skip") { stopRest(); return; }
             timer.end += parseInt(v, 10) * 1000;
             timer.total = Math.max(timer.total, (timer.end - Date.now()) / 1000);
+            saveRest();
             tick();
         });
         document.body.appendChild(el);
         timer.el = el;
         return el;
     }
-    function startRest(seconds, label) {
+    // Saved, so the countdown carries on if the page reloads or you open another one.
+    function saveRest() { store.set("timer:now", JSON.stringify({ end: timer.end, total: timer.total, label: timer.label })); }
+    function restoreRest() {
+        var t = readJSON("timer:now");
+        if (!t || !(t.end > Date.now()) || !(t.end - Date.now() < 36e5)) { WK.drop("timer:now"); return false; }
+        startRest(t.total, String(t.label || "Rest"), t.end);
+        return true;
+    }
+
+    // Phones only allow sound after a tap, so the first tap on the page gets the sound ready.
+    var audio = null;
+    function readySound() {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC || !WK.opts().sound) { return; }
+        try {
+            // "transient" plays over your music instead of stopping it.
+            if (navigator.audioSession) { navigator.audioSession.type = "transient"; }
+            audio = audio || new AC();
+            if (audio.state !== "running") { audio.resume().catch(function () { /* no sound, the timer still shows */ }); }
+        } catch (e) { audio = null; }
+    }
+    function chime() {
+        if (!audio || !WK.opts().sound) { return; }
+        function play() {
+            [[880, 0], [880, 0.22], [1318.5, 0.44]].forEach(function (n, i) {
+                var o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + 0.02 + n[1], len = i === 2 ? 0.5 : 0.16;
+                o.type = "triangle"; o.frequency.value = n[0];
+                g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.7, at + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+                o.connect(g); g.connect(audio.destination); o.start(at); o.stop(at + len + 0.02);
+            });
+        }
+        try { if (audio.state === "running") { play(); } else { audio.resume().then(play, function () { /* ignore */ }); } } catch (e) { /* ignore */ }
+    }
+    window.restSound = { ready: readySound, play: chime };
+    document.addEventListener("click", function () { if (timer.end > Date.now() || document.querySelector(".lift")) { readySound(); } }, true);
+
+    function startRest(seconds, label, end) {
         var el = ensureTimer();
         clearTimeout(timer.hide);
         clearInterval(timer.id);
         timer.total = seconds;
-        timer.end = Date.now() + seconds * 1000;
+        timer.label = label || "Rest";
+        timer.end = end || Date.now() + seconds * 1000;
+        saveRest();
         el.classList.remove("is-over");
         el.querySelector("[data-rest-label]").textContent = label || "Rest";
         el.classList.add("is-on");
@@ -414,6 +456,8 @@
             el.classList.add("is-over");
             el.querySelector("[data-rest-label]").textContent = "Next set";
             el.querySelector("[data-rest-time]").textContent = "Go";
+            WK.drop("timer:now");
+            if (left > -5) { chime(); }   // not if the phone was locked and it ended a while ago
             if (navigator.vibrate) { try { navigator.vibrate([200, 100, 200]); } catch (e) { /* ignore */ } }
             timer.hide = setTimeout(stopRest, 10000);
         } else {
@@ -423,6 +467,7 @@
     function stopRest() {
         clearInterval(timer.id);
         clearTimeout(timer.hide);
+        WK.drop("timer:now");
         if (timer.el) { timer.el.classList.remove("is-on"); }
     }
 
@@ -625,10 +670,12 @@
                 setTile(tile, setsDone, sets, wd === ph.weeks.length ? "Complete" : wd + " of " + ph.weeks.length + " weeks done");
             } else if (scope === "custom") {
                 var cp = readJSON("custom:program"), nd = cp && Array.isArray(cp.days) ? cp.days.length : 0;
-                setTile(tile, 0, 0, nd ? plural(nd, "day") + " built" : "Nothing built yet");
+                setTile(tile, 0, 0, nd ? plural(nd, "day") + " added" : "Ready-made programs, or build your own");
             } else if (scope === "records") {
                 var nw2 = WK.workouts().length;
                 setTile(tile, 0, 0, nw2 ? plural(nw2, "workout") + " saved" : "Personal bests and past workouts");
+            } else if (scope === "progress") {
+                setTile(tile, 0, 0, WK.workouts().length ? "Charts, calendar and sets per muscle" : "Charts show up after your first workout");
             } else if (scope === "backup") {
                 var lastB = parseInt(store.get("backup:last"), 10), days = lastB ? Math.floor((Date.now() - lastB) / 864e5) : 0;
                 var due = hasLogs() && (!lastB || days >= BACKUP_EVERY);
@@ -667,6 +714,7 @@
     document.addEventListener("DOMContentLoaded", function () {
         if (document.querySelector(".lift")) { initDay(); } else { initMenu(); initRestart(); }
         showNote();
+        restoreRest();
         // The top bar turns to frosted glass once the page scrolls under it.
         var bar = document.querySelector(".topbar");
         if (bar) {
@@ -683,6 +731,7 @@
         if (!e.persisted) { return; }
         if (store.get("backup:restored") !== restoredAt) { location.reload(); return; }
         if (!document.querySelector(".lift")) { initMenu(); }
+        if (!restoreRest()) { stopRest(); }   // it may have been changed or skipped on another page
     });
 
     // ---------- installable app: offline support ----------

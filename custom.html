@@ -11,7 +11,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Workouts">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
-    <title>Design your own program | Marco&#x27;s Workout Plans</title>
+    <title>Your workouts | Marco&#x27;s Workout Plans</title>
     <link rel="stylesheet" href="app.css">
 </head>
 <body class="menu-page" data-view="home">
@@ -23,14 +23,17 @@
 
     <div class="page">
         <section class="hero">
-            <p class="hero-context">Your program</p>
-            <h1>Design your own program</h1>
-            <p class="hero-lede">Pick the exercises you want, build your own training days, then log them like any other workout. Everything is saved on this device.</p>
+                        <h1>Your workouts</h1>
+            <p class="hero-lede">Add a ready-made program or build your own days, then log them like any other workout.</p>
         </section>
 
         <div class="tiles" id="days" aria-live="polite"></div>
 
-        <h2 class="section-title">Add a day</h2>
+        <h2 class="section-title">Ready-made programs</h2>
+        <p class="section-note">Tap one to see every exercise. Adding it copies the days here, and you can change anything.</p>
+        <div class="tiles" id="ready"></div>
+
+        <h2 class="section-title">Build a day yourself</h2>
         <p class="section-note">Start from a template and change anything you like, or begin with a blank day.</p>
         <div class="chip-row" id="presets" role="group" aria-label="Day templates">
             <button type="button" class="pick-chip" data-preset="Push">Push</button>
@@ -46,6 +49,7 @@
     </div>
     <script src="data.js"></script>
     <script src="exercises.js"></script>
+    <script src="programs.js"></script>
     <script src="custom.js"></script>
     <script src="app.js"></script>
 </body>

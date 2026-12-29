@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Workouts">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <title>Progress | Marco&#x27;s Workout Plans</title>
+    <link rel="stylesheet" href="app.css">
+</head>
+<body class="menu-page">
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a href="index.html" class="back-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Home</a>
+        </div>
+    </header>
+
+    <div class="page">
+        <section class="hero">
+            <h1>Progress</h1>
+        </section>
+        <div class="empty" id="empty" hidden><strong>Nothing to chart yet</strong>Check off a set in any workout and it shows up here.</div>
+        <div id="has-data" hidden>
+            <h2 class="section-title first">This week</h2>
+            <div class="stats" id="week"></div>
+
+            <div class="cal-bar"><h2 class="section-title" id="cal-title"></h2>
+                <span><button type="button" class="icon-btn" id="cal-prev" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+                <button type="button" class="icon-btn" id="cal-next" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></span></div>
+            <div class="cal" id="cal"></div>
+            <p class="section-note" id="cal-note"></p>
+
+            <h2 class="section-title">Sets per muscle</h2>
+            <div class="chip-row" id="muscle-week" role="group" aria-label="Week"></div>
+            <ul class="bars" id="muscles"></ul>
+            <p class="section-note">Counts each set once, for the main muscle it works. Weeks start on Monday.</p>
+
+            <h2 class="section-title">Your lifts</h2>
+            <p class="section-note">Tap one for its chart and every workout. The number is your best set.</p>
+            <input type="search" id="lift-q" class="picker-search" placeholder="Search your lifts" autocomplete="off" aria-label="Search your lifts">
+            <ul class="log-list lift-rows" id="lifts-list"></ul>
+            <p class="section-note" id="lifts-none" hidden>No lifts match.</p>
+        </div>
+
+        <h2 class="section-title">Body weight</h2>
+        <p class="section-note">Optional, and only saved on this device.</p>
+        <form class="inline-form" id="body-form" novalidate>
+            <input class="in" id="body-w" type="number" inputmode="decimal" step="0.1" min="50" max="1000" placeholder="Pounds" aria-label="Body weight in pounds">
+            <button type="submit" class="btn">Save</button>
+        </form>
+        <p class="form-error" id="body-error" role="alert"></p>
+        <div class="chart" id="body-chart" hidden></div>
+        <div class="chip-row" id="body-ranges" role="group" aria-label="Time range" hidden></div>
+        <button type="button" class="text-btn" id="body-undo" hidden></button>
+    </div>
+    <script src="data.js"></script>
+    <script src="exercises.js"></script>
+    <script src="lift.js"></script>
+    <script src="progress.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

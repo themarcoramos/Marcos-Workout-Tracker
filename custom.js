@@ -4,7 +4,7 @@
      edit  (custom-edit.html)  rename a day, add / reorder / remove exercises, set sets, reps, RPE, rest
      day   (custom-day.html)   the workout itself; same set rows, RPE picker and rest timer as the PPL pages
    Everything is saved in this browser (localStorage):
-     custom:program      { v, days: [ { id, name, ex: [ { id, n, g, u, s, r, p, t, subs: [ { n, u } ] } ] } ] }
+     custom:program      { v, days: [ { id, name, pg (ready-made program it came from), ex: [ { id, n, g, u, s, r, p, t, subs: [ { n, u } ] } ] } ] }
      custom:exercises    exercises you added yourself
      custom:sess:<day>   how many times you've finished that day (each run starts with empty sets)
      custom:log          one line per finished workout
@@ -129,6 +129,7 @@
             days: days.filter(function (d) { return d && isId(d.id); }).map(function (d) {
                 return {
                     id: d.id,
+                    pg: typeof d.pg === "string" ? d.pg.slice(0, 40) : "",
                     name: (typeof d.name === "string" && d.name.trim() ? d.name.trim() : "Untitled day").slice(0, 40),
                     ex: (Array.isArray(d.ex) ? d.ex : []).map(normEx).filter(Boolean).slice(0, 40)
                 };
@@ -216,7 +217,7 @@
 
         function render() {
             if (!prog.days.length) {
-                box.innerHTML = '<div class="empty"><strong>No days yet</strong>Pick a template below to start from, or add a blank day and choose every exercise yourself.</div>';
+                box.innerHTML = '<div class="empty"><strong>No days yet</strong>Add a ready-made program below, or build your own a day at a time.</div>';
                 return;
             }
             var log = readJSON(K_LOG) || [];
@@ -233,7 +234,7 @@
                     '<a class="tile' + (started && run.done === run.total ? " is-done" : "") + '" href="' + href + '">' +
                     '<span class="tile-check">' + CHECK + '</span>' +
                     '<span class="tile-title">' + esc(day.name) + '</span>' +
-                    '<span class="tile-sub">' + esc(daySummary(day)) + '</span>' +
+                    '<span class="tile-sub">' + esc((day.pg ? day.pg + " · " : "") + daySummary(day)) + '</span>' +
                     '<span class="tile-sub">' + esc(status) + '</span>' +
                     '<span class="tile-bar"><span style="width:' + pct + '%"></span></span></a>' +
                     '<div class="mine-actions">' +
@@ -289,6 +290,52 @@
             if (saveProgram(prog)) { location.href = "custom-edit.html?d=" + day.id; } else { render(); }
         });
 
+        // ---------- ready-made programs ----------
+        var READY = window.READY_PROGRAMS || [], ready = $("ready");
+        function readyDay(p, d) {
+            return {
+                id: "d" + uid(), pg: p.n, name: uniqueName(d[0], prog.days).slice(0, 40),
+                ex: d[1].map(function (x) {
+                    var item = byName(x[0]);
+                    if (!item) { return null; }
+                    var e = fromLibrary(item);
+                    if (x.length > 1) { e.s = x[1]; e.r = x[2]; e.p = x[3]; e.t = x[4]; }
+                    return e;
+                }).filter(Boolean)
+            };
+        }
+        ready.innerHTML = READY.map(function (p) {
+            return '<button type="button" class="tile" data-ready="' + p.id + '"><span class="tile-title">' + esc(p.n) + '</span><span class="tile-sub">' + esc(p.days + " · " + p.need) + '</span></button>';
+        }).join("");
+        ready.addEventListener("click", function (e) {
+            var b = e.target.closest("[data-ready]");
+            var p = b && READY.filter(function (x) { return x.id === b.getAttribute("data-ready"); })[0];
+            if (!p) { return; }
+            var have = prog.days.some(function (d) { return d.pg === p.n; });
+            var d = document.createElement("dialog");
+            d.className = "sheet detail"; d.setAttribute("aria-labelledby", "ready-title");
+            d.innerHTML = '<div class="sheet-inner"><div class="sheet-grab"></div><div class="picker-top"><h2 id="ready-title">' + esc(p.n) + '</h2><button type="button" class="mini-btn" data-close>Close</button></div>' +
+                '<p class="sheet-sub">' + esc(p.days + " · " + p.need) + '</p><p class="ready-about">' + esc(p.about) + '</p>' +
+                p.list.map(function (day) {
+                    return '<h3>' + esc(day[0]) + '</h3><ul class="log-list sets-list">' + day[1].map(function (x) {
+                        var item = byName(x[0]) || { u: "" };
+                        return '<li><span class="row-main"><span class="log-name">' + esc(x[0]) + '</span><span class="row-sub">' + esc(x[1] + " × " + dash(x[2])) + '</span></span>' +
+                            '<a class="yt-btn" href="' + esc(safeUrl(item.u) || searchUrl(x[0])) + '" target="_blank" rel="noopener" aria-label="Form video for ' + esc(x[0]) + '">Form</a></li>';
+                    }).join("") + '</ul>';
+                }).join("") +
+                '<div class="day-actions sticky"><button type="button" class="btn" data-add>' + (have ? "Add another copy" : "Add to my days") + '</button></div></div>';
+            d.addEventListener("click", function (ev) {
+                if (ev.target === d || ev.target.closest("[data-close]")) { d.close(); }
+                if (ev.target.closest("[data-add]")) {
+                    p.list.forEach(function (day) { prog.days.push(readyDay(p, day)); });
+                    saveProgram(prog); render(); d.close();
+                    document.getElementById("days").scrollIntoView({ block: "start" });
+                }
+            });
+            d.addEventListener("close", function () { d.remove(); });
+            document.body.appendChild(d); d.showModal(); d.scrollTop = 0;
+        });
+
         render();
         renderRecent();
         // Coming back with the back button: show the latest progress.
@@ -307,7 +354,7 @@
             return;
         }
         var list = $("exlist"), nameInput = $("day-name"), summary = document.querySelector("[data-summary]");
-        var picker = $("picker"), pickerMode = "add", pickerEx = null, pickerGroup = "All";
+        var picker = $("picker"), pickerMode = "add", pickerEx = null, pickerGroup = "All", pickerGear = "";
         nameInput.value = day.name;
         document.title = "Edit " + day.name + BRAND;
         $("start-link").href = "custom-day.html?d=" + day.id;
@@ -424,6 +471,9 @@
             groupsBox.innerHTML = all.map(function (g) {
                 return '<button type="button" class="pick-chip" data-g="' + esc(g) + '" aria-pressed="' + (g === pickerGroup) + '">' + esc(g) + '</button>';
             }).join("");
+            $("picker-gear").innerHTML = [["", "Any equipment"]].concat(window.EXERCISE_GEAR || []).map(function (g) {
+                return '<button type="button" class="pick-chip" data-q="' + esc(g[0]) + '" aria-pressed="' + (g[0] === pickerGear) + '">' + esc(g[1]) + '</button>';
+            }).join("");
         }
         function isAdded(item) {
             var n = item.n.toLowerCase();
@@ -438,6 +488,7 @@
             var items = allExercises().filter(function (e) {
                 if (pickerGroup === "Mine" ? !e.mine : pickerGroup !== "All" && e.g !== pickerGroup) { return false; }
                 var hay = (e.n + " " + (e.a || []).join(" ") + " " + (e.g || "")).toLowerCase();
+                if (pickerGear && e.q !== pickerGear && !(pickerGear === "mach" && e.q === "plate")) { return false; }
                 return q.every(function (t) { return hay.indexOf(t) >= 0; });
             });
             var top = pickList.parentNode.scrollTop;
@@ -448,6 +499,7 @@
                     '<span class="picker-name">' + esc(e.n) + (e.mine ? ' <em>Yours</em>' : '') + '</span>' +
                     '<span class="picker-meta">' + esc(libMeta(e)) + '</span>' +
                     '<span class="picker-add">' + (added ? CHECK + " Added" : "+ Add") + '</span></button>' +
+                    '<a class="picker-video" href="' + esc(safeUrl(e.u) || searchUrl(e.n)) + '" target="_blank" rel="noopener" aria-label="Form video for ' + esc(e.n) + '"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></a>' +
                     (e.mine ? '<button type="button" class="picker-del" data-del="' + esc(e.id) + '" aria-label="Delete your exercise ' + esc(e.n) + '">Delete</button>' : '') +
                     '</div>';
             }).join("") : '<p class="picker-none">No exercises match. Try another search, or add your own below.</p>';
@@ -457,7 +509,7 @@
             pickerMode = mode; pickerEx = exId;
             var ex = exId && findEx(exId);
             $("picker-title").textContent = mode === "sub" && ex ? "Add a swap for " + ex.n : "Add exercise";
-            searchBox.value = ""; pickerGroup = "All"; status.textContent = "";
+            searchBox.value = ""; pickerGroup = "All"; pickerGear = ""; status.textContent = "";
             renderGroups(); renderPicker();
             pickList.parentNode.scrollTop = 0;
             if (typeof picker.showModal === "function") { picker.showModal(); } else { picker.setAttribute("open", ""); }
@@ -483,6 +535,12 @@
             var b = e.target.closest("button[data-g]");
             if (!b) { return; }
             pickerGroup = b.getAttribute("data-g");
+            renderGroups(); renderPicker();
+        });
+        $("picker-gear").addEventListener("click", function (e) {
+            var b = e.target.closest("button[data-q]");
+            if (!b) { return; }
+            pickerGear = b.getAttribute("data-q");
             renderGroups(); renderPicker();
         });
         pickList.addEventListener("click", function (e) {
@@ -522,7 +580,7 @@
             if (!put(K_EXTRA, JSON.stringify(extra))) { ownError.textContent = "Your browser isn't letting this page save."; return; }
             own.reset(); ownGroup.value = g;
             own.closest("details").open = false;
-            pickerGroup = "All"; searchBox.value = "";
+            pickerGroup = "All"; pickerGear = ""; searchBox.value = "";
             renderGroups();
             entry.mine = true;
             addFromLibrary(entry);

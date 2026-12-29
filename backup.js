@@ -15,7 +15,7 @@
     var K_LAST = "backup:last";
 
     var WK = window.WK, get = WK.get, put = WK.put, drop = WK.drop, parse = WK.parse, readAll = WK.readAll, isOurs = WK.isOurs, isUsable = WK.isUsable;
-    function isEmpty(data) { return !Object.keys(data).some(function (k) { return k !== "lastDay" && k !== "pr:base" && k !== "ppl:run"; }); }
+    function isEmpty(data) { return !Object.keys(data).some(function (k) { return k !== "lastDay" && k !== "pr:base" && k !== "ppl:run" && k !== "opts"; }); }
 
     // ---------- small helpers ----------
     function $(id) { return document.getElementById(id); }
@@ -98,6 +98,32 @@
             return;
         }
         download(blob, name); backedUp(saved);
+    }
+
+    // ---------- spreadsheet ----------
+    function cell(v) {
+        v = String(v == null ? "" : v);
+        if (/^[=+\-@\t\r]/.test(v)) { v = "'" + v; }   // so a spreadsheet never runs it as a formula
+        return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+    }
+    function csv() {
+        var rows = [["Date", "Workout", "Exercise", "Set", "Weight (lb)", "Reps", "RPE"]];
+        WK.workouts().forEach(function (r) {
+            var d = new Date(r.t), day = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2), n = {};
+            r.s.forEach(function (s) { var x = WK.clean(s.x); n[x] = (n[x] || 0) + 1; rows.push([day, r.l, x, n[x], s.w || "", s.n, s.e]); });
+        });
+        return rows.map(function (r) { return r.map(cell).join(","); }).join("\r\n");
+    }
+    function exportCsv() {
+        var name = "workouts.csv", blob = new Blob(["\uFEFF" + csv()], { type: "text/csv" }), file = null;
+        var touch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+        function done() { say("csv-status", "Exported " + name + ".", true); }
+        try { file = new File([blob], name, { type: "text/csv" }); } catch (e) { /* old browser: download instead */ }
+        if (touch && file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+            navigator.share({ files: [file] }).then(done, function (e) { if (!e || e.name !== "AbortError") { download(blob, name); done(); } });
+            return;
+        }
+        download(blob, name); done();
     }
 
     // ---------- restore ----------
@@ -184,6 +210,7 @@
         var here = readAll(), none = isEmpty(here), last = parseInt(get(K_LAST), 10), u = WK.undoInfo();
         renderSummary($("here-list"), here);
         $("backup-btn").disabled = none;
+        $("csv-btn").disabled = !WK.workouts().length;
         $("last-backup").textContent = none ? "Nothing to back up yet. Log a workout first."
             : last ? "Last backup: " + fullDate(last) + "." : "You haven't backed up on this device yet.";
         $("undo").hidden = !u;
@@ -196,6 +223,7 @@
     }
 
     $("backup-btn").addEventListener("click", backUp);
+    $("csv-btn").addEventListener("click", exportCsv);
     $("file").addEventListener("change", function () { chooseFile(this); });
     $("restore-btn").addEventListener("click", restore);
     $("cancel-btn").addEventListener("click", function () { clearPending(); $("file").focus(); });

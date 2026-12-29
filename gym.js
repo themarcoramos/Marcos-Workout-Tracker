@@ -1,0 +1,173 @@
+/* Tools on the workout pages: what to lift next, plates and warm-ups, your own notes, and keeping the screen on.
+   app.js runs first and fills in what you've logged. The math is in lift.js. */
+(function () {
+    "use strict";
+    var WK = window.WK, L = window.LIFT, DAY = window.DAY;
+    if (!WK || !L || !DAY) { return; }
+    var ICON = {
+        plates: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 12h3M19 12h3M9.500 12h5M7.250 6v12M16.750 6v12M5 8.500v7M19 8.500v7"/></svg>',
+        note: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>'
+    };
+    function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+    function lb(n) { return WK.commas(n) + " lb"; }
+    function sheet(cls, title, html) {
+        var d = document.createElement("dialog");
+        d.className = "sheet " + cls; d.setAttribute("aria-labelledby", "gym-title");
+        d.innerHTML = '<div class="sheet-inner"><div class="sheet-grab"></div><h2 id="gym-title">' + esc(title) + '</h2>' + html + '</div>';
+        d.addEventListener("click", function (e) { if (e.target === d || e.target.closest("[data-close]")) { d.close(); } });
+        d.addEventListener("close", function () { d.remove(); });
+        document.body.appendChild(d);
+        d.showModal();
+        return d;
+    }
+
+    // ---------- what to lift next ----------
+    var past = null;
+    function earlier() {
+        if (!past) {
+            var me = WK.workout(DAY.workout), until = me ? me.t : Date.now();
+            past = WK.workouts().filter(function (r) { return r.id !== DAY.workout && r.t <= until; });
+        }
+        return past;
+    }
+    function suggestion(lift) {
+        var set = lift.querySelector(".set.work .weight-input"), row = set && set.closest(".set");
+        if (!row) { return null; }
+        var target = row.querySelector(".reps").textContent, rpe = row.querySelector(".rpe-field");
+        var s = L.next(DAY.name(lift), target, DAY.parseGoal(rpe && rpe.getAttribute("data-goal")), earlier(), Date.now());
+        if (s) { s.target = target; }
+        return s;
+    }
+    function open(lift) {   // work sets you haven't filled in or ticked yet
+        return Array.prototype.filter.call(lift.querySelectorAll(".set.work"), function (r) {
+            var w = r.querySelector(".weight-input"), b = r.querySelector(".work-checkbox");
+            return w && b && !b.checked && w.value === "";
+        });
+    }
+    function renderNext(lift) {
+        var box = lift.querySelector(".next-up"), s = WK.opts().hints ? suggestion(lift) : null, left = open(lift).length;
+        box.hidden = !s || !left;
+        if (box.hidden) { box.textContent = ""; return; }
+        var what = s.w > 0 ? (s.dir === "up" ? lb(s.w) + " for " + s.target : lb(s.w) + " × " + s.n) : s.n + " reps";
+        box.innerHTML = '<span class="next-main"><strong>Try ' + esc(what) + '</strong><span>' + esc(s.why) + '</span></span>' +
+            (s.w > 0 ? '<button type="button" class="mini-btn" data-use="' + s.w + '" aria-label="Use ' + esc(lb(s.w)) + '">Use</button>' : "");
+    }
+    function use(lift, w) {
+        open(lift).forEach(function (r) { var f = r.querySelector(".weight-input"); f.value = String(w); window.saveData(f); });
+        renderNext(lift);
+    }
+
+    // ---------- your notes ----------
+    function noteKey(lift) { return "note:" + WK.clean(DAY.name(lift)); }
+    function renderNote(lift) {
+        var p = lift.querySelector(".my-note"), t = WK.get(noteKey(lift)) || "";
+        p.textContent = t; p.hidden = !t;
+        lift.querySelector("[data-note]").setAttribute("aria-label", (t ? "Edit" : "Add") + " your note for " + DAY.name(lift));
+    }
+    function editNote(lift) {
+        var key = noteKey(lift), name = WK.clean(DAY.name(lift));
+        var d = sheet("note-sheet", "Your note", '<p class="sheet-sub">Shows every time you do ' + esc(name) + '.</p>' +
+            '<textarea class="note-box" rows="4" maxlength="' + WK.noteMax + '" aria-label="Your note" placeholder="Seat height, grip, what worked"></textarea>' +
+            '<p class="form-error" role="alert"></p><div class="sheet-actions"><button type="button" data-close>Cancel</button><button type="button" class="is-main" data-save>Save</button></div>');
+        var box = d.querySelector("textarea");
+        box.value = WK.get(key) || "";
+        d.querySelector("[data-save]").addEventListener("click", function () {
+            var t = box.value.trim();
+            if (t) { if (!WK.put(key, t)) { d.querySelector(".form-error").textContent = "Your browser's storage is full or turned off, so the note wasn't saved."; return; } } else { WK.drop(key); }
+            d.close();
+            document.querySelectorAll(".lift").forEach(function (l) { if (l.querySelector(".my-note")) { renderNote(l); } });
+        });
+    }
+
+    // ---------- plates and warm-ups ----------
+    function usesPlates(name) { var q = L.info(name).q; return (q === "bar" || q === "plate") && !/landmine/i.test(name); }
+    function defaultBar(name) { return L.info(name).q === "plate" ? 0 : /ez-bar/i.test(name) ? 25 : WK.opts().bar; }
+    function platesOf(p) {
+        if (!p.side.length) { return "Empty"; }
+        var n = [];
+        p.side.forEach(function (x) { var l = n[n.length - 1]; if (l && l[0] === x) { l[1]++; } else { n.push([x, 1]); } });
+        return n.map(function (x) { return x[1] > 1 ? x[1] + " × " + x[0] : String(x[0]); }).join(" + ");
+    }
+    function drawing(p) {
+        var h = { 45: 96, 35: 82, 25: 68, 10: 50, 5: 40, 2.5: 32 };
+        return '<div class="bar-pic" aria-hidden="true"><span class="bar-rod"></span>' + p.side.map(function (x) {
+            return '<span class="plate" style="height:' + h[x] + 'px;width:' + (x >= 25 ? 24 : 20) + 'px">' + x + '</span>';
+        }).join("") + '<span class="bar-end"></span></div>';
+    }
+    function openLoad(lift) {
+        var name = WK.clean(DAY.name(lift)), hasPlates = usesPlates(name), bar = defaultBar(name), st = L.step(name), s = suggestion(lift);
+        var rows = lift.querySelectorAll(".set.work .weight-input"), w = 0;
+        for (var i = 0; i < rows.length && !w; i++) { if (!rows[i].closest(".set").querySelector(".work-checkbox").checked) { w = parseFloat(rows[i].value) || 0; } }
+        w = w || (s && s.w) || (rows[0] && (parseFloat(rows[0].value) || parseFloat(rows[0].placeholder))) || (hasPlates ? bar + 90 : 50);
+        var target = L.range(lift.querySelector(".set.work .reps").textContent), bars = [45, 35, 25, 15, 0];
+        if (bars.indexOf(bar) < 0) { bars.unshift(bar); }
+        var d = sheet("load-sheet", name,
+            '<div class="stepper"><button type="button" data-step="-1" aria-label="Less weight">−</button>' +
+            '<label><input class="in" type="number" inputmode="decimal" min="0" max="2000" step="any" aria-label="Working weight in pounds"><span>lb</span></label>' +
+            '<button type="button" data-step="1" aria-label="More weight">+</button></div>' +
+            (hasPlates ? '<div class="chip-row" role="group" aria-label="Bar weight">' + bars.map(function (b) {
+                return '<button type="button" class="pick-chip" data-bar="' + b + '">' + (b ? b + " lb bar" : "No bar") + '</button>'; }).join("") + '</div>' : "") +
+            '<div data-out aria-live="polite"></div><div class="sheet-actions"><button type="button" data-close>Done</button></div>');
+        var inp = d.querySelector(".stepper input"), out = d.querySelector("[data-out]"), have = WK.opts().plates;
+        inp.value = w;
+        function draw() {
+            w = Math.max(0, Math.min(2000, parseFloat(inp.value) || 0));
+            var html = "";
+            if (hasPlates) {
+                var p = L.plates(w, bar, have);
+                html += drawing(p) + '<p class="load-line"><strong>' + esc(platesOf(p)) + '</strong>' + (p.side.length ? " on each side" : "") + '</p>' +
+                    (w < bar ? '<p class="section-note center">That\'s less than the bar on its own.</p>'
+                        : p.exact ? "" : '<p class="section-note center">Your plates can\'t make ' + lb(w) + ' exactly. This is ' + lb(p.made) + '.</p>');
+            } else if (L.pair(name)) { html += '<p class="load-line"><strong>' + WK.commas(w / 2) + ' lb</strong> in each hand</p>'; }
+            var ups = L.warmups(name, w, target && target[0], bar);
+            html += '<h3>Warm-up</h3>' + (ups.length ? '<ul class="log-list">' + ups.map(function (u) {
+                var sub = hasPlates ? (u.bar || u.w <= bar ? "Just the bar" : platesOf(L.plates(u.w, bar, have)) + " each side") : L.pair(name) ? WK.commas(u.w / 2) + " lb in each hand" : "";
+                return '<li><span class="row-main"><span>' + lb(u.w) + '</span>' + (sub ? '<span class="row-sub">' + sub + '</span>' : "") + '</span><span class="log-meta">× ' + u.n + '</span></li>';
+            }).join("") + '</ul><p class="section-note">Rest about a minute between these, and stop well short of tired.</p>' : '<p class="section-note">This is light enough to start with one easy set.</p>');
+            out.innerHTML = html;
+            d.querySelectorAll("[data-bar]").forEach(function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-bar") === bar)); });
+        }
+        inp.addEventListener("input", draw);
+        d.addEventListener("click", function (e) {
+            var b = e.target.closest("[data-step]"), c = e.target.closest("[data-bar]");
+            if (b) { inp.value = Math.max(0, w + st * b.getAttribute("data-step")); draw(); }
+            if (c) { bar = +c.getAttribute("data-bar"); draw(); }
+        });
+        draw();
+    }
+
+    // ---------- keep the screen on ----------
+    var lock = null, asked = false;
+    function stayAwake() {
+        if (!WK.opts().awake || !navigator.wakeLock || lock || document.visibilityState !== "visible") { return; }
+        asked = true;
+        navigator.wakeLock.request("screen").then(function (l) { lock = l; l.addEventListener("release", function () { lock = null; }); }, function () { /* low battery or not allowed */ });
+    }
+
+    // ---------- page ----------
+    document.addEventListener("DOMContentLoaded", function () {
+        var lifts = Array.prototype.filter.call(document.querySelectorAll(".lift"), function (l) { return l.querySelector(".set.work .weight-input"); });
+        if (!lifts.length) { return; }
+        lifts.forEach(function (lift) {
+            var meta = lift.querySelector(".lift-meta"), form = meta.querySelector(".yt-btn"), name = DAY.name(lift);
+            var needs = usesPlates(name) || lift.querySelector(".set.warm");
+            form.insertAdjacentHTML("beforebegin", '<span class="lift-tools">' +
+                (needs ? '<button type="button" class="tool-btn" data-load aria-label="Plates and warm-up">' + ICON.plates + '</button>' : "") +
+                '<button type="button" class="tool-btn" data-note>' + ICON.note + '</button></span>');
+            lift.querySelector(".sets").insertAdjacentHTML("beforebegin", '<p class="my-note" hidden></p><div class="next-up" hidden></div>');
+            renderNote(lift); renderNext(lift);
+            lift.addEventListener("click", function (e) {
+                if (e.target.closest("[data-note]")) { editNote(lift); }
+                if (e.target.closest("[data-load]")) { openLoad(lift); }
+                var u = e.target.closest("[data-use]");
+                if (u) { use(lift, u.getAttribute("data-use")); }
+            });
+            lift.addEventListener("change", function (e) {
+                if (e.target.tagName === "SELECT") { renderNote(lift); }
+                renderNext(lift);
+            });
+        });
+        document.addEventListener("click", stayAwake);
+        document.addEventListener("visibilitychange", function () { if (asked) { stayAwake(); } });
+    });
+})();

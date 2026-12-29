@@ -7,6 +7,10 @@
      ppl:run               how many times the PPL program has been restarted
      pr:base               heaviest weights logged before workout history existed
      custom:*, cu-*        Design your own program (see custom.js)
+     note:<exercise>       your own note for an exercise
+     body:log              body weight entries: [ { t, w } ]
+     opts                  settings (see settings.js)
+     timer:now             the rest timer that's running, this device only
      backup:*              this device only, never in a backup file (see backup.js)
    Restarting the program clears the fields but never the wk: history, so records survive it. */
 (function () {
@@ -32,12 +36,14 @@
     var PPL_FIELD = /^(?:p\d+(?:w\d+)?d\d+-|w\d+-(?:d\d+-)?|d\d+-)?(?:ex\d+-(?:warm|work\d+)-(?:w|reps|rpe|done)|sub-[a-z0-9-]+)$/;
     var OWN_FIELD = /^cu-[A-Za-z0-9]{1,32}-\d+-[A-Za-z0-9]{1,32}-(?:sub|w\d+-(?:w|reps|rpe|done))$/;
     var PLAIN = /^(?:ppl:run|custom:sess:[A-Za-z0-9]{1,32})$/;
-    var OBJECT = /^(?:lastDay$|pr:base$|custom:program$|hist:|wk:)/;
-    var LIST = /^custom:(?:exercises|log)$/;
-    function isOurs(k) { return PPL_FIELD.test(k) || OWN_FIELD.test(k) || PLAIN.test(k) || OBJECT.test(k) || LIST.test(k); }
+    var OBJECT = /^(?:lastDay$|pr:base$|custom:program$|opts$|hist:|wk:)/;
+    var LIST = /^(?:custom:(?:exercises|log)|body:log)$/;
+    var NOTE = /^note:./, NOTE_MAX = 500;
+    function isOurs(k) { return PPL_FIELD.test(k) || OWN_FIELD.test(k) || PLAIN.test(k) || OBJECT.test(k) || LIST.test(k) || NOTE.test(k); }
     // Structured values have to be the right shape, or the pages can't read them.
     function isUsable(k, v) {
         if (typeof v !== "string") { return false; }
+        if (NOTE.test(k)) { return v.length <= NOTE_MAX; }
         if (LIST.test(k)) { return Array.isArray(parse(v)); }
         if (!OBJECT.test(k)) { return v.length <= 200; }
         var x = parse(v);
@@ -81,6 +87,35 @@
         return true;
     }
 
+    // ---------- settings ----------
+    var DEFAULTS = { sound: true, awake: true, hints: true, bar: 45, plates: [45, 35, 25, 10, 5, 2.5] };
+    function opts() {
+        var saved = readJSON("opts"), out = {};
+        Object.keys(DEFAULTS).forEach(function (k) {
+            var v = isObj(saved) ? saved[k] : undefined, d = DEFAULTS[k];
+            out[k] = Array.isArray(d) ? (Array.isArray(v) ? v.filter(function (p) { return d.indexOf(p) >= 0; }) : d.slice())
+                : typeof v === typeof d && (typeof d !== "number" || (v >= 0 && v <= 200)) ? v : d;
+        });
+        return out;
+    }
+    function setOpt(k, v) { var o = opts(); o[k] = v; return put("opts", JSON.stringify(o)); }
+
+    // ---------- exercise names ----------
+    // The program pages spell a few exercises more than one way. clean() gives the one true spelling, and lift() also
+    // drops set labels like "(Top Set)", so records and charts treat them as the same lift. What's saved never changes.
+    var SPELLING = {
+        "45 Hyperextension": "45° Hyperextension", "Close-Grip Push Up": "Close-Grip Push-Up", "Deficit Push Up": "Deficit Push-Up",
+        "Diamond Pushup": "Diamond Push-Up", "Dumbbell RDL": "DB RDL", "Kneeling Modified Push Up": "Kneeling Modified Push-Up",
+        "Med-Ball Close Grip Pushup": "Med-Ball Close Grip Push-Up", "Single-Arm Tricep Pressdown": "Single-Arm Triceps Pressdown",
+        "Standing Dumbbell Arnold Press": "Standing DB Arnold Press",
+        "Tricept Pressdown + Overhead Tricept Extension": "Triceps Pressdown + Overhead Triceps Extension"
+    };
+    function clean(x) {
+        x = String(x).replace(/^[A-D]\d\s*[.:]\s*/, "").trim();
+        return Object.prototype.hasOwnProperty.call(SPELLING, x) ? SPELLING[x] : x;
+    }
+    function lift(x) { return clean(x).replace(/\s*\((?:Top Set|Back Off AMRAP|Heavy|Feeder Sets|Failure Set)\)$/, ""); }
+
     // ---------- workout history ----------
     function num(v) { v = parseFloat(v); return isFinite(v) && v >= 0 ? v : 0; }
     function cleanWorkout(r) {
@@ -119,22 +154,22 @@
     }
     function startingBests() {
         var base = readJSON("pr:base"), out = {};
-        if (isObj(base)) { Object.keys(base).forEach(function (x) { out[x] = newBest(); addSet(out[x], num(base[x]), null); }); }
+        if (isObj(base)) { Object.keys(base).forEach(function (n) { var x = lift(n); out[x] = out[x] || newBest(); addSet(out[x], num(base[n]), null); }); }
         return out;
     }
     // Finds the records in one workout given the bests before it, then folds the workout into those bests.
     function scan(r, bests) {
         var found = [], known = {};
-        r.s.forEach(function (s) { known[s.x] = !!(bests[s.x] && bests[s.x].seen); });
+        r.s.forEach(function (s) { var x = lift(s.x); known[x] = !!(bests[x] && bests[x].seen); });
         r.s.forEach(function (s) {
-            var b = bests[s.x] || (bests[s.x] = newBest());
-            if (known[s.x] && s.n !== 0 && !/assisted/i.test(s.x)) {
+            var x = lift(s.x), b = bests[x] || (bests[x] = newBest());
+            if (known[x] && s.n !== 0 && !/assisted/i.test(x)) {
                 if (s.w > b.w) {
-                    if (b.w > 0) { found.push({ i: s.i, x: s.x, w: s.w, n: s.n, t: s.t || r.t, kind: "weight", was: b.w }); }
+                    if (b.w > 0) { found.push({ i: s.i, x: x, w: s.w, n: s.n, t: s.t || r.t, kind: "weight", was: b.w }); }
                 } else if (s.n && b.sets[s.w]) {
                     var most = 0;
                     Object.keys(b.sets).forEach(function (w) { if (parseFloat(w) >= s.w) { most = Math.max(most, b.sets[w]); } });
-                    if (s.n > most) { found.push({ i: s.i, x: s.x, w: s.w, n: s.n, t: s.t || r.t, kind: "reps", was: most }); }
+                    if (s.n > most) { found.push({ i: s.i, x: x, w: s.w, n: s.n, t: s.t || r.t, kind: "reps", was: most }); }
                 }
             }
             addSet(b, s.w, s.n);
@@ -168,7 +203,7 @@
             recent = recent.concat(topRecords(scan(r, bests)));
             total += volume(r);
             r.s.forEach(function (s) {
-                var e = ex[s.x] || (ex[s.x] = { x: s.x, w: 0, n: null, t: null, days: [] });
+                var x = lift(s.x), e = ex[x] || (ex[x] = { x: x, w: 0, n: null, t: null, days: [] });
                 if (s.n !== 0 && (s.w > e.w || (s.w === e.w && (s.n || 0) > (e.n || 0)) || (!e.days.length && e.t === null && s.w === e.w))) {
                     e.w = s.w; e.n = s.n; e.t = s.t;
                 }
@@ -277,6 +312,7 @@
     carryOver();
     window.WK = {
         get: get, put: put, drop: drop, parse: parse, readJSON: readJSON, isOurs: isOurs, isUsable: isUsable, readAll: readAll, replaceAll: replaceAll,
+        opts: opts, setOpt: setOpt, clean: clean, lift: lift, noteMax: NOTE_MAX,
         saveUndo: saveUndo, undoInfo: undoInfo, undo: undo, workout: workout, workouts: workouts, volume: volume, reps: reps, pplId: pplId,
         recordsIn: recordsIn, topRecords: topRecords, overview: overview, carryOver: carryOver, anyLogged: anyLogged, restartProgram: restartProgram,
         clearWorkout: clearWorkout, compare: compare, commas: commas, setText: setText, ago: ago

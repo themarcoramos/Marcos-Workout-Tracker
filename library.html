@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Workouts">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <title>Exercise library | Marco&#x27;s Workout Plans</title>
+    <link rel="stylesheet" href="app.css">
+</head>
+<body class="menu-page">
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a href="index.html" class="back-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Home</a>
+        </div>
+    </header>
+
+    <div class="page">
+        <section class="hero">
+            <h1>Exercise library</h1>
+            <p class="hero-lede">Every exercise has a form video. To add one to a workout, go to <a href="custom.html">Your workouts</a>.</p>
+        </section>
+        <input type="search" id="q" class="picker-search" placeholder="Search exercises" autocomplete="off" aria-label="Search exercises">
+        <div class="chip-row scroll" id="groups" role="group" aria-label="Muscle group"></div>
+        <div class="chip-row scroll" id="gear" role="group" aria-label="Equipment"></div>
+        <p class="section-note" id="count" role="status"></p>
+        <ul class="log-list lib" id="list"></ul>
+        <p class="section-note" id="none" hidden>No exercises match. Try another word or filter.</p>
+        <p class="section-note">Videos open on YouTube and belong to the people who made them, including Jeff Nippard, Scott Herman Fitness and MuscleWiki.</p>
+    </div>
+    <script src="data.js"></script>
+    <script src="exercises.js"></script>
+    <script src="library.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

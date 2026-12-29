@@ -1,5 +1,6 @@
 /* Nutrition math, with no page code. Calories come from the Mifflin-St Jeor equation times an activity level, which is
-   usually within about 10% but can miss by more. Protein stays inside the 1.4 to 2.0 g per kg sports nutrition range. */
+   usually within about 10% but can miss by more. Protein stays inside the 1.4 to 2.0 g per kg sports nutrition range
+   unless a guide asks for a bit more while losing fat. */
 (function () {
     "use strict";
     var ACTIVITY = [[1.2, "Mostly sitting", "Desk job, little walking, few workouts"], [1.375, "Lightly active", "Desk job plus 1 to 3 workouts a week"], [1.55, "Active", "4 or 5 workouts a week, or on your feet"], [1.725, "Very active", "Hard training most days, or a physical job"]];
@@ -21,11 +22,11 @@
             notes.push("At your height and weight, losing more could work against you, so these targets keep you where you are. A doctor or dietitian can help if you want to change that.");
         }
         if (bmi < 18.5) { notes.push("Your weight is low for your height. It's worth talking to a doctor or dietitian."); }
-        var k = Math.max(rest, rest * p.act * GOALS[goal][1]);
+        var k = Math.max(rest, rest * p.act * (goal === "build" && guide.build || GOALS[goal][1]));
         if (p.kcal) { if (p.kcal >= rest) { k = p.kcal; } else { notes.push("The calorie target you set is less than your body uses at rest, so the app is using its own. Eating that little needs a doctor or dietitian's help."); } }
         k = round(k, 10);
         // Protein goes by body weight up to a BMI of 27, so it doesn't overshoot at higher weights.
-        var pr = p.protein || round(Math.min(kg, 27 * m * m) * GOALS[goal][2], 5);
+        var pr = p.protein || round(Math.min(kg, 27 * m * m) * (guide.protein ? guide.protein[goal === "lose" ? 1 : 0] : GOALS[goal][2]), 5);
         if (p.protein && p.protein > kg * 2.2 * 1.1) { notes.push("That's more protein than most people can use. About " + round(kg * 2, 5) + " g is plenty."); }
         var f = round(k * 0.28 / 9, 1), c = Math.max(0, round((k - pr * 4 - f * 9) / 4, 5));
         var day = { k: k, p: pr, c: c, f: f }, big = null;

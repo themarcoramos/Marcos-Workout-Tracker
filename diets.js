@@ -1,11 +1,32 @@
 /* Nutrition guides you can follow on the nutrition page. Add one here and it shows up as a choice.
    Written for this app from each source's targets, not copied from it.
      big      the days that get extra food: { label, groups (muscles whose workouts turn it on), boost (0.15 = 15% more calories) }
+     build    calories for the "Build muscle" goal, as a share of maintenance (1.1 when left out)
+     protein  grams per kg of body weight: [ building or maintaining, losing fat ] ([ 1.8, 2 ] when left out)
      water    ounces a day; { m, f } when it depends on sex
      around   what to eat around a workout: [ when, what, note ]
      tips     short reminders
      changed  where the app differs from the source, and why */
 window.DIETS = [
+    {
+        id: "ultimateppl", n: "Ultimate PPL", by: "Based on Jeff Nippard's push pull legs program",
+        big: null, build: 1.125, protein: [2, 2.2], water: { m: 104, f: 72 },
+        around: [
+            ["Before", "A normal meal 1 to 3 hours ahead", "Include some protein and carbs. These workouts run 60 to 90 minutes, so don't go in empty."],
+            ["After", "20–40 g protein", "At your next meal is fine."]
+        ],
+        tips: [
+            "Eating a little above maintenance gives you the best results and recovery on this program.",
+            "To lose fat instead, start with food before adding cardio.",
+            "Cardio: up to four easy or moderate 30-minute sessions a week. Keep hard intervals to one or two.",
+            "Gains are slow once you're experienced: roughly a quarter to half a pound of muscle a month, and about half that for women."
+        ],
+        changed: [
+            ["Calories", "The book suggests eating 10 to 20% above maintenance, and 10 to 15% if you're experienced. For Build muscle, this uses 12.5%."],
+            ["Protein", "The book gives 0.8 to 1 gram per pound. This uses about 0.9, or 1 if you're losing fat. At higher body weights it goes by a leaner weight, so it doesn't overshoot."],
+            ["Meals and water", "The book doesn't cover meal timing or water, so those parts follow general guidelines."]
+        ]
+    },
     {
         id: "cbumchest", n: "Thicc and Joocy Chest", by: "Based on Chris Bumstead's chest program",
         big: { label: "Chest day", groups: ["Chest"], boost: 0.15 }, water: 128,

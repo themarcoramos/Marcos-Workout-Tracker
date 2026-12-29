@@ -92,7 +92,8 @@
             fit = Math.max(st, Math.min(down(s.w * 1.25, st), Math.max(down(s.w * 0.6, st), fit)));
             return { w: fit, n: lo, dir: fit > s.w ? "up" : fit < s.w ? "down" : "same", why: "Adjusted for this week's rep range." };
         }
-        if (can >= hi) {
+        // Every rep of the target, within the target effort, means it's time to add weight.
+        if (can >= hi || (s.n >= hi && (!s.e || !goal || s.e <= goal[1]))) {
             // A jump of more than 10% has to be earned with extra reps first.
             if (st / s.w > 0.1 && can < hi + 2) { return { w: s.w, n: hi + 1, dir: "same", why: "The next weight is a big jump, so get an extra rep first." }; }
             var jump = can >= hi + 3 && st * 2 / s.w <= 0.1 ? st * 2 : st;
@@ -107,8 +108,21 @@
 
     // ---------- warm-ups ----------
     // A common ramp: more reps while it's light, fewer as you get close to your working weight.
-    function warmups(name, w, lowReps, bar) {
+    // When the program lists how many warm-up sets to do, sets is that number and the ramp follows the Ultimate PPL book:
+    // one set at 60%, two at 50 and 70%, or three at 45, 65 and 85%, with fewer reps as it gets heavier.
+    function warmups(name, w, lowReps, bar, sets) {
         var barbell = info(name).q === "bar", st = step(name), out = [], last = 0;
+        if (sets) {
+            var r = lowReps || 8, high = r >= 15, few = function (x) { return Math.max(1, Math.round((high ? 10 : r) * x)); };
+            var plan = sets === 1 ? [[0.6, high ? 8 : r]] : sets === 2 ? [[0.5, few(1)], [0.7, few(0.7)]] : [[0.45, few(1)], [0.65, few(0.7)], [0.85, few(0.5)]];
+            if (sets > 3 && barbell && bar > 0 && w >= bar * 2.3) { out.push({ w: bar, n: 10, bar: true }); last = bar; }
+            plan.forEach(function (p) {
+                var x = Math.round(w * p[0] / st) * st;
+                if (barbell && x < bar) { x = bar; }
+                if (x > last && x < w) { out.push({ w: x, n: p[1], bar: barbell && x === bar }); last = x; }
+            });
+            return out;
+        }
         var ramp = lowReps && lowReps <= 6 ? [[0.45, 8], [0.65, 4], [0.8, 2], [0.9, 1]] : [[0.5, 8], [0.7, 4], [0.85, 2]];
         if (barbell && bar > 0 && w >= bar * 1.6) { out.push({ w: bar, n: 10, bar: true }); last = bar; }
         ramp.forEach(function (r) {

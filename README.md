@@ -10,7 +10,7 @@ I used to log my workouts in my notes. Notes can store numbers, but they can't t
 
 ## Features
 
-- **Ultimate PPL program:** 3 phases, 13 weeks, 4 workouts a week, each with the sets, reps, target RPE, rest and form videos from the program PDF.
+- **Ultimate PPL program:** a short guide to how it works, plus 3 phases, 13 weeks, 4 workouts a week, each with the sets, reps, target RPE, rest and form videos from the program PDF.
 - **RPE picker:** tap the RPE box on any set to rate it from 1 to 10 (half points supported). The target RPE for the set is highlighted, and the box is colour-coded from cool (easy) to hot (max effort).
 - **Rest timer:** starts when you tick a work set, using that exercise's rest time (-15s, +15s and skip buttons). It plays a sound when time is up, keeps counting if you open another page, and the screen stays on while a workout is open. Stretch holds have a 30s timer.
 - **Reps:** type the reps you actually did next to the program's target. Ticking a set without typing accepts the grey numbers: last time's weight and the low end of the rep target.

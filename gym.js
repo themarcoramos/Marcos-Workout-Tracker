@@ -106,6 +106,8 @@
         var rows = lift.querySelectorAll(".set.work .weight-input"), w = 0;
         for (var i = 0; i < rows.length && !w; i++) { if (!rows[i].closest(".set").querySelector(".work-checkbox").checked) { w = parseFloat(rows[i].value) || 0; } }
         w = w || (s && s.w) || (rows[0] && (parseFloat(rows[0].value) || parseFloat(rows[0].placeholder))) || (hasPlates ? bar + 90 : 50);
+        // "3–4 sets" in the program's warm-up row means up to 4.
+        var warm = lift.querySelectorAll(".set.warm"), said = warm.length === 1 && /(\d+)\s*sets?$/.exec(warm[0].querySelector(".reps").textContent), listed = said ? +said[1] : 0;
         var target = L.range(lift.querySelector(".set.work .reps").textContent), bars = [45, 35, 25, 15, 0];
         if (bars.indexOf(bar) < 0) { bars.unshift(bar); }
         var d = sheet("load-sheet", name,
@@ -126,7 +128,7 @@
                     (w < bar ? '<p class="section-note center">That\'s less than the bar on its own.</p>'
                         : p.exact ? "" : '<p class="section-note center">Your plates can\'t make ' + lb(w) + ' exactly. This is ' + lb(p.made) + '.</p>');
             } else if (L.pair(name)) { html += '<p class="load-line"><strong>' + WK.commas(w / 2) + ' lb</strong> in each hand</p>'; }
-            var ups = L.warmups(name, w, target && target[0], bar);
+            var ups = L.warmups(name, w, target && target[1], bar, listed);
             html += '<h3>Warm-up</h3>' + (ups.length ? '<ul class="log-list">' + ups.map(function (u) {
                 var sub = hasPlates ? (u.bar || u.w <= bar ? "Just the bar" : platesOf(L.plates(u.w, bar, have)) + " each side") : L.pair(name) ? WK.commas(u.w / 2) + " lb in each hand" : "";
                 return '<li><span class="row-main"><span>' + lb(u.w) + '</span>' + (sub ? '<span class="row-sub">' + sub + '</span>' : "") + '</span><span class="log-meta">× ' + u.n + '</span></li>';
@@ -174,6 +176,13 @@
                 renderNext(lift);
             });
         });
+        // General warm-up, on the Ultimate PPL pages.
+        if (!/^(?:custom|plan)-day/.test(DAY.workout)) {
+            var legs = /legs|fullbody/.test(DAY.workout);
+            document.querySelector(".lifts").insertAdjacentHTML("beforebegin", '<details class="own first-up"><summary>Warm up first (5 to 10 min)</summary><ul class="nu-tips">' +
+                ["5 minutes of easy cardio, enough to raise your heart rate"].concat(legs ? ["Leg swings front to back, 12 each leg", "Leg swings side to side, 12 each leg"] : [], ["Arm swings out to the sides, 12", "Cable external rotations, 15 each side", "Optional: up to 3 minutes of foam rolling for quads, lats and calves"])
+                    .map(function (x) { return '<li>' + x + '</li>'; }).join("") + '</ul><p class="section-note">Then do each exercise\'s own warm-up sets. The barbell button works out the weights.</p></details>');
+        }
         document.addEventListener("click", stayAwake);
         document.addEventListener("visibilitychange", function () { if (asked) { stayAwake(); } });
     });

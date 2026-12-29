@@ -528,3 +528,15 @@ button.tile { width: 100%; border: 0; background: none; text-align: left; }
 .food-add { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 8px 4px 8px 16px; border: 0; background: none; text-align: left; }
 .foods > li > .row-sub { padding: 12px 16px; }
 dialog.tall { height: 92vh; height: 92dvh; }
+
+/* ---------- program guide and general warm-up ---------- */
+.guide details.own { margin-top: 10px; background: var(--card); }
+.guide details.own summary, .first-up summary { color: var(--text); justify-content: space-between; }
+.guide details.own summary::after, .first-up summary::after { content: ""; width: 8px; height: 8px; margin: -4px 4px 0 12px; flex: none; border-right: 2px solid var(--faint); border-bottom: 2px solid var(--faint); transform: rotate(45deg); }
+.guide details[open] summary::after, .first-up[open] summary::after { transform: rotate(-135deg); margin-top: 4px; }
+.guide .nu-tips, .first-up .nu-tips { margin: 0; padding: 0 16px 16px 34px; gap: 8px; }
+.guide .nu-tips strong { color: var(--text); font-weight: 600; }
+.guide .nu-tips a { color: var(--blue); text-decoration: none; }
+details.first-up { background: var(--card); }
+.first-up .nu-tips { padding-bottom: 4px; }
+.first-up .section-note { padding: 0 16px 16px; }

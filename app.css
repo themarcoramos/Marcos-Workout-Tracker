@@ -495,3 +495,8 @@ button.tile { width: 100%; border: 0; background: none; text-align: left; }
 .switch-row input:checked { background: var(--green); }
 .switch-row input:checked::after { transform: translateX(20px); }
 @media (prefers-reduced-motion: reduce) { .switch-row input, .switch-row input::after { transition: none; } }
+
+/* ---------- scheduled programs (plans.js) ---------- */
+.pair { margin-top: 6px; color: #64b0ff; font-size: 15px; font-weight: 500; }
+.set[data-kind="drop"] .set-num, .set[data-kind="pause"] .set-num, .set[data-kind="back"] .set-num, .set[data-kind="hold"] .set-num { color: var(--text); font-size: 14px; }
+.cardio .done { margin: -4px -8px -4px 0; }

@@ -20,7 +20,8 @@ I used to log my workouts in my notes. Notes can store numbers, but they can't t
 - **Plates and warm-ups:** shows which plates go on each side and a warm-up ramp for any weight.
 - **Your notes:** save a note on any exercise, and it shows every time you do it.
 - **Progress:** weekly totals, a workout calendar, sets per muscle, and a chart for every lift (estimated one-rep max, heaviest, total lifted). You can log body weight too.
-- **Exercise library:** 201 exercises, each with a form video, filtered by muscle or equipment.
+- **Scheduled programs:** programs with set weeks, like Ultimate PPL, each with its own tile, progress ring, supersets, drop sets and cardio targets.
+- **Exercise library:** 208 exercises, each with a form video, filtered by muscle or equipment.
 - **Ready-made programs:** Full Body Basics, Upper / Lower, Barbell Strength, Dumbbells Only, No Equipment and 30-Minute Express. Adding one copies its days into Your workouts, where you can change anything.
 - **Workout summary:** tap Finish workout to see the total weight you lifted and something that weighs about the same.
 - **Restart and clear:** restart the whole program (records and history stay) or clear a single workout. Both ask first and can be undone for a week from Backup and restore.
@@ -64,6 +65,8 @@ Videos open on YouTube and belong to the people who made them, including Jeff Ni
 - `gym.js`: the tools on every workout page that use it, plus notes and keeping the screen on.
 - `progress.html` and `progress.js`, `library.html` and `library.js`, `settings.html` and `settings.js`: those pages.
 - `programs.js`: the ready-made programs.
+- `plans.js`: programs with a week-by-week schedule. Add one there and it gets its own pages.
+- `plan.js`, `plan.html` and `plan-day.html`: show the programs in `plans.js`.
 - `records.html` and `records.js`: the Records page.
 - `backup.html` and `backup.js`: backup and restore.
 - `exercises.js`: the exercise library the picker uses (name, muscle group, form video, starting sets/reps/RPE/rest). Add or edit entries to change what people can pick from.

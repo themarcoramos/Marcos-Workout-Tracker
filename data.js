@@ -7,6 +7,8 @@
      ppl:run               how many times the PPL program has been restarted
      pr:base               heaviest weights logged before workout history existed
      custom:*, cu-*        Design your own program (see custom.js)
+     pl-<program>-*        the other programs in plans.js: same fields, plus cardio ticks
+     pl:run:<program>      how many times that program has been restarted
      note:<exercise>       your own note for an exercise
      body:log              body weight entries: [ { t, w } ]
      opts                  settings (see settings.js)
@@ -35,11 +37,12 @@
     // Other sites on the same github.io address share this storage, so never touch anything else.
     var PPL_FIELD = /^(?:p\d+(?:w\d+)?d\d+-|w\d+-(?:d\d+-)?|d\d+-)?(?:ex\d+-(?:warm|work\d+)-(?:w|reps|rpe|done)|sub-[a-z0-9-]+)$/;
     var OWN_FIELD = /^cu-[A-Za-z0-9]{1,32}-\d+-[A-Za-z0-9]{1,32}-(?:sub|w\d+-(?:w|reps|rpe|done))$/;
-    var PLAIN = /^(?:ppl:run|custom:sess:[A-Za-z0-9]{1,32})$/;
+    var PLAN_FIELD = /^pl-[a-z0-9]{1,16}-w\d+-d\d+-(?:ex\d+-(?:sub|(?:warm|work|more|back)\d+-(?:w|reps|rpe|done))|cardio\d+-done)$/;
+    var PLAIN = /^(?:ppl:run|pl:run:[a-z0-9]{1,16}|custom:sess:[A-Za-z0-9]{1,32})$/;
     var OBJECT = /^(?:lastDay$|pr:base$|custom:program$|opts$|hist:|wk:)/;
     var LIST = /^(?:custom:(?:exercises|log)|body:log)$/;
     var NOTE = /^note:./, NOTE_MAX = 500;
-    function isOurs(k) { return PPL_FIELD.test(k) || OWN_FIELD.test(k) || PLAIN.test(k) || OBJECT.test(k) || LIST.test(k) || NOTE.test(k); }
+    function isOurs(k) { return PPL_FIELD.test(k) || PLAN_FIELD.test(k) || OWN_FIELD.test(k) || PLAIN.test(k) || OBJECT.test(k) || LIST.test(k) || NOTE.test(k); }
     // Structured values have to be the right shape, or the pages can't read them.
     function isUsable(k, v) {
         if (typeof v !== "string") { return false; }
@@ -140,6 +143,10 @@
     // Each run of the program gets its own ids, so week 1 the second time doesn't overwrite week 1 the first time.
     function run() { return parseInt(get("ppl:run"), 10) || 0; }
     function pplId(page) { var r = run(); return page + (r ? "#r" + r : ""); }
+    function planRun(id) { return parseInt(get("pl:run:" + id), 10) || 0; }
+    // Drop sets, rest-pause sets and back-off sets are lighter or shorter on purpose, so they count toward what you
+    // lifted but not toward "Last time", the next weight, or sets per muscle.
+    function mainSet(s) { return !/-(?:more|back)\d+-done$/.test(s.i); }
 
     // ---------- personal records ----------
     // Two kinds: the heaviest weight ever for an exercise, or more reps than ever at a weight you've used before.
@@ -248,7 +255,18 @@
         keys(function (k) { return PPL_FIELD.test(k) && !/^(?:.*-)?sub-/.test(k); }).forEach(drop);
         put("ppl:run", String(run() + 1));
         var last = readJSON("lastDay");
-        if (last && String(last.href).indexOf("custom-day.html") !== 0) { drop("lastDay"); }
+        if (last && !/^(?:custom|plan)-day\.html/.test(String(last.href))) { drop("lastDay"); }
+        put("backup:restored", String(Date.now()));
+    }
+    // The same for one of the other programs.
+    function planKeys(id) { return keys(function (k) { return PLAN_FIELD.test(k) && k.indexOf("pl-" + id + "-") === 0 && !/-sub$/.test(k); }); }
+    function planLogged(id) { return planKeys(id).some(function (k) { return get(k) !== "" && get(k) !== "false"; }); }
+    function restartPlan(id) {
+        saveUndo("restart", readAll());
+        planKeys(id).forEach(drop);
+        put("pl:run:" + id, String(planRun(id) + 1));
+        var last = readJSON("lastDay");
+        if (last && String(last.href).indexOf("plan-day.html?p=" + id + "&") === 0) { drop("lastDay"); }
         put("backup:restored", String(Date.now()));
     }
     // Empties one workout and takes it out of the history.
@@ -264,7 +282,7 @@
                 if (!h || h.p !== id) { return; }
                 drop("hist:" + g.x);
                 for (var i = all.length - 1; i >= 0; i--) {
-                    var s = all[i].s.filter(function (y) { return y.x === g.x && y.w > 0; }).pop();
+                    var s = all[i].s.filter(function (y) { return y.x === g.x && y.w > 0 && mainSet(y); }).pop();
                     if (s) { put("hist:" + g.x, JSON.stringify({ w: String(s.w), n: s.n == null ? "" : String(s.n), r: s.e, t: s.t || all[i].t, p: all[i].id })); break; }
                 }
             });
@@ -312,6 +330,7 @@
     carryOver();
     window.WK = {
         get: get, put: put, drop: drop, parse: parse, readJSON: readJSON, isOurs: isOurs, isUsable: isUsable, readAll: readAll, replaceAll: replaceAll,
+        planRun: planRun, planLogged: planLogged, restartPlan: restartPlan, mainSet: mainSet,
         opts: opts, setOpt: setOpt, clean: clean, lift: lift, noteMax: NOTE_MAX,
         saveUndo: saveUndo, undoInfo: undoInfo, undo: undo, workout: workout, workouts: workouts, volume: volume, reps: reps, pplId: pplId,
         recordsIn: recordsIn, topRecords: topRecords, overview: overview, carryOver: carryOver, anyLogged: anyLogged, restartProgram: restartProgram,

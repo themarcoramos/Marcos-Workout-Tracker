@@ -53,7 +53,7 @@
         var at = sets.filter(function (s) { return s.w === w && s.n > 0; });
         if (!at.length) { return null; }
         var e = at.map(function (s) { return parseFloat(s.e); }).filter(function (x) { return x >= 1 && x <= 10; });
-        return { w: w, n: Math.min.apply(null, at.map(function (s) { return s.n; })), e: e.length ? Math.max.apply(null, e) : null };
+        return { w: w, n: Math.min.apply(null, at.map(function (s) { return s.n; })), best: Math.max.apply(null, at.map(function (s) { return s.n; })), e: e.length ? Math.max.apply(null, e) : null };
     }
     function strength(s) { return s.w * (1 + (s.n + (s.e ? 10 - s.e : 1)) / 30); }
     /* past: earlier workouts, oldest first. target: "3–5 reps". goal: [low, high] RPE or null.
@@ -62,8 +62,8 @@
         if (/assisted|stretch/i.test(name)) { return null; }
         var me = WK.clean(name), days = [], loose = [];
         past.forEach(function (r) {
-            var same = r.s.filter(function (s) { return WK.clean(s.x) === me && s.n > 0; });
-            var near = r.s.filter(function (s) { return WK.lift(s.x) === WK.lift(name) && s.n > 0; });
+            var same = r.s.filter(function (s) { return WK.clean(s.x) === me && s.n > 0 && WK.mainSet(s); });
+            var near = r.s.filter(function (s) { return WK.lift(s.x) === WK.lift(name) && s.n > 0 && WK.mainSet(s); });
             if (same.length && top(same)) { days.push({ t: r.t, s: top(same) }); }
             if (near.length && top(near)) { loose.push({ t: r.t, s: top(near) }); }
         });
@@ -74,8 +74,8 @@
         if (prev && d.s.w > 0 && d.s.e && d.s.e <= 7 && d.t - prev.t < 35 * DAY_MS && strength(prev.s) > strength(d.s)) { d = prev; }
         var s = d.s, reps = range(target), rpe = goal ? (goal[0] + goal[1]) / 2 : 8.5, st = step(name), away = Math.floor((now - d.t) / DAY_MS);
         if (!reps) {
-            if (!/amrap/i.test(target)) { return null; }
-            return { w: s.w, n: s.n + 1, dir: "same", why: "Last time you got " + s.n + ". Try to beat it." };
+            if (!/amrap|failure/i.test(target)) { return null; }
+            return { w: s.w, n: s.best + 1, dir: "same", why: "Your best set last time was " + s.best + ". Try to beat it." };
         }
         var lo = reps[0], hi = reps[1], can = able(s, rpe);
         if (!(s.w > 0)) {
@@ -136,7 +136,7 @@
         var rows = all.filter(function (r) { return r.t >= start && r.t < end.getTime(); }), by = {}, sets = 0, lb = 0;
         rows.forEach(function (r) {
             lb += WK.volume(r);
-            r.s.forEach(function (s) { var g = info(s.x).g; by[g] = (by[g] || 0) + 1; sets++; });
+            r.s.filter(WK.mainSet).forEach(function (s) { var g = info(s.x).g; by[g] = (by[g] || 0) + 1; sets++; });
         });
         return { workouts: rows.length, sets: sets, lb: lb, by: by };
     }

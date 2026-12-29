@@ -47,11 +47,12 @@
 
     // ---------- what's in a set of saved data ----------
     function summarize(data) {
-        var sets = 0, history = 0;
-        Object.keys(data).forEach(function (k) { if (k.indexOf("wk:") === 0) { history++; } if (/-work\d+-done$/.test(k) && data[k] === "true") { sets++; } });
+        var sets = 0, others = 0, history = 0;
+        Object.keys(data).forEach(function (k) { if (k.indexOf("wk:") === 0) { history++; } if (/-(?:work|more|back)\d+-done$/.test(k) && data[k] === "true") { if (k.indexOf("pl-") === 0) { others++; } else { sets++; } } });
         var prog = parse(data["custom:program"] || ""), log = parse(data["custom:log"] || "");
         return [
             ["Ultimate PPL", plural(sets, "set") + " done"],
+            ["Other programs", plural(others, "set") + " done"],
             ["Your own program", plural(prog && Array.isArray(prog.days) ? prog.days.length : 0, "day") + " built"],
             ["Workout history", plural(Math.max(history, Array.isArray(log) ? log.length : 0), "workout")]
         ];

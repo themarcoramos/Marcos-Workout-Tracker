@@ -8,7 +8,7 @@
 
     var PAGE = (document.body && document.body.dataset.page) || location.pathname.split("/").pop();
     // This workout's id in the history. Pages of the PPL program get a new one each time the program is restarted.
-    var WORKOUT = PAGE.indexOf("custom-day.html") === 0 ? PAGE : WK.pplId(PAGE);
+    var WORKOUT = /^(?:custom|plan)-day\.html/.test(PAGE) ? PAGE : WK.pplId(PAGE);
 
     // ---------- RPE helpers ----------
     var RPE_TEXT = {
@@ -83,7 +83,7 @@
         return sel ? sel.value : "";
     }
     function recordHistory(setEl) {
-        if (!setEl.classList.contains("work")) { return; }
+        if (!setEl.classList.contains("work") || setEl.dataset.kind) { return; }   // not drop, rest-pause or back-off sets
         var lift = setEl.closest(".lift");
         var w = setEl.querySelector(".weight-input");
         var r = setEl.querySelector(".rpe-field"), n = setEl.querySelector(".reps-field");
@@ -101,7 +101,7 @@
             earlier = WK.workouts().filter(function (r) { return r.id !== WORKOUT && r.t <= until; });
         }
         for (var i = earlier.length - 1; i >= 0; i--) {
-            var s = earlier[i].s.filter(function (x) { return WK.clean(x.x) === WK.clean(name) && x.w > 0; }).pop();
+            var s = earlier[i].s.filter(function (x) { return WK.clean(x.x) === WK.clean(name) && x.w > 0 && WK.mainSet(x); }).pop();
             if (s) { return { w: String(s.w), n: s.n, r: s.e }; }
         }
         var h = readJSON("hist:" + name);   // logged before workout history existed
@@ -115,10 +115,19 @@
         if (h) { chip.textContent = "Last time " + h.w + " lb" + (h.n ? " × " + h.n : "") + (h.r ? " at RPE " + h.r : ""); }
     }
     function refreshHints(lift) {
-        var h = lastTime(exerciseName(lift)), carry = h ? h.w : "";
+        var h = lastTime(exerciseName(lift)), carry = h ? h.w : "", drop = "";
         lift.querySelectorAll(".set.work .weight-input").forEach(function (inp) {
+            // Drop and back-off sets suggest about 20% less: each drop from the one before it, a back-off from your main sets.
+            var kind = inp.closest(".set").dataset.kind, w = parseFloat(kind === "drop" ? drop || carry : carry);
+            if (kind === "drop" || kind === "back") {
+                var less = w > 0 ? String(Math.max(5, Math.round(w * 0.8 / 5) * 5)) : "";
+                inp.placeholder = less || "lbs";
+                if (kind === "drop") { drop = inp.value || less; }
+                return;
+            }
             inp.placeholder = carry || "lbs";
             if (inp.value !== "") { carry = inp.value; }
+            drop = "";
         });
     }
     // Ticking a set without typing accepts the grey numbers: last time's weight and the low end of the rep target.
@@ -132,7 +141,7 @@
         var set = box.closest(".set");
         if (set) { accept(set.querySelector(".weight-input")); accept(set.querySelector(".reps-field")); }
         var lift = box.closest(".lift");
-        var secs = lift ? parseInt(lift.dataset.rest || "0", 10) : 0;
+        var secs = parseInt((set && set.dataset.rest) || (lift && lift.dataset.rest) || "0", 10);
         if (secs > 0) { startRest(secs, "Rest"); }
     }
 
@@ -261,8 +270,18 @@
     function initRestart() {
         var b = document.getElementById("restart");
         if (!b) { return; }
-        b.disabled = !WK.anyLogged();
+        var plan = b.dataset.plan;   // one of the programs in plans.js, or Ultimate PPL
+        b.disabled = plan ? !WK.planLogged(plan) : !WK.anyLogged();
         b.addEventListener("click", function () {
+            if (plan) {
+                confirmFirst({
+                    title: "Restart the program?",
+                    text: "This clears every weight, rep count, RPE and checkmark in " + b.dataset.name + ". Your records, workout history and exercise swaps stay.",
+                    action: "Restart",
+                    run: function () { WK.restartPlan(plan); reloadWith("Program restarted", "Every week is ready to go again."); }
+                });
+                return;
+            }
             confirmFirst({
                 title: "Restart the program?",
                 text: "This clears every weight, rep count, RPE and checkmark in all 13 weeks. Your records, workout history and exercise swaps stay.",
@@ -641,7 +660,7 @@
         return false;
     }
     function initMenu() {
-        var P = window.PROGRAM;
+        var P = window.PROGRAM || (window.PLAN && { phases: [] });
         if (!P) { return; }
         var byFile = {}, byWeek = {}, byPhase = {};
         P.phases.forEach(function (ph) {
@@ -668,6 +687,12 @@
                     if (st.total && st.done === st.total) { wd++; }
                 });
                 setTile(tile, setsDone, sets, wd === ph.weeks.length ? "Complete" : wd + " of " + ph.weeks.length + " weeks done");
+            } else if (scope === "plan") {
+                var pl = window.PLAN.stats(tile.getAttribute("data-ref"));
+                setTile(tile, pl.done, pl.total, pl.weeksDone === pl.weeks ? "Complete" : pl.weeksDone + " of " + pl.weeks + " weeks done");
+            } else if (scope === "plan-week") {
+                var pw = window.PLAN.week(tile.getAttribute("data-ref"), +tile.getAttribute("data-week"), +tile.getAttribute("data-day") || 0);
+                setTile(tile, pw.done, pw.total, pw.done === 0 ? plural(pw.total, "set") : pw.done === pw.total ? "Complete" : pw.done + " of " + plural(pw.total, "set"));
             } else if (scope === "custom") {
                 var cp = readJSON("custom:program"), nd = cp && Array.isArray(cp.days) ? cp.days.length : 0;
                 setTile(tile, 0, 0, nd ? plural(nd, "day") + " added" : "Ready-made programs, or build your own");
@@ -702,7 +727,7 @@
                     customDay = cprog.days.filter(function (d) { return d && d.id === cm[1]; })[0] || null;
                 }
             }
-            if (last && last.href && (byFile[last.href] || customDay)) {
+            if (last && last.href && (byFile[last.href] || customDay || (window.PLAN && window.PLAN.has(last.href)))) {
                 resume.href = last.href;
                 var lab = resume.querySelector("[data-resume-label]");
                 if (lab) { lab.textContent = last.label; }

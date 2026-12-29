@@ -9,7 +9,7 @@
     function clean(p) {
         if (!p || typeof p !== "object") { return null; }
         var n = function (v, lo, hi) { v = parseFloat(v); return v >= lo && v <= hi ? v : null; };
-        var out = { sex: p.sex === "f" ? "f" : p.sex === "m" ? "m" : null, age: n(p.age, 1, 110), inches: n(p.inches, 48, 90), lb: n(p.lb, 70, 700), act: n(p.act, 1.2, 1.725), goal: GOALS[p.goal] ? p.goal : null, guide: String(p.guide || ""), plain: !!p.plain, kcal: n(p.kcal, 800, 8000), protein: n(p.protein, 30, 400) };
+        var out = { sex: p.sex === "f" ? "f" : p.sex === "m" ? "m" : null, age: n(p.age, 1, 110), inches: n(p.inches, 48, 90), lb: n(p.lb, 70, 700), act: n(p.act, 1.2, 1.725), goal: GOALS[p.goal] ? p.goal : null, guide: String(p.guide || ""), plain: !!p.plain, kcal: n(p.kcal, 800, 8000), protein: n(p.protein, 30, 400), carbs: n(p.carbs, 0, 1200), fat: n(p.fat, 20, 400) };
         return out.sex && out.age && out.inches && out.lb && out.act && out.goal ? out : null;
     }
     /* Returns { ok: false, why } or { ok, rest, big, water, notes } where rest and big are { k, p, c, f } a day. */
@@ -24,11 +24,20 @@
         if (bmi < 18.5) { notes.push("Your weight is low for your height. It's worth talking to a doctor or dietitian."); }
         var k = Math.max(rest, goal === "build" && guide.plus ? rest * p.act + guide.plus : rest * p.act * (goal === "build" && guide.build || GOALS[goal][1]));
         if (p.kcal) { if (p.kcal >= rest) { k = p.kcal; } else { notes.push("The calorie target you set is less than your body uses at rest, so the app is using its own. Eating that little needs a doctor or dietitian's help."); } }
+        // Your own protein, carbs and fat together set the calories, as long as that's enough to live on.
+        if (p.protein && p.carbs !== null && p.fat && !p.kcal) {
+            var own = p.protein * 4 + p.carbs * 4 + p.fat * 9;
+            if (own >= rest) { k = own; } else { notes.push("The protein, carbs and fat you set add up to less than your body uses at rest, so the app is using its own calories."); }
+        }
         k = round(k, 10);
         // Protein goes by body weight up to a BMI of 27, so it doesn't overshoot at higher weights.
         var pr = p.protein || round(Math.min(kg, 27 * m * m) * (guide.protein ? guide.protein[goal === "lose" ? 1 : 0] : GOALS[goal][2]), 5);
         if (p.protein && p.protein > kg * 2.2 * 1.1) { notes.push("That's more protein than most people can use. About " + round(kg * 2, 5) + " g is plenty."); }
-        var f = round(k * 0.28 / 9, 1), c = Math.max(0, round((k - pr * 4 - f * 9) / 4, 5));
+        // If you set carbs or fat, the other one takes what's left. Fat never goes below 15% of calories.
+        var least = round(k * 0.15 / 9, 1), f = p.fat || (p.carbs !== null ? Math.max(least, round((k - pr * 4 - p.carbs * 4) / 9, 1)) : round(k * 0.28 / 9, 1));
+        if (f < least) { f = least; notes.push("Very low fat can affect your hormones and energy, so the app keeps it at 15% of your calories or more."); }
+        f = Math.min(f, Math.max(least, round((k - pr * 4) / 9, 1)));
+        var c = Math.max(0, round((k - pr * 4 - f * 9) / 4, 5));
         var day = { k: k, p: pr, c: c, f: f }, big = null;
         if (guide.big) { var bk = round(k * (1 + guide.big.boost), 10); big = { k: bk, p: pr, c: c + round((bk - k) / 4, 5), f: f }; }   // the extra is carbs
         return { ok: true, rest: day, big: big, water: typeof guide.water === "number" ? guide.water : guide.water[p.sex], notes: notes };
@@ -42,10 +51,19 @@
         return {
             big: typeof d.big === "boolean" ? d.big : null, water: num(d.water, 640),
             items: (Array.isArray(d.items) ? d.items : []).filter(function (i) { return i && typeof i.n === "string" && i.n; }).slice(0, 100).map(function (i) {
-                return { n: i.n.slice(0, 60), s: String(i.s || "").slice(0, 40), k: num(i.k, 5000), p: num(i.p, 500), c: num(i.c, 1000), f: num(i.f, 500), q: num(i.q, 50) || 1 };
+                return { m: /^[blds]$/.test(i.m) ? i.m : "", n: i.n.slice(0, 60), s: String(i.s || "").slice(0, 40), k: num(i.k, 5000), p: num(i.p, 500), c: num(i.c, 1000), f: num(i.f, 500), q: num(i.q, 50) || 1 };
             })
         };
     }
+    // A planned day, made safe the same way. Items keep the food's id, its job in the meal, and whether you set the amount.
+    function plan(x) {
+        x = x && typeof x === "object" && Array.isArray(x.meals) ? x : { meals: [] };
+        return { meals: x.meals.filter(function (m) { return m && typeof m.n === "string"; }).slice(0, 8).map(function (m) {
+            var raw = (Array.isArray(m.items) ? m.items : []).filter(function (i) { return i && typeof i.n === "string" && i.n; }).slice(0, 30), safe = day({ items: raw }).items;
+            safe.forEach(function (i, n) { i.id = String(raw[n].id || "").slice(0, 40); i.r = String(raw[n].r || "").slice(0, 1); i.pin = !!raw[n].pin; });
+            return { n: m.n.slice(0, 30), m: /^[blds]$/.test(m.m) ? m.m : "s", w: num(m.w, 3) || 1, done: !!m.done, items: safe };
+        }) };
+    }
     function key(t) { var d = new Date(t); return "nu:day:" + d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
-    window.FUEL = { ACTIVITY: ACTIVITY, GOALS: GOALS, clean: clean, targets: targets, total: total, day: day, key: key };
+    window.FUEL = { ACTIVITY: ACTIVITY, GOALS: GOALS, clean: clean, targets: targets, total: total, day: day, plan: plan, key: key };
 })();

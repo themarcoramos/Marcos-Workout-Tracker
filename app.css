@@ -553,3 +553,49 @@ details.first-up { background: var(--card); }
 .pair-in label { font-size: 15px; color: var(--muted); }
 .pair-in .in { margin-top: 4px; }
 a.mini-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+
+/* ---------- food: meals, portions, scanner, plan ---------- */
+.two-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.two-btns .btn { margin: 0; width: 100%; padding-left: 8px; padding-right: 8px; }
+.meal-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 20px 4px 0; }
+.meal-head h3 { font-size: 17px; font-weight: 600; }
+.meal-head span { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; }
+.meal-head + .log-list { margin-top: 8px; }
+.meal-foot { display: flex; justify-content: space-between; padding: 0 4px; }
+.as-row { border: 0; padding: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.is-eaten { opacity: 0.55; }
+.plan-link { margin-top: 20px; }
+.nu-goals.tight { gap: 10px; }
+.nu-four { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 16px; text-align: center; }
+.nu-four div { padding: 10px 2px; border-radius: 14px; background: var(--fill); display: grid; gap: 2px; }
+.nu-four strong { font-family: var(--font-num); font-size: 19px; }
+.nu-four span { color: var(--muted); font-size: 13px; }
+.chip-row.center { justify-content: center; }
+.sheet.detail .chip-row .pick-chip { max-width: 100%; }
+.find { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-top: 12px; }
+.find .picker-search { margin-top: 0; }
+.pad-note { padding: 0 16px 16px; }
+.nu-qty .swap-food svg { width: 20px; height: 20px; display: block; margin: 0 auto; }
+#food-net h3, .detail h3 { margin-top: 18px; font-size: 17px; font-weight: 600; }
+.cam { position: relative; margin-top: 14px; border-radius: 18px; overflow: hidden; background: #000; aspect-ratio: 1; max-height: 46vh; width: 100%; }
+.cam[hidden] { display: none; }
+.cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cam-box { position: absolute; inset: 28% 10%; border: 3px solid rgba(255, 255, 255, 0.9); border-radius: 16px; box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.35); }
+.cam.is-hit .cam-box { border-color: var(--green); }
+.cam-light { position: absolute; right: 12px; bottom: 12px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 15px; }
+.cam-light[aria-pressed="true"] { background: #fff; color: #000; }
+.scan-say { margin-top: 12px; text-align: center; font-size: 15px; }
+.shop-head { margin: 16px 4px 0; font-size: 15px; color: var(--muted); font-weight: 600; }
+.shop-head + .log-list { margin-top: 6px; }
+.shop > li { padding: 0; }
+.shop-row { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 52px; padding: 8px 16px; }
+.shop-row input { width: 24px; height: 24px; flex: none; accent-color: var(--blue); }
+.shop-row:has(input:checked) .row-main { opacity: 0.45; text-decoration: line-through; }
+.mini-btn { white-space: nowrap; }
+.nu-qty { flex: none; }
+.meal-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+.meal-chips .pick-chip { padding-left: 2px; padding-right: 2px; font-size: 14px; }
+#items > .text-btn { margin-left: 4px; }
+.picks { margin: 0; border-radius: 0; background: none; }
+.sheet .shop-row input[type="checkbox"] { width: 24px; height: 24px; min-height: 0; padding: 0; margin: 0; }
+.picks .shop-row:has(input:disabled) { opacity: 0.4; }

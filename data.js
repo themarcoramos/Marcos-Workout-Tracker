@@ -1,5 +1,5 @@
 /* Saved data, shared by every page: what's stored, workout history, personal records, totals, undo.
-   Everything lives in this browser (localStorage). Nothing is sent anywhere.
+   Everything lives in this browser (localStorage). Nothing here is sent anywhere. (Looking up a barcode sends that number, and nothing else, to Open Food Facts: see nutri-core.js.)
      <field id>            what's typed on a workout page (weight, reps, RPE, tick, swap)
      hist:<exercise>       the last set logged for that exercise ("Last time")
      wk:<workout>          one finished or running workout: { t, u, l, p, q, s: [ { i, x, w, n, e, t } ] }
@@ -14,7 +14,11 @@
      body:log              body weight entries: [ { t, w } ]
      nu:profile            nutrition targets: height, weight, goal, which guide (see fuel.js)
      nu:day:<yyyy-mm-dd>   what you ate and drank that day: { big, water, items }
-     nu:foods              foods you added yourself
+     nu:foods              foods you added or scanned
+     nu:meals              meals you saved: [ { id, n, items } ]
+     nu:eat                how you like to eat: { meals, skip, foods } (see planner.js)
+     nu:plan:<yyyy-mm-dd>  planned meals for a day
+     nu:shop               what's ticked off the grocery list
      opts                  settings (see settings.js)
      timer:now             the rest timer that's running, this device only
      backup:*              this device only, never in a backup file (see backup.js)
@@ -43,8 +47,8 @@
     var OWN_FIELD = /^cu-[A-Za-z0-9]{1,32}-\d+-[A-Za-z0-9]{1,32}-(?:sub|w\d+-(?:w|reps|rpe|done))$/;
     var PLAN_FIELD = /^pl-[a-z0-9]{1,16}-w\d+-d\d+-(?:ex\d+-(?:sub|(?:warm|work|more|back)\d+-(?:w|reps|rpe|done))|cardio\d+-done)$/;
     var PLAIN = /^(?:ppl:run|pl:run:[a-z0-9]{1,16}|custom:sess:[A-Za-z0-9]{1,32})$/;
-    var OBJECT = /^(?:lastDay$|pr:base$|custom:program$|pl:max$|opts$|nu:profile$|nu:day:\d{4}-\d\d-\d\d$|hist:|wk:)/;
-    var LIST = /^(?:custom:(?:exercises|log)|body:log|nu:foods)$/;
+    var OBJECT = /^(?:lastDay$|pr:base$|custom:program$|pl:max$|opts$|nu:(?:profile|eat|shop)$|nu:(?:day|plan):\d{4}-\d\d-\d\d$|hist:|wk:)/;
+    var LIST = /^(?:custom:(?:exercises|log)|body:log|nu:foods|nu:meals)$/;
     var NOTE = /^note:./, NOTE_MAX = 500;
     function isOurs(k) { return PPL_FIELD.test(k) || PLAN_FIELD.test(k) || OWN_FIELD.test(k) || PLAIN.test(k) || OBJECT.test(k) || LIST.test(k) || NOTE.test(k); }
     // Structured values have to be the right shape, or the pages can't read them.

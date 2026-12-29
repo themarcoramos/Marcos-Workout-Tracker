@@ -36,8 +36,10 @@
             <p class="section-note" id="day-auto"></p>
             <div id="notes"></div>
             <ul class="nu-goals" id="goals"></ul>
-            <div class="day-actions"><button type="button" class="btn" id="add-food">+ Add food</button></div>
-            <ul class="log-list" id="items" hidden></ul>
+            <div class="two-btns"><button type="button" class="btn" id="scan-food">Scan barcode</button><button type="button" class="btn secondary" id="add-food">+ Add food</button></div>
+            <div id="planned" hidden></div>
+            <div id="items" hidden></div>
+            <nav class="tiles plan-link" aria-label="Meal plan"><a class="tile" href="meals.html"><span class="tile-title">Meal plan</span><span class="tile-sub">Meals that fit your targets, plus a grocery list</span></a></nav>
 
             <h2 class="section-title">Water</h2>
             <ul class="nu-goals" id="water"></ul>
@@ -65,6 +67,8 @@
     <script src="foods.js"></script>
     <script src="diets.js"></script>
     <script src="fuel.js"></script>
+    <script src="nutri-core.js"></script>
+    <script src="scan.js"></script>
     <script src="nutrition.js"></script>
     <script src="app.js"></script>
 </body>

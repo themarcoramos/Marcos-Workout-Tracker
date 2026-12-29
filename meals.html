@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Workouts">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <title>Meal plan | Marco&#x27;s Workout Plans</title>
+    <link rel="stylesheet" href="app.css">
+</head>
+<body class="menu-page">
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a href="nutrition.html" class="back-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Nutrition</a>
+        </div>
+    </header>
+
+    <div class="page">
+        <section class="hero">
+            <h1>Meal plan</h1>
+        </section>
+        <p class="notice" id="save-error" hidden>Your browser isn't letting this page save. Check that private browsing is off, then try again.</p>
+        <div class="empty" id="setup" hidden><strong>Set your targets first</strong>The plan is built around your daily calories, protein, carbs and fat.
+            <div class="day-actions"><a class="btn" href="nutrition.html">Go to Nutrition</a></div></div>
+        <div id="main" hidden>
+            <ul class="log-list"><li><span class="row-main"><span class="log-name" id="eat-main"></span><span class="row-sub" id="eat-sub"></span></span><button type="button" class="mini-btn" id="eat-btn">Change</button></li></ul>
+            <div class="day-actions"><button type="button" class="btn" id="week-btn">Plan my week</button></div>
+            <div class="chip-row scroll" id="plan-days" role="group" aria-label="Day"></div>
+            <div class="cal-bar"><h2 class="section-title" id="day-title"></h2></div>
+            <div class="chip-row" id="day-type" role="group" aria-label="Kind of day"></div>
+            <p class="section-note" id="day-note"></p>
+            <ul class="nu-goals tight" id="goals"></ul>
+            <div id="meals"></div>
+            <div class="day-actions" id="day-btns"></div>
+            <div id="shop" hidden>
+                <h2 class="section-title">Groceries</h2>
+                <p class="section-note" id="shop-note"></p>
+                <div id="shop-list"></div>
+                <div class="day-actions"><button type="button" class="btn secondary" id="shop-share">Share the list</button></div>
+                <p class="section-note center" id="shop-say" role="status"></p>
+            </div>
+            <p class="section-note">Built from USDA figures, so treat it as close, not exact. If you have a food allergy, check every label. The app only skips foods by their main ingredient. This isn't medical advice.</p>
+        </div>
+    </div>
+    <script src="data.js"></script>
+    <script src="exercises.js"></script>
+    <script src="lift.js"></script>
+    <script src="foods.js"></script>
+    <script src="diets.js"></script>
+    <script src="fuel.js"></script>
+    <script src="planner.js"></script>
+    <script src="nutri-core.js"></script>
+    <script src="scan.js"></script>
+    <script src="meals.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

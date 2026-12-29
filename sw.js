@@ -5,7 +5,7 @@
    - YouTube videos still need a connection.
    Bump CACHE_VERSION only if you change this file's strategy or want to force a full reset.
    Workout data is stored in localStorage, which this file never touches. */
-var CACHE_VERSION = "v9";
+var CACHE_VERSION = "v10";
 var PAGES = "workouts-" + CACHE_VERSION;
 
 var PRECACHE = [
@@ -24,6 +24,13 @@ var PRECACHE = [
     "programs.js",
     "nutrition.html",
     "nutrition.js",
+    "nutri-core.js",
+    "scan.js",
+    "planner.js",
+    "meals.html",
+    "meals.js",
+    "vendor/zxing/reader.js",
+    "vendor/zxing/zxing_reader.wasm",
     "fuel.js",
     "foods.js",
     "diets.js",
@@ -163,7 +170,7 @@ self.addEventListener("fetch", function (event) {
     if (request.method !== "GET") { return; }
     var url = new URL(request.url);
 
-    if (url.origin !== self.location.origin) { return; } // YouTube and everything else: leave alone
+    if (url.origin !== self.location.origin) { return; } // YouTube, food lookups and everything else: leave alone
 
     var isPage = request.mode === "navigate";
     event.respondWith(

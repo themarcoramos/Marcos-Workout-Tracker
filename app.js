@@ -699,6 +699,8 @@
             } else if (scope === "records") {
                 var nw2 = WK.workouts().length;
                 setTile(tile, 0, 0, nw2 ? plural(nw2, "workout") + " saved" : "Personal bests and past workouts");
+            } else if (scope === "nutrition") {
+                setTile(tile, 0, 0, readJSON("nu:profile") ? "Food, protein and water for today" : "Daily calories, protein and water");
             } else if (scope === "progress") {
                 setTile(tile, 0, 0, WK.workouts().length ? "Charts, calendar and sets per muscle" : "Charts show up after your first workout");
             } else if (scope === "backup") {

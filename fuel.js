@@ -1,0 +1,50 @@
+/* Nutrition math, with no page code. Calories come from the Mifflin-St Jeor equation times an activity level, which is
+   usually within about 10% but can miss by more. Protein stays inside the 1.4 to 2.0 g per kg sports nutrition range. */
+(function () {
+    "use strict";
+    var ACTIVITY = [[1.2, "Mostly sitting", "Desk job, little walking, few workouts"], [1.375, "Lightly active", "Desk job plus 1 to 3 workouts a week"], [1.55, "Active", "4 or 5 workouts a week, or on your feet"], [1.725, "Very active", "Hard training most days, or a physical job"]];
+    var GOALS = { build: ["Build muscle", 1.1, 1.8], maintain: ["Stay about the same", 1, 1.8], lose: ["Lose fat slowly", 0.85, 2] };
+    function round(x, to) { return Math.round(x / to) * to; }
+    function clean(p) {
+        if (!p || typeof p !== "object") { return null; }
+        var n = function (v, lo, hi) { v = parseFloat(v); return v >= lo && v <= hi ? v : null; };
+        var out = { sex: p.sex === "f" ? "f" : p.sex === "m" ? "m" : null, age: n(p.age, 1, 110), inches: n(p.inches, 48, 90), lb: n(p.lb, 70, 700), act: n(p.act, 1.2, 1.725), goal: GOALS[p.goal] ? p.goal : null, guide: String(p.guide || ""), plain: !!p.plain, kcal: n(p.kcal, 800, 8000), protein: n(p.protein, 30, 400) };
+        return out.sex && out.age && out.inches && out.lb && out.act && out.goal ? out : null;
+    }
+    /* Returns { ok: false, why } or { ok, rest, big, water, notes } where rest and big are { k, p, c, f } a day. */
+    function targets(p, guide) {
+        if (p.age < 18) { return { ok: false, why: "These targets are for adults. If you're under 18, ask a doctor or dietitian what's right for you." }; }
+        var kg = p.lb * 0.45359237, cm = p.inches * 2.54, m = cm / 100, bmi = kg / (m * m), notes = [], goal = p.goal;
+        var rest = 9.99 * kg + 6.25 * cm - 4.92 * p.age + (p.sex === "m" ? 5 : -161);
+        if (goal === "lose" && bmi < 20) {
+            goal = "maintain";
+            notes.push("At your height and weight, losing more could work against you, so these targets keep you where you are. A doctor or dietitian can help if you want to change that.");
+        }
+        if (bmi < 18.5) { notes.push("Your weight is low for your height. It's worth talking to a doctor or dietitian."); }
+        var k = Math.max(rest, rest * p.act * GOALS[goal][1]);
+        if (p.kcal) { if (p.kcal >= rest) { k = p.kcal; } else { notes.push("The calorie target you set is less than your body uses at rest, so the app is using its own. Eating that little needs a doctor or dietitian's help."); } }
+        k = round(k, 10);
+        // Protein goes by body weight up to a BMI of 27, so it doesn't overshoot at higher weights.
+        var pr = p.protein || round(Math.min(kg, 27 * m * m) * GOALS[goal][2], 5);
+        if (p.protein && p.protein > kg * 2.2 * 1.1) { notes.push("That's more protein than most people can use. About " + round(kg * 2, 5) + " g is plenty."); }
+        var f = round(k * 0.28 / 9, 1), c = Math.max(0, round((k - pr * 4 - f * 9) / 4, 5));
+        var day = { k: k, p: pr, c: c, f: f }, big = null;
+        if (guide.big) { var bk = round(k * (1 + guide.big.boost), 10); big = { k: bk, p: pr, c: c + round((bk - k) / 4, 5), f: f }; }   // the extra is carbs
+        return { ok: true, rest: day, big: big, water: typeof guide.water === "number" ? guide.water : guide.water[p.sex], notes: notes };
+    }
+    function total(items) {
+        return items.reduce(function (t, i) { t.k += i.k * i.q; t.p += i.p * i.q; t.c += i.c * i.q; t.f += i.f * i.q; return t; }, { k: 0, p: 0, c: 0, f: 0 });
+    }
+    function num(v, hi) { v = parseFloat(v); return v >= 0 ? Math.min(v, hi) : 0; }
+    function day(d) {   // a saved day, made safe
+        d = d && typeof d === "object" && !Array.isArray(d) ? d : {};
+        return {
+            big: typeof d.big === "boolean" ? d.big : null, water: num(d.water, 640),
+            items: (Array.isArray(d.items) ? d.items : []).filter(function (i) { return i && typeof i.n === "string" && i.n; }).slice(0, 100).map(function (i) {
+                return { n: i.n.slice(0, 60), s: String(i.s || "").slice(0, 40), k: num(i.k, 5000), p: num(i.p, 500), c: num(i.c, 1000), f: num(i.f, 500), q: num(i.q, 50) || 1 };
+            })
+        };
+    }
+    function key(t) { var d = new Date(t); return "nu:day:" + d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+    window.FUEL = { ACTIVITY: ACTIVITY, GOALS: GOALS, clean: clean, targets: targets, total: total, day: day, key: key };
+})();

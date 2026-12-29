@@ -23,6 +23,7 @@ I used to log my workouts in my notes. Notes can store numbers, but they can't t
 - **Scheduled programs:** programs with set weeks, like Ultimate PPL, each with its own tile, progress ring, supersets, drop sets and cardio targets.
 - **Exercise library:** 208 exercises, each with a form video, filtered by muscle or equipment.
 - **Ready-made programs:** Full Body Basics, Upper / Lower, Barbell Strength, Dumbbells Only, No Equipment and 30-Minute Express. Adding one copies its days into Your workouts, where you can change anything.
+- **Nutrition:** daily calorie, protein, carb, fat and water targets from your own numbers, a food log with USDA figures, and what to eat around a workout. Days you train the muscles your guide focuses on can get extra food. Estimates for healthy adults, not medical advice.
 - **Workout summary:** tap Finish workout to see the total weight you lifted and something that weighs about the same.
 - **Restart and clear:** restart the whole program (records and history stay) or clear a single workout. Both ask first and can be undone for a week from Backup and restore.
 - **Program progress:** a live set counter on every workout, and the day, week, phase and program rings fill up and turn green as you finish sets.
@@ -65,6 +66,7 @@ Videos open on YouTube and belong to the people who made them, including Jeff Ni
 - `gym.js`: the tools on every workout page that use it, plus notes and keeping the screen on.
 - `progress.html` and `progress.js`, `library.html` and `library.js`, `settings.html` and `settings.js`: those pages.
 - `programs.js`: the ready-made programs.
+- `nutrition.html` and `nutrition.js`: the Nutrition page. `fuel.js` has the math, `foods.js` the foods (USDA Standard Reference, release 28) and `diets.js` the guides. Add a guide there and it becomes a choice.
 - `plans.js`: programs with a week-by-week schedule. Add one there and it gets its own pages.
 - `plan.js`, `plan.html` and `plan-day.html`: show the programs in `plans.js`.
 - `records.html` and `records.js`: the Records page.

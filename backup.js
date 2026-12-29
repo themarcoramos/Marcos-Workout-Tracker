@@ -54,6 +54,7 @@
             ["Ultimate PPL", plural(sets, "set") + " done"],
             ["Other programs", plural(others, "set") + " done"],
             ["Your own program", plural(prog && Array.isArray(prog.days) ? prog.days.length : 0, "day") + " built"],
+            ["Nutrition", plural(Object.keys(data).filter(function (k) { return k.indexOf("nu:day:") === 0; }).length, "day") + " logged"],
             ["Workout history", plural(Math.max(history, Array.isArray(log) ? log.length : 0), "workout")]
         ];
     }

@@ -11,6 +11,9 @@
      pl:run:<program>      how many times that program has been restarted
      note:<exercise>       your own note for an exercise
      body:log              body weight entries: [ { t, w } ]
+     nu:profile            nutrition targets: height, weight, goal, which guide (see fuel.js)
+     nu:day:<yyyy-mm-dd>   what you ate and drank that day: { big, water, items }
+     nu:foods              foods you added yourself
      opts                  settings (see settings.js)
      timer:now             the rest timer that's running, this device only
      backup:*              this device only, never in a backup file (see backup.js)
@@ -39,8 +42,8 @@
     var OWN_FIELD = /^cu-[A-Za-z0-9]{1,32}-\d+-[A-Za-z0-9]{1,32}-(?:sub|w\d+-(?:w|reps|rpe|done))$/;
     var PLAN_FIELD = /^pl-[a-z0-9]{1,16}-w\d+-d\d+-(?:ex\d+-(?:sub|(?:warm|work|more|back)\d+-(?:w|reps|rpe|done))|cardio\d+-done)$/;
     var PLAIN = /^(?:ppl:run|pl:run:[a-z0-9]{1,16}|custom:sess:[A-Za-z0-9]{1,32})$/;
-    var OBJECT = /^(?:lastDay$|pr:base$|custom:program$|opts$|hist:|wk:)/;
-    var LIST = /^(?:custom:(?:exercises|log)|body:log)$/;
+    var OBJECT = /^(?:lastDay$|pr:base$|custom:program$|opts$|nu:profile$|nu:day:\d{4}-\d\d-\d\d$|hist:|wk:)/;
+    var LIST = /^(?:custom:(?:exercises|log)|body:log|nu:foods)$/;
     var NOTE = /^note:./, NOTE_MAX = 500;
     function isOurs(k) { return PPL_FIELD.test(k) || PLAN_FIELD.test(k) || OWN_FIELD.test(k) || PLAIN.test(k) || OBJECT.test(k) || LIST.test(k) || NOTE.test(k); }
     // Structured values have to be the right shape, or the pages can't read them.

@@ -127,7 +127,7 @@
             if (!g) { lost(); return; }
             var up = document.querySelector(".back-link"); up.href = "plan.html?p=" + p.id; up.lastChild.textContent = "Weeks";
             document.getElementById("plan").innerHTML = '<nav class="tiles" aria-label="Workouts">' + g.days.map(function (k, i) {
-                return tile(href(p, only, i + 1), 'data-scope="plan-week" data-ref="' + p.id + '" data-week="' + only + '" data-day="' + (i + 1) + '"', "Day " + (i + 1) + ": " + dayOf(p, only, i + 1).n);
+                return tile(href(p, only, i + 1), 'data-scope="plan-week" data-ref="' + p.id + '" data-week="' + only + '" data-day="' + (i + 1) + '"', "Day " + (i + 1) + ": " + dayOf(p, only, i + 1).n, (dayOf(p, only, i + 1).twist || [""])[0]);
             }).join("") + '</nav>';
             return;
         }
@@ -227,7 +227,7 @@
     document.querySelector("[data-context]").textContent = p.n + ", Week " + w;
     setTitle(day.n);
     window.PLAN_RAMP = p.ramp || 0;   // the program has its own way of warming up
-    var html = (p.warm ? '<details class="own first-up"><summary>Warm up first' + (p.warmFor ? ' (' + esc(p.warmFor) + ')' : "") + '</summary>' + list(p.warm) + '<p class="section-note">Then do each exercise\'s own warm-up sets. The barbell button works out the weights.</p></details>' : "") + '<main class="lifts">' + day.ex.map(lift).join("") + '</main>';
+    var html = (p.warm ? '<details class="own first-up"><summary>Warm up first' + (p.warmFor ? ' (' + esc(p.warmFor) + ')' : "") + '</summary>' + list(p.warm) + '<p class="section-note">Then do each exercise\'s own warm-up sets. The barbell button works out the weights.</p></details>' : "") + (day.twist ? '<section class="twist"><h2>Today\'s twist: ' + esc(day.twist[0]) + '</h2><p>' + esc(day.twist[2]) + '</p><ul>' + day.twist[3].map(function (n) { return '<li>' + esc(n) + '</li>'; }).join("") + '</ul><p class="twist-by">From ' + esc(day.twist[1]) + '</p></section>' : "") + '<main class="lifts">' + day.ex.map(lift).join("") + '</main>';
     if (phase.cardio) {
         var n = 0;
         html += '<h2 class="section-title">Cardio this week</h2><ul class="log-list cardio">' + phase.cardio.map(function (c) {

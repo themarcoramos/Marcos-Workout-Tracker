@@ -1,8 +1,9 @@
 /* Programs you built (build.html). Turns each saved one into a full program in window.PLANS, so it gets week pages,
    workouts, supersets, the barbell and backups like the others. Saved under my:plans:
-     { id, n, weeks, how: { ease, percent, climb, low, extras, supers, rotate }, goal, exp, days: [ day, ... ] }
+     { id, n, weeks, how: { ease, percent, climb, low, extras, supers, rotate, twist }, goal, exp, days: [ day, ... ] }
      day  either { n, ex: [ { x: exercise, r: role, k: sets, g: reps, t: rest seconds, b: exercise in every second block,
-                       w: 1 or 2 in a superset, o and bo: 1 when x or b is a bodyweight exercise, u: more swaps } ] }
+                       w: 1 or 2 in a superset, o and bo: 1 when x or b is a bodyweight exercise, u: more swaps,
+                       m and bm: the muscle x and b train, saved because this page doesn't always have the exercise list }  ] }
           or { from: program id, d: day number }, which follows that program week by week
    Never change how a saved program turns into days in a way that moves exercises around: logged sets go by position. */
 (function () {
@@ -53,16 +54,72 @@
     var FLAT = { main: ["7–8", "8"], acc: ["8", "8–9"], iso: ["8–9", "9"], core: ["8", "9"] }, HARD = { main: ["8", "8–9"], acc: ["9", "9–10"], iso: ["9", "10"], core: ["9", "9–10"] };
     // [ reps, % of max ] by week of the block. Each later block goes up 2.5%.
     var PERCENT = { strength: [["5", 72.5], ["5", 75], ["4", 80], ["3", 82.5]], other: [["8", 65], ["8", 67.5], ["6", 72.5], ["6", 75]] };
+    // With a twist in every workout, the second block of the main lifts is one heavy set, then lighter ones. [ reps, % ] of the heavy set.
+    var TOP = { strength: [["3", 80], ["3", 82.5], ["3", 85], ["2", 87.5]], other: [["5", 75], ["5", 77.5], ["4", 80], ["3", 82.5]] };
+    // A training method from one of the programs. Each one changes only the smaller lifts, and never moves an exercise.
+    var TWISTS = {
+        climb: ["Climb the weight", "the 10 Week Men's Program", "Add weight every set. The last set is the heaviest, with the fewest reps."],
+        hold: ["Hold the stretch", "Ultimate PPL", "After the last set, stretch the muscle you just worked for 30 seconds."],
+        tempo: ["Slow it down", "the 10 Week Men's Program", "Take 3 seconds on the way down, then pause for 1. Go a little lighter if you need to."],
+        supers: ["Supersets", "Upper Lower", "Smaller lifts go in pairs. Do one right after the other, then rest."],
+        drops: ["Drop sets", "Thicc and Joocy Chest", "After your last set, take off about 25% and keep going until you can't do another good rep."],
+        pause: ["Rest-pause", "Thicc and Joocy Chest", "After your last set, take 10 to 15 breaths. Then use the same weight for as many good reps as you can."],
+        allout: ["Two sets, all out", "The Min-Max Program", "Smaller lifts get only 2 sets, so make them count. Stop when your form starts to go."],
+        cluster: ["Clusters", "Thicc and Joocy Chest", "The last set is 6 reps, 10 seconds of rest, 6 more, 10 seconds, and 6 more."],
+        myo: ["Myo-reps", "The Min-Max Program", "After your last set, rest 5 seconds and do 2 reps. Repeat until you can't get 2, and log the total."]
+    };
+    var EASY = ["climb", "hold", "tempo", "supers"], TOUGH = ["drops", "climb", "pause", "allout", "hold", "supers", "cluster", "tempo", "myo"];
+    // Which twists to try on day d (from 0) of week w, best first. The first week of a block, and beginners, only get the gentle ones.
+    // Each week carries on down the list, shifted when that would repeat what a day did the week before.
+    function twistOrder(def, d, w) {
+        var list, was = [], n = def.days.length, at = 0, k;
+        function same(from) { for (var c = 0, x = 0; x < n; x++) { if (list[(from + x) % list.length] === was[x]) { c++; } } return c; }
+        for (k = 1; k <= w; k++) {
+            list = ((k - 1) % 4 === 0 || def.exp === "new" ? EASY : TOUGH).filter(function (x) { return x !== "supers" || !def.how.supers; });
+            var start = k === 1 ? 0 : at, best = start;
+            for (var y = 1; y < list.length && same(best); y++) { if (same(start + y) < same(best)) { best = start + y; } }
+            was = []; for (y = 0; y < n; y++) { was.push(list[(best + y) % list.length]); }
+            at = best + (def.exp === "new" ? 1 : n);
+        }
+        return list.map(function (x, y) { return list[(best + d + y) % list.length]; });
+    }
+    function twist(kind, ex, roles, about) {   // changes ex, and returns the names of the lifts it changed. about: { body, m } for each
+        var n = 0, x, on = [], works = function (e) { return e.s.filter(function (s) { return s[0] === "work"; }).length; };
+        var small = ex.filter(function (e, y) { return roles[y] !== "main" && roles[y] !== "core" && !e.max && !about[y].body && !/sec/.test(e.s[e.s.length - 1][1]); });
+        var iso = small.filter(function (e) { return roles[ex.indexOf(e)] === "iso" && !(e["with"] && e["with"][0] === "first"); }).slice(-2);
+        if (kind === "climb") { small.forEach(function (e) { if (n < 3 && works(e) >= 2 && /–/.test(e.s[e.s.length - 1][1])) { e.up = true; n++; on.push(e.n); } }); }
+        if (kind === "tempo") { small.slice(0, 3).forEach(function (e) { e.p = "3-1-1-0"; on.push(e.n); }); }
+        if (kind === "allout") { small.forEach(function (e) { var role = roles[ex.indexOf(e)], k = 0; e.s = e.s.filter(function (s) { return s[0] !== "work" || ++k <= 2; }).map(function (s) { return s[0] === "work" ? ["work", s[1], role === "iso" ? "RPE 10" : "RPE 9"] : s; }); on.push(e.n); });
+            ex.forEach(function (e, y) {   // both halves of a superset keep the same number of sets
+                if (!e["with"]) { return; }
+                var o = ex[y + (e["with"][0] === "first" ? 1 : -1)], few = Math.min(works(e), works(o)), k = 0; e.s = e.s.filter(function (s) { return s[0] !== "work" || ++k <= few; });
+            });
+        }
+        if (kind === "hold") { iso.forEach(function (e) { e.s.push(["hold", "30s hold", "Stretch", 30]); on.push(e.n); }); }
+        if (kind === "pause" || kind === "myo") { iso.forEach(function (e) { e.s.push([kind]); on.push(e.n); }); }
+        if (kind === "drops") { iso.forEach(function (e) { e.s.push(["drop", "", "", undefined, 0.75]); on.push(e.n); }); }
+        if (kind === "cluster") { iso.forEach(function (e) { if (works(e) > 1) { e.s[e.s.length - 1] = ["cluster", "6+6+6"]; on.push(e.n); } }); }
+        if (kind === "supers" && !ex.some(function (e) { return e["with"]; })) {
+            for (x = ex.length - 1; x > 0 && n < 2; x--) {
+                var a = ex[x - 1], z = ex[x], few = Math.min(works(a), works(z));
+                if (small.indexOf(a) < 0 || small.indexOf(z) < 0 || roles[x - 1] === "acc" && roles[x] === "acc" || about[x - 1].m === about[x].m) { continue; }
+                [a, z].forEach(function (e) { var k = 0; e.s = e.s.filter(function (s) { return s[0] !== "work" || ++k <= few; }); });
+                a["with"] = ["first", z.n]; z["with"] = ["second", a.n]; delete a.tt; n++; x--; on.push(a.n + " with " + z.n);
+            }
+        }
+        return on;
+    }
     var TT = { 120: "1–2", 180: "2–3", 240: "3–4" }, DROPS = /Raise|Curl|Fly|Pec Deck|Pushdown|Pressdown|Extension$|Abduction|Kickback/, STRETCH = /Leg Curl|Calf|Toe Press|Leg Extension/;
     function designed(def, day, w) {
         var how = def.how || {}, b = Math.floor((w - 1) / 4), i = (w - 1) % 4, pro = def.exp === "new" ? 0 : 1, last = b === Math.ceil(def.weeks / 4) - 1, extras = 0;
         var names = day.ex.map(function (e) { return b % 2 && how.rotate && e.b ? e.b : e.x; });
-        return { n: day.n, ex: day.ex.map(function (e, x) {
+        var out = { n: day.n, ex: day.ex.map(function (e, x) {
             var n = names[x], role = EFFORT[e.r] ? e.r : "acc", pct = how.percent && role === "main" && MAX[n] && !how.low, s = [], sets = Math.max(1, Math.min(8, e.k || 3)), timed = /sec/.test(e.g), body = !!(n === e.x ? e.o : e.bo);
             if (how.ease && def.exp === "adv" && b > 0 && i === 0 && sets > 2) { sets--; }   // experienced lifters start each new block with a set less
-            var effort = how.low ? HARD[role][i === 0 && how.ease ? 0 : pro] : how.ease ? EFFORT[role][pro][i] : FLAT[role][pro], reps = pct ? PERCENT[def.goal === "strength" ? "strength" : "other"][i] : null;
+            var effort = how.low ? HARD[role][i === 0 && how.ease ? 0 : pro] : how.ease ? EFFORT[role][pro][i] : FLAT[role][pro], reps = pct ? PERCENT[def.goal === "strength" ? "strength" : "other"][i] : null, top = pct && how.twist && b % 2 && sets > 1 ? TOP[def.goal === "strength" ? "strength" : "other"][i] : null;
             if (!body && !timed && (role === "main" || role === "acc" && !day.ex.slice(0, x).some(function (o) { return o.r === "acc"; }))) { s.push(["warm", role === "main" ? "2–3 sets" : "1 set"]); }
-            for (var k = 0; k < sets; k++) { s.push(["work", reps ? reps[0] : e.g, reps ? Math.min(90, reps[1] + 2.5 * b) + "% of max" : timed ? "Hard but steady" : "RPE " + effort]); }
+            if (top) { s.push(["work", top[0], top[1] + "% of max"]); }
+            for (var k = top ? 1 : 0; k < sets; k++) { s.push(["work", top ? def.goal === "strength" ? "5" : "8" : reps ? reps[0] : e.g, top ? top[1] - 15 + "% of max" : reps ? Math.min(90, reps[1] + 2.5 * b) + "% of max" : timed ? "Hard but steady" : "RPE " + effort]); }
             if (how.extras && i >= 2 && extras < 2 && role === "iso" && !timed && !body && !e.w) {
                 if (STRETCH.test(n)) { s.push(["partial"]); extras++; } else if (DROPS.test(n)) { s.push(["drop", "", "", undefined, 0.75]); extras++; }
             }
@@ -75,12 +132,19 @@
             if (e.w === 2 && x) { out["with"] = ["second", names[x - 1]]; }
             return out;
         }) };
+        if (how.twist) {
+            var roles = day.ex.map(function (e) { return EFFORT[e.r] ? e.r : "acc"; }), lib = window.LIFT;
+            var info = day.ex.map(function (e, x) { var own = names[x] === e.x; return { body: !!(own ? e.o : e.bo), m: (own ? e.m : e.bm) || (lib ? lib.info(names[x]).g : "") }; });
+            twistOrder(def, Math.max(0, def.days.indexOf(day)), w).some(function (k) { var on = twist(k, out.ex, roles, info); if (on.length) { out.twist = TWISTS[k].concat([on]); } return on.length > 0; });
+        }
+        return out;
     }
     function day(def, d, w) { return d.from ? sourceDay(d.from, d.d, w) : designed(def, d, w); }
     function dayName(d) { var s = d.from && source(d.from); return d.from ? s ? s.days[d.d - 1] : "Missing day" : d.n; }
 
     // ---------- a saved program as one plan.js can run ----------
     var WHY = {
+        twist: ["A different twist each workout", "most of your programs", "Your main lifts stay steady so you can see them grow. The smaller ones use a method from one of your programs, and it changes from workout to workout. In the second block, barbell lifts that go by your max switch to one heavy set, then lighter ones."],
         ease: ["Build up, then ease off", "Women's Foundations and Upper Lower", "Each 4-week block starts comfortable and gets harder every week. The next block starts easier again, so you recover."],
         percent: ["Percent of your max", "Upper Lower", "Your biggest barbell lifts use a set share of your one-rep max, so the weight is worked out for you."],
         climb: ["Weights that climb", "the 10 Week Men's Program", "On bigger lifts you add weight each set. The last set is the heaviest, with the fewest reps."],
@@ -92,7 +156,8 @@
     function guide(def, own) {
         var out = [], how = def.how || {}, from = own.filter(function (s, i) { return own.indexOf(s) === i; });
         if (def.days.some(function (d) { return !d.from; })) {
-            out.push(["What it borrows", Object.keys(WHY).filter(function (k) { return how[k]; }).map(function (k) { return WHY[k][0] + ", like " + WHY[k][1] + ". " + WHY[k][2]; }).concat(how.ease || how.low ? [] : ["Effort stays the same every week, so focus on adding weight or reps."])]);
+            out.push(["What it borrows", Object.keys(WHY).filter(function (k) { return how[k]; }).map(function (k) { return k === "twist" ? WHY[k][0] + ". " + WHY[k][2] : WHY[k][0] + ", like " + WHY[k][1] + ". " + WHY[k][2]; }).concat(how.ease || how.low ? [] : ["Effort stays the same every week, so focus on adding weight or reps."])]);
+            if (how.twist) { out.push(["The twists", (def.exp === "new" ? EASY : EASY.concat(TOUGH.filter(function (k) { return EASY.indexOf(k) < 0; }))).map(function (k) { return TWISTS[k][0] + ", from " + TWISTS[k][1] + ". " + TWISTS[k][2]; })]); }
             out.push(["How hard to push", ["RPE 7 means 3 reps left, RPE 8 means 2, RPE 9 means 1, and RPE 10 means none.", "Keep every rep of the first exercise clean. Save the real grind for the smaller ones."]]);
             out.push(["When to add weight", ["When every set reaches the top of the rep range at the right effort, go up a little next time.", "No weights? Slow the reps down, pause at the bottom, or move on to a harder version."]]);
         }
@@ -108,7 +173,7 @@
         def.days.forEach(function (d) { if (d.from) { own.push(d.from); } });
         for (w = 1; w <= def.weeks; w += 4) {
             var to = Math.min(def.weeks, w + 3);
-            phases.push({ n: "Weeks " + w + " to " + to, from: w, to: to, days: keys, note: own.length === def.days.length ? "" : w === 1 ? (how.ease ? "Start lighter than you think. It gets harder each week." : "") : [how.ease ? "Eases off in week " + w + ", then builds again." : "", how.rotate ? "Some exercises change." : ""].filter(Boolean).join(" ") });
+            phases.push({ n: "Weeks " + w + " to " + to, from: w, to: to, days: keys, note: own.length === def.days.length ? "" : w === 1 ? (how.ease ? "Start lighter than you think. It gets harder each week." : "") : [how.ease ? "Eases off in week " + w + ", then builds again." : "", how.rotate ? "Some exercises change." : "", how.twist && how.percent && max.length && (w - 1) / 4 % 2 ? "Your big barbell lifts switch to one heavy set, then lighter ones." : ""].filter(Boolean).join(" ") });
         }
         var by = own.filter(function (s, i) { return own.indexOf(s) === i; }).map(source).filter(Boolean);
         return {

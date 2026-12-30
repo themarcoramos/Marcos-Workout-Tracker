@@ -4,14 +4,14 @@
     var WK = window.WK, L = window.LIFT, B = window.BUILDER, M = window.MINE;
     function $(id) { return document.getElementById(id); }
     function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
-    var editing = (/[?&]id=(my[a-z0-9]+)/.exec(location.search) || [])[1] || "", mode = "app", def = null, touched = false, hand = false;
-    var a = { goal: "muscle", days: 4, time: 60, exp: "mid", gear: "g", focus: [], easy: [], weeks: 8, split: "", seed: 0 }, how = null;
+    var editing = (/[?&]id=(my[a-z0-9]+)/.exec(location.search) || [])[1] || "", mode = "quick", def = null, touched = false, hand = false;
+    var a = { goal: "strength", days: 4, time: 120, exp: "mid", vary: "mix", gear: "g", focus: [], easy: [], weeks: 8, split: "", seed: 0 }, how = null;
 
     // ---------- questions ----------
     var ASK = [
         ["goal", "What's your goal?", [["muscle", "Build muscle"], ["strength", "Get stronger"], ["both", "Both"], ["keep", "Keep muscle, lose fat"]]],
         ["days", "How many days a week?", [[2, "2"], [3, "3"], [4, "4"], [5, "5"], [6, "6"]]],
-        ["time", "How long is a workout?", [[30, "30 min"], [45, "45 min"], [60, "60 min"], [75, "75 min"]]],
+        ["time", "How long is a workout?", [[30, "30 min"], [45, "45 min"], [60, "60 min"], [75, "75 min"], [120, "No limit"]]],
         ["exp", "How long have you been lifting?", [["new", "New to it"], ["mid", "6 months to 3 years"], ["adv", "Over 3 years"]]],
         ["gear", "What can you use?", [["g", "Full gym"], ["h", "Barbell and rack"], ["d", "Dumbbells and bench"], ["n", "No equipment"]]],
         ["focus", "Anything to focus on?", Object.keys(B.FOCUS).map(function (f) { return [f, f]; }), "Pick up to two, or none."],
@@ -19,6 +19,18 @@
         ["weeks", "How many weeks?", [[4, "4"], [8, "8"], [12, "12"]]],
         ["split", "How should it be split?", []]
     ];
+    var QUICK = [
+        ["goal", "What do you want most?", [["strength", "Get stronger"], ["muscle", "Build muscle"], ["both", "Both"], ["keep", "Keep muscle, lose fat"]]],
+        ["days", "How many days a week?", ASK[1][2]],
+        ["time", "How long can you stay?", [[120, "As long as it takes"], [60, "About an hour"], [45, "45 min"]]],
+        ["exp", "How long have you been lifting?", ASK[3][2]],
+        ["vary", "How should it feel?", [["mix", "Mix it up"], ["same", "Keep it steady"]], "Mix it up gives most workouts a different method from your programs, like drop sets, supersets or climbing weights. Your main lifts stay steady."]
+    ];
+    function setup() {   // what the short version takes for granted
+        var easy = a.easy.map(function (k) { return ASK[6][2].filter(function (o) { return o[0] === k; })[0][1].toLowerCase(); });
+        return ASK[4][2].filter(function (o) { return o[0] === a.gear; })[0][1] + ", " + a.weeks + " weeks" + (a.focus.length ? ", extra " + a.focus.join(" and ").toLowerCase() : "") + (easy.length ? ", easy on " + easy.join(" and ") : "") + ".";
+    }
+    function ask(q) { return '<h2 class="ask-q">' + q[1] + '</h2>' + (q[3] ? '<p class="section-note">' + q[3] + '</p>' : "") + chips(q[0], q[2]); }
     function settings() { return how || B.suggest(a); }
     function chips(key, list) {
         return '<div class="chip-row" role="group" data-q="' + key + '">' + list.map(function (o) {
@@ -29,20 +41,22 @@
     function drawAsk() {
         var s = settings(), may = B.splits(a.days, a.gear);
         if (may.indexOf(a.split) < 0) { a.split = ""; }
-        $("ask").innerHTML = '<div class="chip-row two" role="group" aria-label="How to build it">' + [["app", "Build it for me"], ["mix", "Mix days myself"]].map(function (m) { return '<button type="button" class="pick-chip" data-mode="' + m[0] + '" aria-pressed="' + (mode === m[0]) + '">' + m[1] + '</button>'; }).join("") + '</div>' +
-            (mode === "mix" ? '<p class="section-note">Choose days from any of your programs and put them in one week. Each day follows its own program from week to week.</p><h2 class="ask-q">How many weeks?</h2>' + chips("weeks", ASK[7][2]) + '<div class="day-actions"><button type="button" class="btn" id="go">Choose days</button></div>'
+        $("ask").innerHTML = '<div class="chip-row three" role="group" aria-label="How to build it">' + [["quick", "Quick"], ["app", "Detailed"], ["mix", "Mix days"]].map(function (m) { return '<button type="button" class="pick-chip" data-mode="' + m[0] + '" aria-pressed="' + (mode === m[0]) + '">' + m[1] + '</button>'; }).join("") + '</div>' +
+            (mode === "quick" ? '<p class="section-note">Five questions, and the app takes the best parts of your programs from there.</p>' + QUICK.map(ask).join("") +
+                '<p class="section-note setup">Set up for: ' + esc(setup()) + ' You can change that in Detailed.</p><div class="day-actions"><button type="button" class="btn" id="go">Build my program</button></div>'
+                : mode === "mix" ? '<p class="section-note">Choose days from any of your programs and put them in one week. Each day follows its own program from week to week.</p><h2 class="ask-q">How many weeks?</h2>' + chips("weeks", ASK[7][2]) + '<div class="day-actions"><button type="button" class="btn" id="go">Choose days</button></div>'
                 : ASK.map(function (q) {
                     var list = q[0] === "split" ? may.length > 1 ? [["", "Let the app choose"]].concat(may.map(function (k) { return [k, B.SPLIT[k].n]; })) : null : q[2];
-                    return list ? '<h2 class="ask-q">' + q[1] + '</h2>' + (q[3] ? '<p class="section-note">' + q[3] + '</p>' : "") + chips(q[0], list) : "";
+                    return list ? ask([q[0], q[1], list, q[3]]) : "";
                 }).join("") +
                 '<h2 class="section-title">The best of your programs</h2><p class="section-note">These are set to suit your answers. Change any you like.</p><ul class="log-list">' + Object.keys(M.WHY).filter(function (k) { return B.can(k, a); }).map(function (k) {
-                    var off = s.low && (k === "percent" || k === "climb");
-                    return '<li><label class="switch-row"><span class="row-main"><span class="log-name">' + esc(M.WHY[k][0]) + '</span><span class="row-sub">' + (off ? "Not used with fewer sets, all out" : "From " + esc(M.WHY[k][1].replace(/^the /, ""))) + '</span></span><input type="checkbox" role="switch" data-how="' + k + '"' + (s[k] && !off ? " checked" : "") + (off ? " disabled" : "") + '></label></li>';
+                    var part = s.twist && /^(climb|low|extras)$/.test(k), off = part || s.low && !s.twist && (k === "percent" || k === "climb");
+                    return '<li><label class="switch-row"><span class="row-main"><span class="log-name">' + esc(M.WHY[k][0]) + '</span><span class="row-sub">' + (part ? "Already one of the twists" : off ? "Not used with fewer sets, all out" : "From " + esc(M.WHY[k][1].replace(/^the /, ""))) + '</span></span><input type="checkbox" role="switch" data-how="' + k + '"' + (s[k] && !off ? " checked" : "") + (off ? " disabled" : "") + '></label></li>';
                 }).join("") + '</ul><div class="day-actions"><button type="button" class="btn" id="go">Build my program</button></div>');
     }
     $("ask").addEventListener("click", function (e) {
         var m = e.target.closest("[data-mode]"), c = e.target.closest("[data-v]");
-        if (m) { mode = m.getAttribute("data-mode"); drawAsk(); return; }
+        if (m) { mode = m.getAttribute("data-mode"); if (mode === "quick" && [120, 60, 45].indexOf(a.time) < 0) { a.time = a.time < 45 ? 45 : 60; } drawAsk(); document.querySelector('[data-mode="' + mode + '"]').focus({ preventScroll: true }); return; }
         if (c) {
             var key = c.parentNode.getAttribute("data-q"), v = c.getAttribute("data-v"), y = window.scrollY;
             if (/^(days|time|weeks)$/.test(key)) { v = +v; }
@@ -53,7 +67,7 @@
         }
         if (e.target.id === "go") {
             if (mode === "mix") { def = { n: "", weeks: a.weeks, how: {}, days: [] }; hand = true; openEdit(); pickDays(); return; }
-            a.seed = 0; make(); openEdit();
+            a.seed = 0; if (mode === "quick") { a.split = ""; if ([120, 60, 45].indexOf(a.time) < 0) { a.time = 60; } how = B.quick(a); } make(); openEdit();
         }
     });
     $("ask").addEventListener("change", function (e) {
@@ -78,9 +92,9 @@
     }
     function sets(n) { return n + (n === 1 ? " set" : " sets"); }
     function dayCard(d, i) {
-        var from = d.from && M.source(d.from), first = d.from ? M.sourceDay(d.from, d.d, 1) : null, long = d.from ? minutesOf(first) : B.minutes(d.ex);
+        var from = d.from && M.source(d.from), first = d.from ? M.sourceDay(d.from, d.d, 1) : null, long = d.from ? minutesOf(first) : B.minutes(d.ex), tw = !d.from && d.ex.length && M.day(def, d, 1).twist;
         var arrow = function (dir, off) { return '<button type="button" class="icon-btn" data-move="' + i + "," + dir + '"' + (off ? " disabled" : "") + ' aria-label="Move day ' + (i + 1) + (dir < 0 ? " up" : " down") + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (dir < 0 ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6") + '"/></svg></button>'; };
-        return '<section class="mine build-day"><div class="build-top"><div class="row-main"><h2>Day ' + (i + 1) + ": " + esc(M.dayName(d)) + '</h2><span class="row-sub">' + (from ? "From " + esc(from.n) + ", about " : "About ") + long + ' min</span></div><span class="ex-move">' + arrow(-1, i === 0) + arrow(1, i === def.days.length - 1) + '</span></div><ul class="log-list">' +
+        return '<section class="mine build-day"><div class="build-top"><div class="row-main"><h2>Day ' + (i + 1) + ": " + esc(M.dayName(d)) + '</h2><span class="row-sub">' + (from ? "From " + esc(from.n) + ", about " : "About ") + long + ' min' + (tw ? '. Week 1 twist: ' + esc(tw[0].toLowerCase()) : '') + '</span></div><span class="ex-move">' + arrow(-1, i === 0) + arrow(1, i === def.days.length - 1) + '</span></div><ul class="log-list">' +
             (d.from ? first.ex.map(function (e) { return '<li><span class="row-main"><span class="log-name">' + esc(e.n) + '</span></span><span class="log-meta">' + (e.s[0][0] === "hold" ? "Stretch" : sets(e.s.filter(function (s) { return s[0] === "work" || s[0] === "back"; }).length)) + '</span></li>'; }).join("")
                 : d.ex.map(function (e, x) { return '<li class="' + (e.w ? "in-pair" + e.w : "") + '"><button type="button" class="as-row build-row" data-ex="' + i + "," + x + '"><span class="row-main"><span class="log-name">' + esc(e.x) + '</span><span class="row-sub">' + (e.w === 1 ? "Superset with the next one" : e.b && def.how.rotate && def.weeks > 4 ? "Then " + esc(e.b) + " from week 5" : "") + '</span></span><span class="log-meta">' + e.k + " × " + esc(e.g) + '</span></button></li>'; }).join("")) +
             '</ul><div class="mine-actions">' + (d.from ? "" : '<button type="button" class="mini-btn" data-addex="' + i + '">+ Exercise</button>') + '<button type="button" class="mini-btn danger" data-delday="' + i + '">Remove day</button></div></section>';
@@ -114,6 +128,7 @@
     function saveAll() {
         def.days = def.days.filter(function (d) { return d.from || d.ex.length; });
         if (!def.days.length) { redraw(); return; }
+        def.days.forEach(function (d) { (d.ex || []).forEach(function (e) { e.m = L.info(e.x).g; if (e.b) { e.bm = L.info(e.b).g; } else { delete e.bm; } }); });
         var list = M.all(), keep = editing && !WK.planLogged(editing), out = { id: keep ? editing : "my" + Date.now().toString(36), n: def.n.trim() || suggestName(), weeks: def.weeks, goal: def.goal, exp: def.exp, how: def.how, days: def.days, a: def.a, split: def.split };
         if (keep) { list = list.map(function (p) { return p.id === editing ? out : p; }); } else { list.unshift(out); }
         if (M.put(list)) { location.href = "plan.html?p=" + out.id; } else { $("save-error").hidden = false; window.scrollTo(0, 0); }

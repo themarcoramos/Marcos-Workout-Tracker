@@ -58,9 +58,16 @@
     function suggest(a) {
         var pro = a.exp === "adv", bar = a.gear === "g" || a.gear === "h";
         return { ease: true, percent: bar && a.exp !== "new" && a.goal === "strength", climb: a.gear !== "n" && a.exp !== "new" && a.goal === "both", low: a.exp !== "new" && a.goal === "keep" || pro && a.goal === "muscle" && a.time <= 30,
-            extras: a.gear !== "n" && a.exp !== "new" && a.goal === "muscle", supers: a.time <= 45 && a.goal !== "strength", rotate: a.exp !== "new" && a.weeks > 4 };
+            twist: false, extras: a.gear !== "n" && a.exp !== "new" && a.goal === "muscle", supers: a.time <= 45 && a.goal !== "strength", rotate: a.exp !== "new" && a.weeks > 4 };
     }
-    function can(k, a) { return k === "percent" ? a.gear === "g" || a.gear === "h" : k === "climb" || k === "extras" ? a.gear !== "n" : k === "rotate" ? a.weeks > 4 : true; }
+    // The short set of questions: your goal, days, time, experience, and whether to mix methods. The rest follows from those.
+    function quick(a) {
+        var s = suggest(a), mix = a.vary !== "same" && can("twist", a), bar = a.gear === "g" || a.gear === "h";
+        s.twist = mix;
+        if (mix) { s.percent = bar && a.exp !== "new" && (a.goal === "strength" || a.goal === "both"); s.climb = s.low = s.extras = false; s.rotate = a.weeks > 4; }
+        return s;
+    }
+    function can(k, a) { return k === "percent" ? a.gear === "g" || a.gear === "h" : k === "climb" || k === "extras" || k === "twist" ? a.gear !== "n" : k === "rotate" ? a.weeks > 4 : true; }
 
     // ---------- choosing exercises ----------
     function noise(seed) { var x = seed % 2147483646 + 1; return function () { x = x * 48271 % 2147483647; return x / 2147483647; }; }
@@ -93,7 +100,7 @@
         if (g === "keep" && role !== "main") { sets = 2; }
         if (a.time <= 45) { sets = Math.min(3, sets); }   // room for more exercises
         if (how.low) { sets = 2; }
-        if (role === "main") { reps = g === "strength" ? (a.exp === "new" ? "5–8" : "3–6") : g === "both" ? "5–8" : g === "keep" ? "6–8" : a.exp === "new" ? "8–10" : "6–10"; rest = g === "strength" && a.time > 45 ? 240 : 180; }
+        if (role === "main") { reps = g === "strength" ? (a.exp === "new" || !STR[name] ? "5–8" : "3–6") : g === "both" ? "5–8" : g === "keep" ? "6–8" : a.exp === "new" ? "8–10" : "6–10"; rest = g === "strength" && a.time > 45 ? 240 : 180; }
         else if (role === "acc") { reps = g === "strength" ? "6–10" : "8–12"; rest = 120; } else { reps = role === "core" ? "10–15" : /^(calf|lateral|reardelt|gluteiso)$/.test(p) ? "12–15" : "10–15"; rest = 90; }
         if (body) { reps = /Pull-Up|Chin-Up/.test(name) ? "5–10" : /Pistol|Nordic|Sissy/.test(name) ? "5–10" : role === "main" || role === "acc" ? "10–20" : "12–20"; rest = Math.min(rest, 120); }
         if (TIMED.test(name)) { reps = "30–45 sec"; }
@@ -113,12 +120,13 @@
         if (role !== "main" && how.rotate) { var alt = others.filter(function (o) { return !week[o] && TIMED.test(o) === TIMED.test(n) && body(o) === body(n); })[0]; if (alt) { e.b = alt; if (body(alt)) { e.bo = 1; } } }
         return e;
     }
-    /* a: { goal muscle|strength|both|keep, days 2-6, time 30|45|60|75, exp new|mid|adv, gear g|h|d|n, focus [up to 2], easy [s b k e], weeks 4|8|12, split, how, seed } */
+    /* a: { goal muscle|strength|both|keep, days 2-6, time 30|45|60|75|120 (no limit), exp new|mid|adv, gear g|h|d|n, focus [up to 2], easy [s b k e], weeks 4|8|12, split, how, seed } */
     function build(answers) {
         var a = {}, k; for (k in answers) { a[k] = answers[k]; }
         a.easy = a.easy || []; a.focus = a.focus || []; a.shake = a.seed ? 3.5 : 0;
         var rnd = noise(a.seed || 1), how = {}, s = a.how || suggest(a), week = {};
-        ["ease", "percent", "climb", "low", "extras", "supers", "rotate"].forEach(function (x) { how[x] = !!s[x] && can(x, a); });
+        ["ease", "percent", "climb", "low", "extras", "supers", "rotate", "twist"].forEach(function (x) { how[x] = !!s[x] && can(x, a); });
+        if (how.twist) { how.low = how.climb = how.extras = false; }   // the twists already use these
         if (how.low) { how.climb = how.percent = false; }
         var may = splits(a.days, a.gear), split = may.indexOf(a.split) >= 0 ? a.split : may.indexOf(AUTO[a.days]) >= 0 ? AUTO[a.days] : may[0];
         var want = {}; a.focus.forEach(function (f) { FOCUS[f].forEach(function (p) { want[p] = 1; }); });
@@ -138,7 +146,7 @@
                 var e = row(p, role, a, how, inDay, week, rnd); if (!e) { return false; }
                 if (want[p] && role !== "main") { e.k = Math.min(5, e.k + 1); }
                 var next = pairUp(ex.concat(e), how);
-                if (ex.length >= 3 && minutes(next) > a.time + 3 || ex.length >= 9) { return false; }   // something shorter further down may still fit
+                if (ex.length >= 3 && minutes(next) > a.time + 3 || ex.length >= (a.time > 90 ? a.days > 5 ? 6 : a.days > 4 ? 7 : 8 : 9)) { return false; }   // something shorter further down may still fit
                 ex.push(e); inDay[e.x] = 1; if (e.b) { inDay[e.b] = 1; }
                 return false;
             });
@@ -185,9 +193,10 @@
         out.push(SPLIT[def.split].n + ", " + a.days + " days a week, to help you " + g + ".");
         if (a.focus.length) { out.push("Extra sets for " + a.focus.join(" and ").toLowerCase() + "."); }
         if (a.easy.length) { out.push("Leaves out the exercises that usually load your " + a.easy.map(function (j) { return { s: "shoulders", b: "lower back", k: "knees", e: "elbows and wrists" }[j]; }).join(" and ") + " the most."); }
+        if (def.how.twist) { out.push("Your main lifts stay steady. The smaller ones get a different method most workouts, borrowed from your programs."); }
         if (a.exp === "new" && a.days > 4) { out.push("That's a lot of days for your first months. Three or four works just as well."); }
         if (a.gear === "n") { out.push("Without equipment it's hard to train your back and arms. A pull-up bar or a pair of dumbbells would help a lot."); }
         return out;
     }
-    window.BUILDER = { build: build, suggest: suggest, can: can, splits: splits, SPLIT: SPLIT, AUTO: AUTO, FOCUS: FOCUS, POOL: POOL, options: options, minutes: minutes, volume: volume, why: why, pairUp: pairUp, numbers: numbers, region: region };
+    window.BUILDER = { build: build, suggest: suggest, quick: quick, can: can, splits: splits, SPLIT: SPLIT, AUTO: AUTO, FOCUS: FOCUS, POOL: POOL, options: options, minutes: minutes, volume: volume, why: why, pairUp: pairUp, numbers: numbers, region: region };
 })();

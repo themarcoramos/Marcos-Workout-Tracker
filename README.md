@@ -75,6 +75,7 @@ Videos open on YouTube and belong to the people who made them, including Jeff Ni
 - `plans.js`: programs with a week-by-week schedule. Add one there and it gets its own pages.
 - `upper-lower.js`: the two Upper Lower programs, written more compactly because every week differs.
 - `dan-green.js`: Dan Green's 10-week strength program, written as percentages.
+- `index.html`: the home page, with your current program. `programs.html`: the list of every program.
 - `build.html` and `build.js`: the Build a program page. `builder.js` chooses the exercises, sets and reps. `my-plans.js` turns saved programs into ones `plan.js` can run. `ppl.js`: the Ultimate PPL days as data, generated from its pages.
 - `plan.js`, `plan.html` and `plan-day.html`: show the programs in `plans.js`, `upper-lower.js` and `dan-green.js`.
 - `records.html` and `records.js`: the Records page.

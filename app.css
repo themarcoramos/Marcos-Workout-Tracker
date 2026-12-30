@@ -112,6 +112,7 @@ body > .page:first-child .hero { padding-top: 52px; }
 .phase-body { display: grid; gap: 1px; }
 
 /* rounded-square icons, as in Settings */
+.tile-flag.now { color: var(--text); background: var(--fill-up); }
 .tile-icon { position: absolute; left: 23px; top: 50%; width: 30px; height: 30px; margin-top: -15px; display: grid; place-items: center; border-radius: 8px; background: var(--fill-up); color: var(--text); }
 .tile-icon svg { width: 19px; height: 19px; }
 .tile-icon.gold { background: var(--yellow); color: #000; }
@@ -170,7 +171,6 @@ body > .page:first-child .hero { padding-top: 52px; }
 .target { display: grid; line-height: 1.2; min-width: 0; }
 .reps { font-family: var(--font-num); font-weight: 600; font-size: 18px; white-space: nowrap; line-height: 1.15; }
 .goal { color: var(--muted); font-size: 13px; }
-.set.warm .rpe-field { grid-column: 5; }
 
 .field, .in {
     width: 100%; height: 44px; border: 0; border-radius: 8px; background: var(--fill); color: var(--text); text-align: center;
@@ -247,6 +247,7 @@ body > .page:first-child .hero { padding-top: 52px; }
 
 /* ---------- alert ---------- */
 dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+dialog.sheet::backdrop { opacity: calc(1 - var(--pull, 0)); }
 dialog.alert { margin: auto; width: min(300px, calc(100% - 48px)); border: 0; border-radius: 16px; padding: 22px 16px 16px; background: #1c1f23; color: var(--text); text-align: center; animation: alert-in 0.25s var(--spring); }
 @keyframes alert-in { from { transform: scale(1.1); opacity: 0; } }
 .alert h2 { font-size: 17px; font-weight: 600; line-height: 1.3; }
@@ -257,10 +258,11 @@ dialog.alert { margin: auto; width: min(300px, calc(100% - 48px)); border: 0; bo
 .alert-btns button:active { opacity: 0.5; }
 
 /* ---------- sheets ---------- */
-dialog.sheet { margin: auto auto 0; width: 100%; max-width: 580px; max-height: 92vh; max-height: 92dvh; padding: 0; overflow: auto; border: 0; border-radius: 20px 20px 0 0; background: var(--card); color: var(--text); animation: sheet-in 0.45s var(--spring); }
+dialog.sheet { overscroll-behavior: contain; margin: auto auto 0; width: 100%; max-width: 580px; max-height: 92vh; max-height: 92dvh; padding: 0; overflow: auto; border: 0; border-radius: 20px 20px 0 0; background: var(--card); color: var(--text); animation: sheet-in 0.45s var(--spring); }
 @keyframes sheet-in { from { transform: translateY(100%); } }
 .sheet-inner { padding: 8px var(--gutter) calc(20px + var(--safe-bottom)); }
-.sheet-grab { width: 36px; height: 5px; border-radius: 3px; background: rgba(235, 235, 245, 0.3); margin: 0 auto 14px; }
+.sheet-grab { width: 36px; height: 5px; border-radius: 3px; background: rgba(235, 235, 245, 0.3); margin: 0 auto 14px; cursor: grab; }
+.sheet-grab::before { content: ""; display: block; position: relative; left: -60px; top: -10px; width: 156px; height: 28px; }
 .sheet h2 { font-family: var(--font-num); font-size: 25px; font-weight: 700; line-height: 1.2; letter-spacing: 0; }
 .sheet-sub { color: var(--muted); margin-top: 2px; font-size: 15px; }
 .half { display: flex; align-items: center; gap: 10px; margin: 8px 0 4px; min-height: 44px; font-size: 15px; cursor: pointer; }
@@ -406,7 +408,6 @@ details.own input:focus, details.own select:focus { outline: none; box-shadow: 0
     .set-num { grid-row: 1 / span 2; }
     .target { grid-column: 2 / 6; display: flex; gap: 8px; align-items: baseline; }
     .weight-input { grid-column: 2; }
-    .set.warm .rpe-field { grid-column: 4; }
     .set.hold .hold-cell { grid-column: 2 / 5; }
     .rest-btns button { min-width: 40px; padding: 0 8px; }
 }

@@ -59,6 +59,7 @@
     }
     function renderNext(lift) {
         var box = lift.querySelector(".next-up"), s = WK.opts().hints || lift.dataset.max ? suggestion(lift) : null, left = s ? open(lift, !s.steps && s.target).length : 0;
+        renderWarm(lift, s);
         box.hidden = !s || !left;
         if (box.hidden) { box.textContent = ""; return; }
         if (s.need) {
@@ -115,13 +116,24 @@
             return '<span class="plate ' + ({ 55: "p1", 45: "p2", 35: "p3", 25: "p4", 10: "p5" }[x] || "") + '" style="height:' + h[x] + 'px;width:' + (x >= 25 ? 24 : 20) + 'px">' + x + '</span>';
         }).join("") + '<span class="bar-end"></span></div>';
     }
+    // Grey numbers in the warm-up rows, worked up from your first set. Ticking a row takes them.
+    function renderWarm(lift, s) {
+        var rows = lift.querySelectorAll(".set.warm"), one = lift.querySelector(".set.work .weight-input"), many = +lift.dataset.warmups;
+        if (!many || !one) { return; }
+        var name = WK.clean(DAY.name(lift)), w = parseFloat(one.value) || (s && (s.steps ? s.steps[0] : s.climb ? s.climb[0] : s.w)) || parseFloat(one.placeholder) || 0;
+        var target = L.range(lift.querySelector(".set.work .reps").textContent), ups = w > 0 ? L.warmups(name, w, target && target[1], defaultBar(name), many, window.PLAN_RAMP) : [];
+        rows.forEach(function (r, i) {
+            var u = ups[i], reps = r.querySelector(".reps-field");
+            r.querySelector(".weight-input").placeholder = u ? String(u.w) : "lbs"; reps.placeholder = u ? String(u.n) : "–";
+        });
+    }
     function openLoad(lift) {
         var name = WK.clean(DAY.name(lift)), hasPlates = usesPlates(name), bar = defaultBar(name), st = L.step(name), s = suggestion(lift);
         var rows = lift.querySelectorAll(".set.work .weight-input"), w = 0;
         for (var i = 0; i < rows.length && !w; i++) { if (!rows[i].closest(".set").querySelector(".work-checkbox").checked) { w = parseFloat(rows[i].value) || 0; } }
         w = w || (s && (s.climb ? s.climb[0] : s.w || 0)) || (rows[0] && (parseFloat(rows[0].value) || parseFloat(rows[0].placeholder))) || (hasPlates ? bar + 90 : 50);
         // "3–4 sets" in the program's warm-up row means up to 4.
-        var warm = lift.querySelectorAll(".set.warm"), said = warm.length === 1 && /(\d+)\s*sets?$/.exec(warm[0].querySelector(".reps").textContent), listed = said ? +said[1] : 0;
+        var listed = +lift.dataset.warmups || 0;
         var target = L.range(lift.querySelector(".set.work .reps").textContent), bars = [45, 35, 25, 15, 0];
         if (bars.indexOf(bar) < 0) { bars.unshift(bar); }
         var d = sheet("load-sheet", name,

@@ -62,7 +62,7 @@
         if (el.type === "checkbox") {
             store.set(el.id, el.checked);
             if (el.checked) { markCurrent(); }
-            if (el.checked && el.classList.contains("work-checkbox")) { onSetDone(el); }
+            if (el.checked && set && set.matches(".work, .warm")) { onSetDone(el); }
             if (set && el.checked) { recordHistory(set); }
         } else {
             store.set(el.id, el.value);
@@ -174,15 +174,37 @@
         var m = /^(\d+)(?:\s*[-–]\s*\d+)?$/.exec(t);
         return m ? m[1] : "";
     }
-    // Adds a box for the reps you actually did to every work set; the target stays beside it.
+    // "2–3 sets" of warm-ups gets a row for each one. All of them are optional and never count toward finishing the workout.
+    function addWarmups() {
+        document.querySelectorAll(".lift").forEach(function (lift) {
+            var rows = lift.querySelectorAll(".set.warm"), first = rows[0], said = rows.length === 1 && /^(\d+)(?:–(\d+))? sets?$/.exec(first.querySelector(".reps").textContent);
+            if (!said) { return; }
+            var least = +said[1], most = +(said[2] || least), rest = Math.min(120, +(first.dataset.rest || lift.dataset.rest || 0)), after = first;
+            lift.dataset.warmups = most;
+            for (var n = 1; n <= most; n++) {
+                var row = n === 1 ? first : first.cloneNode(true);
+                if (n > 1) {
+                    row.querySelectorAll("[id]").forEach(function (el) { el.id = el.id.replace(/-warm1?-/, "-warm" + n + "-"); });
+                    after.parentNode.insertBefore(row, after.nextSibling); after = row;
+                }
+                row.dataset.rest = n < most ? 60 : rest;   // a minute between them, then a bit longer before the first real set
+                if (most > 1) {
+                    row.querySelector(".reps").textContent = "Set " + n;
+                    row.querySelector(".goal").textContent = n > least ? "Optional" : "Warm-up";
+                    row.querySelectorAll("[aria-label]").forEach(function (el) { el.setAttribute("aria-label", el.getAttribute("aria-label").replace(/^Warm-up(?: 1)?/, "Warm-up " + n)); });
+                }
+            }
+        });
+    }
+    // Adds a box for the reps you actually did to every set; the target stays beside it.
     function addRepFields() {
         document.querySelectorAll(".set.head").forEach(function (head) {
             var label = document.createElement("span");
             label.textContent = "Reps";
             head.insertBefore(label, head.children[3]);
         });
-        document.querySelectorAll(".set.work").forEach(function (set) {
-            var w = set.querySelector(".weight-input"), target = set.querySelector(".reps");
+        document.querySelectorAll(".set.work, .set.warm").forEach(function (set) {
+            var w = set.querySelector(".weight-input"), target = set.classList.contains("warm") ? null : set.querySelector(".reps");
             if (!w) { return; }
             var r = document.createElement("input");
             r.type = "number"; r.className = "field reps-field"; r.id = w.id.replace(/-w$/, "-reps");
@@ -299,7 +321,7 @@
                     run: function () {
                         WK.removePlan(del.dataset.plan);
                         try { sessionStorage.setItem("note", JSON.stringify({ title: "Program deleted", text: "Your records and history are still here." })); } catch (e) { /* ignore */ }
-                        location.href = "index.html";
+                        location.href = "programs.html";
                     }
                 });
             });
@@ -527,6 +549,61 @@
         if (timer.el) { timer.el.classList.remove("is-on"); }
     }
 
+    // ---------- pull a sheet down to close it ----------
+    // Every sheet opens with showModal, so this is the one place to hook them all. A pull works from anywhere on the sheet
+    // while it's scrolled to the top, and from its header at any time. Sideways swipes and scrolling are left alone.
+    function pullable(d) {
+        var g = null;
+        function clear() { ["transform", "transition", "animation", "pointer-events", "--pull"].forEach(function (p) { d.style.removeProperty(p); }); g = null; d.pulled = false; }
+        function atTop(t) { for (var e = t; e && e !== d.parentNode; e = e.parentNode) { if (e.scrollTop > 0) { return false; } } return true; }
+        function start(t, x, y) {
+            g = null;
+            if (t === d || d.pulled || !t.closest || t.closest("textarea, input[type=range], .chart")) { return; }
+            if (t.closest(".sheet-grab, .picker-top, .picker-head") || atTop(t)) { g = { x: x, y: y, h: d.offsetHeight, by: 0, on: false, was: [[Date.now(), y]] }; }
+        }
+        function move(x, y, e) {
+            if (!g) { return; }
+            var by = y - g.y;
+            if (!g.on) {
+                if (by <= 0 || Math.abs(x - g.x) > by) { if (by || x !== g.x) { g = null; } return; }
+                if (e.cancelable) { e.preventDefault(); } else { g = null; return; }   // the page is already scrolling
+                if (by < 4) { return; }
+                g.on = true; g.y += 4; d.style.animation = "none"; d.style.transition = "none";
+            } else if (e.cancelable) { e.preventDefault(); }
+            g.by = Math.max(0, y - g.y);
+            g.was.push([Date.now(), y]); if (g.was.length > 6) { g.was.shift(); }
+            d.style.transform = "translateY(" + g.by + "px)"; d.style.setProperty("--pull", Math.min(1, g.by / g.h));
+        }
+        function end(stay) {
+            if (!g || !g.on) { g = null; return; }
+            var old = g.was.filter(function (p) { return Date.now() - p[0] < 120; })[0], last = g.was[g.was.length - 1], speed = old && last[0] > old[0] ? (last[1] - old[1]) / (last[0] - old[0]) : 0;
+            var shut = !stay && speed > -0.2 && (g.by > Math.min(160, g.h * 0.35) || speed > 0.3 && g.by > 20), left = g.h - g.by, slow = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            var ms = !slow ? 1 : shut ? Math.max(120, Math.min(260, left / Math.max(1.2, speed))) : 320;
+            g = null;
+            d.style.transition = "transform " + ms + "ms " + (shut ? "cubic-bezier(0.2, 0.6, 0.4, 1)" : "cubic-bezier(0.2, 0.9, 0.3, 1)");
+            d.style.transform = shut ? "translateY(100%)" : "translateY(0)"; d.style.setProperty("--pull", shut ? 1 : 0);
+            if (shut) { d.pulled = true; d.style.pointerEvents = "none"; setTimeout(function () { if (d.open) { d.close(); } clear(); }, ms + 10); }
+        }
+        d.addEventListener("touchstart", function (e) { if (e.touches.length > 1) { end(true); return; } start(e.target, e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+        d.addEventListener("touchmove", function (e) { move(e.touches[0].clientX, e.touches[0].clientY, e); }, { passive: false });
+        d.addEventListener("touchend", function () { end(false); });
+        d.addEventListener("touchcancel", function () { end(true); });
+        d.addEventListener("close", clear);
+        d.addEventListener("mousedown", function (e) {   // on a computer, drag it by the handle
+            if (e.button || !e.target.closest(".sheet-grab")) { return; }
+            start(e.target, e.clientX, e.clientY);
+            var m = function (v) { move(v.clientX, v.clientY, v); }, u = function () { document.removeEventListener("mousemove", m); document.removeEventListener("mouseup", u); end(false); };
+            document.addEventListener("mousemove", m); document.addEventListener("mouseup", u); e.preventDefault();
+        });
+    }
+    if (window.HTMLDialogElement && HTMLDialogElement.prototype.showModal) {
+        var showModal = HTMLDialogElement.prototype.showModal;
+        HTMLDialogElement.prototype.showModal = function () {
+            if (this.classList.contains("sheet") && !this.canPull) { this.canPull = true; pullable(this); }
+            return showModal.apply(this, arguments);
+        };
+    }
+
     // ---------- RPE sheet ----------
     var sheet = null, sheetTarget = null;
     function buildSheet() {
@@ -599,6 +676,7 @@
 
     // ---------- day page ----------
     function initDay() {
+        addWarmups();
         addRepFields();
         addDayActions();
         var els = document.querySelectorAll(".lift select, .lift input[id]");
@@ -779,10 +857,10 @@
     }
     function arrangeHome(P, byFile) {
         var list = document.getElementById("programs"), rack = document.getElementById("current");
-        if (!rack || !list) { return; }
+        if (!list) { return; }
         var last = readJSON("lastDay"), href = last && typeof last.href === "string" ? last.href : "", tiles = [].slice.call(list.children), mine = null, go = null, was = null;
         var m = /^plan-day\.html\?p=([a-z0-9]+)&/.exec(href), cm = /^custom-day\.html\?d=([A-Za-z0-9]+)$/.exec(href), cprog = readJSON("custom:program");
-        function tile(q) { return list.querySelector(q); }
+        function tile(q) { return document.querySelector(".tile" + q); }
         if (m && window.PLAN && window.PLAN.has(href)) {
             mine = tile('[data-ref="' + m[1] + '"]'); go = window.PLAN.next(href); was = window.PLAN.here(href);
         } else if (byFile[href]) {
@@ -796,17 +874,25 @@
             var n = WK.workouts().filter(function (x) { return x.t > Date.now() - 7 * 864e5; }).length;
             go = { href: href, name: last.label.replace(/^Your program, /, ""), week: "", days: Math.min(6, n), daysDone: Math.min(6, n), count: plural(n, "workout") + " in the past 7 days" };
         }
-        // the program you're on is shown above, so it leaves the list; started ones come first
-        tiles.forEach(function (t, n) { if (!t.hasAttribute("data-order")) { t.setAttribute("data-order", n); } t.hidden = t === mine; });
-        function rank(t) { return (t.hidden ? 1000 : t.classList.contains("is-started") ? 0 : 100) + +t.getAttribute("data-order"); }
-        tiles.sort(function (x, y) { return rank(x) - rank(y); }).forEach(function (t) { list.appendChild(t); });
+        if (!rack) {   // programs.html: the one you're on comes first, then ones you've started
+            tiles.forEach(function (t, n) {
+                if (!t.hasAttribute("data-order")) { t.setAttribute("data-order", n); }
+                var flag = t.querySelector(".tile-flag"); if (flag) { flag.remove(); }
+                if (t === mine) { t.querySelector(".tile-title").insertAdjacentHTML("afterend", '<span class="tile-flag now">Current</span>'); }
+            });
+            var rank = function (t) { return (t === mine ? -100 : t.classList.contains("is-started") ? 0 : 100) + +t.getAttribute("data-order"); };
+            tiles.sort(function (x, y) { return rank(x) - rank(y); }).forEach(function (t) { list.appendChild(t); });
+            return;
+        }
+        var own = tile('[data-scope="custom"]'); own.hidden = own === mine;   // already shown above
+        document.querySelector("[data-programs]").textContent = plural(tiles.length, "program") + ", or build your own";
 
         function put(q, text) { var e = rack.querySelector(q); e.textContent = text; e.hidden = !text; }
         var now = document.getElementById("now"), btn = document.getElementById("resume"), show = go || was;
         // the day you finish a week, the full bar stays up
         if (was && was.daysDone === was.days && new Date(last.t).toDateString() === new Date().toDateString()) { show = was; }
-        now.hidden = !mine; btn.hidden = !mine;
-        if (!mine) { document.getElementById("barbell").innerHTML = barbell(4, 0); put("[data-count]", ""); put("[data-resume-label]", "Pick a program"); put("[data-resume-sub]", "Each workout you finish loads a plate on the bar."); return; }
+        now.hidden = !mine; btn.hidden = false;
+        if (!mine) { document.getElementById("barbell").innerHTML = barbell(4, 0); put("[data-count]", ""); put("[data-resume-label]", "Pick a program"); put("[data-resume-sub]", "Each workout you finish loads a plate on the bar."); btn.textContent = "See programs"; btn.href = "programs.html"; return; }
         now.href = mine.getAttribute("href");
         put("[data-now]", mine.querySelector(".tile-title").textContent);
         put("[data-week]", show.week || "Edit");
@@ -815,7 +901,7 @@
         document.getElementById("barbell").innerHTML = barbell(show.days, show.daysDone, seen && seen !== key);
         put("[data-count]", show.count || (show.daysDone === show.days ? "Every workout this week is done" : show.daysDone + " of " + plural(show.days, "workout") + " done this week"));
         if (!go) {
-            put("[data-resume-label]", "Program finished"); put("[data-resume-sub]", "Run it again, or pick another one below."); btn.textContent = "See the program"; btn.href = now.href; return;
+            put("[data-resume-label]", "Program finished"); put("[data-resume-sub]", "Run it again, or pick another from Programs."); btn.textContent = "See the program"; btn.href = now.href; return;
         }
         put("[data-resume-label]", go.name);
         put("[data-resume-sub]", !go.sets ? "" : go.setsDone ? go.setsDone + " of " + plural(go.sets, "set") + " done" : (go.weekNo !== show.weekNo ? "Week " + go.weekNo + ", " : "") + plural(go.lifts, "exercise") + ", " + plural(go.sets, "set"));

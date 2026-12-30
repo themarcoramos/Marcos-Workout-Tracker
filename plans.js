@@ -14,6 +14,7 @@
      p     tempo: seconds to lower, pause, lift and squeeze
      up    true when the weight climbs from set to set
      max   which one-rep max a set like "75% of max" goes by (see MAXES in data.js)
+     free  true when you pick the weight yourself, with no suggestion, like testing a max
      v     the program's own video, when it isn't the library's
    phases: which weeks do which days, a note, and that stretch's cardio: [ what, sessions a week ]
    guide:  short how-it-works topics. warm: the general warm-up, and warmFor how long it takes. ramp: its own warm-up (see warmups in lift.js).

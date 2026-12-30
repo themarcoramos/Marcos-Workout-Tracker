@@ -186,9 +186,9 @@
     }
     function row(r, i, all, ex) {
         var id = r[0], s = r[1], kind = s[0], next = all[i + 1] && all[i + 1][1][0], num = MARK[kind] || String(i + 1 - all.slice(0, i).filter(function (x) { return x[1][0] === "warm"; }).length);
-        var rest = s[3] !== undefined ? s[3] : next === "drop" || next === "myo" || next === "partial" ? 0 : next === "pause" ? 30 : ex["with"] && ex["with"][0] === "first" ? 0 : ex.t, rpe = /^RPE ([\d.–-]+)(?:, optional)?$/.exec(s[2] || ""), pct = /^([\d.]+)% of max$/.exec(s[2] || "");
+        var rest = s[3] !== undefined ? s[3] : next === "drop" || next === "myo" || next === "partial" ? 0 : next === "pause" ? 30 : ex["with"] && ex["with"][0] === "first" ? 0 : ex.t, rpe = /^RPE ([\d.–-]+)(?:, optional)?$/.exec(s[2] || ""), pct = /^([\d.]+)% of max(?:, optional)?$/.exec(s[2] || "");
         var reps = s[1] || WORDS[kind][0], name = kind === "warm" ? "Warm-up " + r[2] : kind === "work" || kind === "cluster" ? "Set " + num : WORDS[kind][1] + " " + r[2];
-        var head = '<span class="set-num">' + num + '</span><div class="target"><span class="reps">' + esc(/^[\d–+]+$/.test(reps) ? reps + " reps" : reps) + '</span><span class="goal">' + esc(s[2] || WORDS[kind][1]) + '</span></div>';
+        var head = '<span class="set-num">' + num + '</span><div class="target"><span class="reps">' + esc(/^[\d–+]+$/.test(reps) ? reps + (reps === "1" ? " rep" : " reps") : reps) + '</span><span class="goal">' + esc(s[2] || WORDS[kind][1]) + '</span></div>';
         var tick = '<label class="done"><input type="checkbox"' + (kind === "warm" ? "" : ' class="work-checkbox"' + (OPTIONAL.test(s[2]) ? ' data-optional' : "")) + ' id="' + id + '-done" onchange="saveData(this)" aria-label="' + esc(name) + ' done"><span class="done-box">' + CHECK + '</span></label>';
         if (kind === "hold") {
             return '<div class="set work hold" data-rest="' + (kind === "hold" ? ex.t : rest) + '" data-kind="hold">' + head + '<div class="hold-cell"><button type="button" class="hold-btn" data-hold="' + s[3] + '">Start ' + s[3] + 's</button></div>' + tick + '</div>';
@@ -206,7 +206,7 @@
         var id = base(p, w, d) + "ex" + (x + 1), now = pick(ex, x), pair = ex["with"], all = rows(base(p, w, d), x, ex);
         var opts = [ex.n].concat(ex.u || []);
         function option(n) { return '<option value="' + esc(n) + '" data-url="' + esc(n === ex.n && ex.v || video(n)) + '"' + (n === now ? " selected" : "") + '>' + esc(n) + '</option>'; }
-        return '<article class="lift" data-rest="' + ex.t + '"' + (ex.up ? ' data-climb="1"' : "") + (ex.max ? ' data-max="' + ex.max + '" data-maxfor="' + esc(ex.n) + '"' : "") + '><div class="lift-head"><div class="swap' + (opts.length > 1 ? "" : " single") + '">' +
+        return '<article class="lift" data-rest="' + ex.t + '"' + (ex.up ? ' data-climb="1"' : "") + (ex.free ? ' data-free="1"' : "") + (ex.max ? ' data-max="' + ex.max + '" data-maxfor="' + esc(ex.n) + '"' : "") + '><div class="lift-head"><div class="swap' + (opts.length > 1 ? "" : " single") + '">' +
             '<select class="swap-dropdown" id="' + id + '-sub" data-link-target="' + id + '-link" onchange="saveData(this)" aria-label="Exercise (swap for a substitution)">' +
             (ex.groups ? '<option value="' + esc(ex.n) + '" data-url="">' + esc(ex.pick) + '</option>' + ex.groups.map(function (g) { return '<optgroup label="' + esc(g[0]) + '">' + g[1].map(option).join("") + '</optgroup>'; }).join("") : opts.map(option).join("")) + '</select></div></div>' +
             '<div class="lift-meta"><span class="chip">' + (pair && pair[0] === "first" && !ex.tt ? "No rest" : "Rest ~" + (ex.tt ? ex.tt + (/[a-z]/.test(ex.tt) ? "" : " min") : restText(ex.t))) + '</span><span class="chip last" hidden></span>' +

@@ -37,12 +37,13 @@
         // When the sets get heavier with fewer reps, go by the heaviest: the one with the lowest rep target,
         // and the last of those, because effort targets are for the last set.
         var rows = mainRows(lift), row = rows[0], low = Infinity;
-        if (!row) { return null; }
+        if (!row || lift.dataset.free) { return null; }
         rows.forEach(function (r) { var t = L.range(r.querySelector(".reps").textContent); if (t && t[1] <= low) { low = t[1]; row = r; } });
         var target = row.querySelector(".reps").textContent, rpe = row.querySelector(".rpe-field");
         if (row.dataset.pct && lift.dataset.maxfor === DAY.name(lift)) {   // the program sets this weight
-            var k = lift.dataset.max, kg = WK.percentOf(k, +row.dataset.pct), of = WK.maxes()[k], reps = L.range(target);
-            return { w: kg, n: reps ? reps[0] : 0, dir: "same", target: target, need: !kg, why: kg ? Math.round(+row.dataset.pct * 1000) / 10 + "% of your " + lb(of) + " max." : "" };
+            var k = lift.dataset.max, kg = WK.percentOf(k, +row.dataset.pct), of = WK.maxes()[k], reps = L.range(target), own = L.info(DAY.name(lift)).n === WK.MAXES[k] ? "" : WK.MAXES[k].toLowerCase() + " ";
+            var each = rows.map(function (r) { return r.dataset.pct ? WK.percentOf(k, +r.dataset.pct) : 0; }), steps = each.filter(function (x, i) { return x && each.indexOf(x) === i; });   // each set can have its own weight
+            return { w: kg, n: reps ? reps[0] : 0, dir: "same", target: target, need: !kg, why: kg ? Math.round(+row.dataset.pct * 1000) / 10 + "% of your " + lb(of) + " " + own + "max." : "" , steps: kg && steps.length > 1 ? steps : null, all: "Worked out from your " + lb(of) + " " + own + "max." };
         }
         var s = L.next(DAY.name(lift), target, DAY.parseGoal(rpe && rpe.getAttribute("data-goal")), earlier(), Date.now());
         if (s && lift.dataset.climb && s.w > 0) { s.climb = L.climb(s.w, rows.length, L.step(WK.clean(DAY.name(lift)))); if (s.climb[0] === s.w) { s.climb = null; } }   // too light to split into smaller jumps
@@ -57,7 +58,7 @@
         });
     }
     function renderNext(lift) {
-        var box = lift.querySelector(".next-up"), s = WK.opts().hints || lift.dataset.max ? suggestion(lift) : null, left = s ? open(lift, s.target).length : 0;
+        var box = lift.querySelector(".next-up"), s = WK.opts().hints || lift.dataset.max ? suggestion(lift) : null, left = s ? open(lift, !s.steps && s.target).length : 0;
         box.hidden = !s || !left;
         if (box.hidden) { box.textContent = ""; return; }
         if (s.need) {
@@ -65,14 +66,15 @@
                 '<a class="mini-btn" href="' + esc(document.body.dataset.maxpage) + '">Add</a>';
             return;
         }
-        var what = s.climb ? s.climb.slice(0, -1).map(WK.commas).join(", ") + ", then " + lb(s.w) + (s.dir === "up" ? "" : " × " + s.n) : s.w > 0 && s.some ? lb(s.w) + " on the sets of " + s.target.replace(/\s*reps?$/, "") : s.w > 0 ? (s.dir === "up" ? lb(s.w) + " for " + s.target : lb(s.w) + " × " + s.n) : s.n + (/sec/i.test(s.target) ? " seconds" : " reps");
+        if (s.steps) { s.why = s.all; }
+        var what = s.steps ? s.steps.slice(0, -1).map(WK.commas).join(", ") + ", then " + lb(s.steps[s.steps.length - 1]) : s.climb ? s.climb.slice(0, -1).map(WK.commas).join(", ") + ", then " + lb(s.w) + (s.dir === "up" ? "" : " × " + s.n) : s.w > 0 && s.some ? lb(s.w) + " on the sets of " + s.target.replace(/\s*reps?$/, "") : s.w > 0 ? (s.dir === "up" ? lb(s.w) + " for " + s.target : lb(s.w) + " × " + s.n) : s.n + (/sec/i.test(s.target) ? " seconds" : " reps");
         box.innerHTML = '<span class="next-main"><strong>Try ' + esc(what) + '</strong><span>' + esc(s.why) + '</span></span>' +
             (s.w > 0 ? '<button type="button" class="mini-btn" data-use="' + s.w + '" aria-label="Use ' + esc(lb(s.w)) + '">Use</button>' : "");
     }
     function use(lift, w) {
         var s = suggestion(lift);
         var all = mainRows(lift);
-        open(lift, s && s.target).forEach(function (r) { var f = r.querySelector(".weight-input"); f.value = String(s && s.climb ? s.climb[all.indexOf(r)] : w); window.saveData(f); });
+        open(lift, s && !s.steps && s.target).forEach(function (r) { var f = r.querySelector(".weight-input"); f.value = String(s && s.steps && r.dataset.pct ? WK.percentOf(lift.dataset.max, +r.dataset.pct) : s && s.climb ? s.climb[all.indexOf(r)] : w); window.saveData(f); });
         renderNext(lift);
     }
 

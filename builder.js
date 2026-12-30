@@ -58,7 +58,8 @@
     function suggest(a) {
         var pro = a.exp === "adv", bar = a.gear === "g" || a.gear === "h";
         return { ease: true, percent: bar && a.exp !== "new" && a.goal === "strength", climb: a.gear !== "n" && a.exp !== "new" && a.goal === "both", low: a.exp !== "new" && a.goal === "keep" || pro && a.goal === "muscle" && a.time <= 30,
-            twist: false, extras: a.gear !== "n" && a.exp !== "new" && a.goal === "muscle", supers: a.time <= 45 && a.goal !== "strength", rotate: a.exp !== "new" && a.weeks > 4 };
+            twist: false, extras: a.gear !== "n" && a.exp !== "new" && a.goal === "muscle", supers: a.time <= 45 && a.goal !== "strength", rotate: a.exp !== "new" && a.weeks > 4,
+            second: bar && a.exp !== "new" && a.goal === "strength" && a.time >= 60 };
     }
     // The short set of questions: your goal, days, weeks, time, experience, and whether to mix methods. The rest follows from those.
     function quick(a) {
@@ -67,7 +68,7 @@
         if (mix) { s.percent = bar && a.exp !== "new" && (a.goal === "strength" || a.goal === "both"); s.climb = s.low = s.extras = false; s.rotate = a.weeks > 4; }
         return s;
     }
-    function can(k, a) { return k === "percent" ? a.gear === "g" || a.gear === "h" : k === "climb" || k === "extras" || k === "twist" ? a.gear !== "n" : k === "rotate" ? a.weeks > 4 : true; }
+    function can(k, a) { return k === "percent" || k === "second" ? a.gear === "g" || a.gear === "h" : k === "climb" || k === "extras" || k === "twist" ? a.gear !== "n" : k === "rotate" ? a.weeks > 4 : true; }
 
     // ---------- choosing exercises ----------
     function noise(seed) { var x = seed % 2147483646 + 1; return function () { x = x * 48271 % 2147483647; return x / 2147483647; }; }
@@ -80,6 +81,7 @@
         if (!p || tries > 3) { return ""; }
         return options(p, a, true).length ? p : resolve(INSTEAD[p] === undefined ? "" : INSTEAD[p], a, (tries || 0) + 1);
     }
+    var SECOND = { Squat: "Pause Squat", "Bench Press": "Paused Bench Press", Deadlift: "Deficit Deadlift" };
     var STR = { Squat: 1, "Front Squat": 1, Deadlift: 1, "Bench Press": 1, "Overhead Press": 1, "Barbell Row": 1, "Incline Barbell Bench Press": 1 };
     function choose(p, a, inDay, week, role, rnd) {
         var opts = options(p, a, true), best = "", top = 1e9;
@@ -125,7 +127,7 @@
         var a = {}, k; for (k in answers) { a[k] = answers[k]; }
         a.easy = a.easy || []; a.focus = a.focus || []; a.shake = a.seed ? 3.5 : 0;
         var rnd = noise(a.seed || 1), how = {}, s = a.how || suggest(a), week = {};
-        ["ease", "percent", "climb", "low", "extras", "supers", "rotate", "twist"].forEach(function (x) { how[x] = !!s[x] && can(x, a); });
+        ["ease", "percent", "climb", "low", "extras", "supers", "rotate", "twist", "second"].forEach(function (x) { how[x] = !!s[x] && can(x, a); });
         if (how.twist) { how.low = how.climb = how.extras = false; }   // the twists already use these
         if (how.low) { how.climb = how.percent = false; }
         var may = splits(a.days, a.gear), split = may.indexOf(a.split) >= 0 ? a.split : may.indexOf(AUTO[a.days]) >= 0 ? AUTO[a.days] : may[0];
@@ -140,7 +142,12 @@
             });
             if (a.time <= 30 && mains.length > 1) { rest.unshift(mains.pop().slice(1)); }   // short on time: one main lift
             var ex = [], inDay = {};
-            mains.concat(rest).some(function (slot) {
+            mains.concat(how.second && a.time >= 60 ? "+" : [], rest).some(function (slot) {
+                if (slot === "+") {   // the harder version of the first main lift that has one
+                    var big = ex.filter(function (x) { return SECOND[x.x] && !week[SECOND[x.x]]; })[0]; if (!big) { return false; }
+                    var two = { k: 3, g: a.goal === "strength" ? "3–5" : "5–8", t: 180, x: SECOND[big.x], r: "acc", p: big.p, f: 1, u: options(big.p, a, true).filter(function (o) { return !inDay[o]; }).slice(0, 4) };
+                    ex.push(two); inDay[two.x] = 1; return false;
+                }
                 var main = slot.charAt(0) === "*", p = resolve(main ? slot.slice(1) : slot, a), role = main && !ISO[p] ? "main" : p === "core" ? "core" : ISO[p] ? "iso" : "acc";
                 if (!p) { return false; }
                 var e = row(p, role, a, how, inDay, week, rnd); if (!e) { return false; }

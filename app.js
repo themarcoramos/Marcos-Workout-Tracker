@@ -130,7 +130,7 @@
         if (h) { chip.textContent = "Last time " + h.w + " lb" + (h.n ? " × " + h.n : "") + (h.r ? " at RPE " + h.r : ""); }
     }
     function refreshHints(lift) {
-        var h = lastTime(exerciseName(lift)), carry = h ? h.w : "", drop = "", typed = 0;
+        var h = lastTime(exerciseName(lift)), carry = h && !lift.dataset.free ? h.w : "", drop = "", typed = 0;
         // Sets that climb in weight each start from the same set last time, not from last time's heaviest.
         var climb = lift.dataset.climb ? lastClimb(exerciseName(lift)) : null, at = 0;
         if (climb && climb.length) { carry = climb[0]; }
@@ -147,7 +147,7 @@
             if (pct) { inp.placeholder = String(pct); if (inp.value !== "") { carry = inp.value; } return; }   // a set percentage of your max
             if (climb && climb.length) { carry = String(Math.max(typed, parseFloat(climb[Math.min(at++, climb.length - 1)]) || 0)); }
             inp.placeholder = carry || "lbs";
-            if (inp.value !== "") { carry = inp.value; typed = Math.max(typed, parseFloat(carry) || 0); }
+            if (inp.value !== "" && !lift.dataset.free) { carry = inp.value; typed = Math.max(typed, parseFloat(carry) || 0); }
             drop = "";
         });
     }

@@ -296,5 +296,11 @@ window.EXERCISE_LIBRARY = [
     {"id":"burpee","n":"Burpee","g":"Full Body","u":"https://youtu.be/wS4OsJ4yzx4","s":3,"r":"8-15","p":"","t":60,"q":"body"},
     {"id":"farmer-s-walk","n":"Farmer's Walk","g":"Full Body","u":"https://youtu.be/Tgi5SNDbBZQ","s":3,"r":"30-60 sec","p":"","t":90,"q":"db"},
     {"id":"kettlebell-swing","n":"Kettlebell Swing","g":"Full Body","u":"https://youtu.be/sSee1htl2Ww","s":3,"r":"12-20","p":"","t":90,"q":"other"},
-    {"id":"squat-jump","n":"Squat Jump","g":"Full Body","u":"https://youtu.be/DeTBwEL4m7s","s":3,"r":"8-15","p":"","t":60,"q":"body"}
+    {"id":"squat-jump","n":"Squat Jump","g":"Full Body","u":"https://youtu.be/DeTBwEL4m7s","s":3,"r":"8-15","p":"","t":60,"q":"body"},
+    {"id":"paused-bench-press","n":"Paused Bench Press","g":"Chest","u":"https://youtu.be/K4BIkKGKy9k","s":3,"r":"3-5","p":"8-9","t":240,"q":"bar","a":["Pause Bench Press"]},
+    {"id":"speed-bench-press","n":"Speed Bench Press","g":"Chest","u":"https://youtu.be/_-Z8NLH8HoY","s":3,"r":"3-5","p":"","t":120,"q":"bar"},
+    {"id":"paused-wide-grip-bench-press","n":"Paused Wide-Grip Bench Press","g":"Chest","u":"https://youtu.be/lTu5YGNA7yY","s":3,"r":"5-8","p":"8-9","t":180,"q":"bar"},
+    {"id":"sumo-block-pull","n":"Sumo Block Pull","g":"Hams & Glutes","u":"https://youtu.be/F6cZbkUOBiI","s":3,"r":"3-5","p":"8-9","t":240,"q":"bar"},
+    {"id":"sumo-deficit-deadlift","n":"Sumo Deficit Deadlift","g":"Hams & Glutes","u":"https://youtu.be/VH3ej0v7zVg","s":3,"r":"3-5","p":"8-9","t":240,"q":"bar"},
+    {"id":"ghr-sit-up","n":"GHR Sit-Up","g":"Core","u":"https://youtu.be/KrGRFmL6-pg","s":3,"r":"8-15","p":"","t":90,"q":"body","a":["GHD Sit-Up"]}
 ];

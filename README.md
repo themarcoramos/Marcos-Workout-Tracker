@@ -74,8 +74,9 @@ Videos open on YouTube and belong to the people who made them, including Jeff Ni
 - `nutrition.html` and `nutrition.js`: the Nutrition page. `fuel.js` has the math, `foods.js` the foods (USDA Standard Reference, release 28) and `diets.js` the guides. Add a guide there and it becomes a choice.
 - `plans.js`: programs with a week-by-week schedule. Add one there and it gets its own pages.
 - `upper-lower.js`: the two Upper Lower programs, written more compactly because every week differs.
+- `dan-green.js`: Dan Green's 10-week strength program, written as percentages.
 - `build.html` and `build.js`: the Build a program page. `builder.js` chooses the exercises, sets and reps. `my-plans.js` turns saved programs into ones `plan.js` can run. `ppl.js`: the Ultimate PPL days as data, generated from its pages.
-- `plan.js`, `plan.html` and `plan-day.html`: show the programs in `plans.js` and `upper-lower.js`.
+- `plan.js`, `plan.html` and `plan-day.html`: show the programs in `plans.js`, `upper-lower.js` and `dan-green.js`.
 - `records.html` and `records.js`: the Records page.
 - `backup.html` and `backup.js`: backup and restore.
 - `exercises.js`: the exercise library the picker uses (name, muscle group, form video, starting sets/reps/RPE/rest). Add or edit entries to change what people can pick from.

@@ -53,12 +53,12 @@
         var at = sets.filter(function (s) { return s.w === w && s.n > 0; });
         if (!at.length) { return null; }
         var e = at.map(function (s) { return parseFloat(s.e); }).filter(function (x) { return x >= 1 && x <= 10; });
-        return { w: w, n: Math.min.apply(null, at.map(function (s) { return s.n; })), best: Math.max.apply(null, at.map(function (s) { return s.n; })), e: e.length ? Math.max.apply(null, e) : null };
+        return { i: at[0].i, w: w, n: Math.min.apply(null, at.map(function (s) { return s.n; })), best: Math.max.apply(null, at.map(function (s) { return s.n; })), e: e.length ? Math.max.apply(null, e) : null };
     }
     function strength(s) { return s.w * (1 + (s.n + (s.e ? 10 - s.e : 1)) / 30); }
     /* past: earlier workouts, oldest first. target: "3–5 reps". goal: [low, high] RPE or null.
        Returns null (nothing useful to say) or { w, n, why, dir } where dir is up, same or down. */
-    function next(name, target, goal, past, now) {
+    function next(name, target, goal, past, now, easy) {   // easy: matches the ids of sets from a planned lighter week
         if (/assisted|stretch/i.test(name)) { return null; }
         var me = WK.clean(name), days = [], loose = [];
         past.forEach(function (r) {
@@ -71,7 +71,7 @@
         if (!days.length) { return null; }
         var d = days[days.length - 1], prev = days[days.length - 2];
         // After an easy week, go by the harder workout before it.
-        if (prev && d.s.w > 0 && d.s.e && d.s.e <= 7 && d.t - prev.t < 35 * DAY_MS && strength(prev.s) > strength(d.s)) { d = prev; }
+        if (prev && d.s.w > 0 && (d.s.e ? d.s.e <= 7 : easy && easy.test(d.s.i)) && d.t - prev.t < 35 * DAY_MS && strength(prev.s) > strength(d.s)) { d = prev; }
         var s = d.s, reps = range(target), rpe = goal ? (goal[0] + goal[1]) / 2 : 8.5, st = step(name), away = Math.floor((now - d.t) / DAY_MS);
         if (!reps) {
             if (!/amrap|failure|max sec/i.test(target)) { return null; }

@@ -16,7 +16,10 @@
      max   which one-rep max a set like "75% of max" goes by (see MAXES in data.js)
      free  true when you pick the weight yourself, with no suggestion, like testing a max
      v     the program's own video, when it isn't the library's
-   phases: which weeks do which days, a note, and that stretch's cardio: [ what, sessions a week ]
+   phases: which weeks do which days, a note, and that stretch's cardio: [ what, sessions a week ]. opt is the number of a day you can skip.
+   cardio: on the program itself, cardio that changes every week: { week: [ [ what, sessions, details ] ] }
+   easy:   on the program, its lighter weeks. On an exercise, the share of the usual weight to suggest (0.9).
+   ref:    on an exercise, the earlier week whose best set it shows. own: replaces the credit line at the bottom.
    guide:  short how-it-works topics. warm: the general warm-up, and warmFor how long it takes. ramp: its own warm-up (see warmups in lift.js).
    Never reuse or renumber an id, week, day or exercise position once someone has logged with it. */
 (function () {

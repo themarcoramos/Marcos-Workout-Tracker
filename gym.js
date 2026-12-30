@@ -45,7 +45,11 @@
             var each = rows.map(function (r) { return r.dataset.pct ? WK.percentOf(k, +r.dataset.pct) : 0; }), steps = each.filter(function (x, i) { return x && each.indexOf(x) === i; });   // each set can have its own weight
             return { w: kg, n: reps ? reps[0] : 0, dir: "same", target: target, need: !kg, why: kg ? Math.round(+row.dataset.pct * 1000) / 10 + "% of your " + lb(of) + " " + own + "max." : "" , steps: kg && steps.length > 1 ? steps : null, all: "Worked out from your " + lb(of) + " " + own + "max." };
         }
-        var s = L.next(DAY.name(lift), target, DAY.parseGoal(rpe && rpe.getAttribute("data-goal")), earlier(), Date.now());
+        var s = L.next(DAY.name(lift), target, DAY.parseGoal(rpe && rpe.getAttribute("data-goal")), earlier(), Date.now(), window.PLAN_EASY);
+        if (s && lift.dataset.easy && s.w > 0 && s.dir !== "down") {   // a planned lighter week
+            var st = L.step(WK.clean(DAY.name(lift))), less = Math.max(st, L.down(s.w * lift.dataset.easy, st));
+            if (less < s.w) { s.w = less; s.dir = "down"; s.n = (L.range(target) || [s.n])[0]; s.why = "This week is easier on purpose, so go about 10% lighter."; }
+        }
         if (s && lift.dataset.climb && s.w > 0) { s.climb = L.climb(s.w, rows.length, L.step(WK.clean(DAY.name(lift)))); if (s.climb[0] === s.w) { s.climb = null; } }   // too light to split into smaller jumps
         if (s) { s.target = target; s.some = rows.some(function (r) { return r.querySelector(".reps").textContent !== target; }); }
         return s;

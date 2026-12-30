@@ -20,7 +20,7 @@ I used to log my workouts in my notes. Notes can store numbers, but they can't t
 - **Plates and warm-ups:** shows which plates go on each side and a warm-up ramp for any weight.
 - **Your notes:** save a note on any exercise, and it shows every time you do it.
 - **Progress:** weekly totals, a workout calendar, sets per muscle, and a chart for every lift (estimated one-rep max, heaviest, total lifted). You can log body weight too.
-- **Scheduled programs:** programs with set weeks, like Ultimate PPL, each with its own tile, progress ring, supersets, drop sets and cardio targets.
+- **Scheduled programs:** programs with set weeks, like Ultimate PPL, each with its own tile, progress ring, supersets, drop sets and cardio targets. **Made for Marco** is my own: 12 weeks with an optional extra day each week and a walk-to-run plan.
 - **Home page:** the program you're on, with a barbell that gains a plate for each workout you finish that week, and your next workout one tap away.
 - **Build a program:** answer a few questions and get weeks of workouts made for your goal, days, equipment and time, or mix days from any of the programs. Everything can be changed.
 - **Exercise library:** 291 exercises, each with a form video, filtered by muscle or equipment.
@@ -77,7 +77,8 @@ Videos open on YouTube and belong to the people who made them, including Jeff Ni
 - `dan-green.js`: Dan Green's 10-week strength program, written as percentages.
 - `index.html`: the home page, with your current program. `programs.html`: the list of every program.
 - `build.html` and `build.js`: the Build a program page. `builder.js` chooses the exercises, sets and reps. `my-plans.js` turns saved programs into ones `plan.js` can run. `ppl.js`: the Ultimate PPL days as data, generated from its pages.
-- `plan.js`, `plan.html` and `plan-day.html`: show the programs in `plans.js`, `upper-lower.js` and `dan-green.js`.
+- `made-for-marco.js`: my own 12-week program for glutes, arms, strength and cardio, built from ideas in the others.
+- `plan.js`, `plan.html` and `plan-day.html`: show the programs in `plans.js`, `upper-lower.js`, `dan-green.js` and `made-for-marco.js`.
 - `records.html` and `records.js`: the Records page.
 - `history.js`: looking back at a finished workout and correcting it, for Progress and Records.
 - `backup.html` and `backup.js`: backup and restore.

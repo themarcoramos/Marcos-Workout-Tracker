@@ -19,7 +19,7 @@
    phases: which weeks do which days, a note, and that stretch's cardio: [ what, sessions a week ]. opt is the number of a day you can skip.
    cardio: on the program itself, cardio that changes every week: { week: [ [ what, sessions, details ] ] }
    easy:   on the program, its lighter weeks. On an exercise, the share of the usual weight to suggest (0.9).
-   group:  one of several versions of a program, like 3 to 6 days a week. auto and ladder on an exercise: see sbs.js.
+   group:  one of several versions of a program, like 3 to 6 days a week, with one tile and a switch between them. id "sbs" goes in the Stronger By Science folder. auto and ladder on an exercise: see sbs.js.
    ref:    on an exercise, the earlier week whose best set it shows. own: replaces the credit line at the bottom.
    guide:  short how-it-works topics. warm: the general warm-up, and warmFor how long it takes. ramp: its own warm-up (see warmups in lift.js).
    Never reuse or renumber an id, week, day or exercise position once someone has logged with it. */

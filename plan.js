@@ -168,12 +168,12 @@
         var all = versions(p), last = WK.readJSON("lastDay"), m = /[?&]p=([a-z0-9]+)&/.exec(last && String(last.href) || "");
         return all.filter(function (x) { return m && m[1] === x.id; })[0] || all.filter(function (x) { return WK.planLogged(x.id); })[0] || all.filter(function (x) { return x.group.days === 4; })[0];
     }
-    function programTile(p) { return tile("plan.html?p=" + p.id, 'data-scope="plan" data-ref="' + p.id + '" data-days="' + (p.phases[0].days.length - (p.phases[0].opt ? 1 : 0)) + '"', p.group ? p.group.n : p.n, p.sub); }
+    function programTile(p) { return tile("plan.html?p=" + p.id, 'data-scope="plan" data-ref="' + p.id + '" data-days="' + (p.phases[0].days.length - (p.phases[0].opt ? 1 : 0)) + '"', p.group ? p.group.n : p.n, p.group && p.group.id !== "sbs" && !WK.planLogged(p.id) ? p.group.sub : p.sub); }
 
     // ---------- home page ----------
     var home = document.querySelector('.tile[data-scope="program"]');
     if (home) {
-        var solo = PLANS.filter(function (p) { return !p.group; }), heads = PLANS.filter(function (p) { return p.group && versions(p)[0] === p; }), box = home.parentNode, front = document.getElementById("current");
+        var first = PLANS.filter(function (p) { return !p.group || versions(p)[0] === p; }), heads = first.filter(function (p) { return p.group && p.group.id === "sbs"; }), solo = first.filter(function (p) { return heads.indexOf(p) < 0; }).map(function (p) { return p.group ? pickOne(p) : p; }), box = home.parentNode, front = document.getElementById("current");
         if (!front && param("g") === "sbs") {   // the Stronger By Science folder
             home.remove(); document.querySelector('[aria-label="Build a program"]').remove();
             var h1 = document.querySelector(".hero h1"), link = document.querySelector(".back-link"); h1.textContent = "Stronger By Science"; document.title = "Stronger By Science | Marco's Training";
@@ -269,7 +269,8 @@
             wireCardio();
             return;
         }
-        if (p.group) { var out = document.querySelector(".back-link"); out.href = "programs.html?g=" + p.group.id; out.lastChild.textContent = "Stronger By Science"; setTitle(p.group.n); }
+        if (p.group) { setTitle(p.group.n); }
+        if (p.group && p.group.id === "sbs") { var out = document.querySelector(".back-link"); out.href = "programs.html?g=sbs"; out.lastChild.textContent = "Stronger By Science"; }
         document.getElementById("plan").innerHTML = '' + (p.about ? '<p class="hero-lede">' + esc(p.about) + '</p>' : "") + (p.group ? '<h2 class="section-title">Days a week</h2><nav class="days-pick" aria-label="Days a week">' + versions(p).map(function (v) { return '<a href="plan.html?p=' + v.id + '"' + (v === p ? ' aria-current="page"' : "") + ' aria-label="' + v.group.days + ' days a week">' + v.group.days + '</a>'; }).join("") + '</nav>' : "") + (p.max ? maxForm(p) : "") +
             p.phases.map(function (f) {
                 var html = "";
@@ -353,7 +354,7 @@
         return top ? "Week " + k + " best: " + top[0] + " lb × " + top[1] : "";
     }
     function lift(ex, x) {
-        var auto = ex.max && p.group ? moved(p, w, d, x) : null, give = ex.give && ex.give.w > 0 ? ex.give : null;
+        var auto = ex.max && p.group && p.group.id === "sbs" ? moved(p, w, d, x) : null, give = ex.give && ex.give.w > 0 ? ex.give : null;
         var id = base(p, w, d) + "ex" + (x + 1), now = pick(ex, x), pair = ex["with"], all = rows(base(p, w, d), x, ex);
         var opts = [ex.n].concat(ex.u || []);
         function option(n) { return '<option value="' + esc(n) + '" data-url="' + esc(n === ex.n && ex.v || video(n)) + '"' + (n === now ? " selected" : "") + '>' + esc(n) + '</option>'; }

@@ -11,7 +11,7 @@
     function find(id) { return PLANS.filter(function (p) { return p.id === id; })[0] || null; }
     function param(k) { var m = new RegExp("[?&]" + k + "=([a-z0-9]+)").exec(location.search); return m ? m[1] : ""; }
     function phaseOf(p, w) { return p.phases.filter(function (f) { return w >= f.from && w <= f.to; })[0] || null; }
-    function dayOf(p, w, d) { var f = phaseOf(p, w), k = f && f.days[d - 1]; var x = k ? p.days[k + "-" + w] || p.days[k] : null; return x && x.live ? live(p, w, d, x) : x; }   // "d1-4" is d1 in week 4, when weeks differ
+    function dayOf(p, w, d) { var f = phaseOf(p, w), k = f && f.days[d - 1]; var x = k ? p.days[k + "-" + w] || p.days[k] : null; if (x && x.alt && WK.get("pl:test:" + p.id) === "max") { x = x.alt; } return x && x.live ? live(p, w, d, x) : x; }   // "d1-4" is d1 in week 4, when weeks differ
     function base(p, w, d) { return "pl-" + p.id + "-w" + w + "-d" + d + "-"; }
     function href(p, w, d) { return "plan-day.html?p=" + p.id + "&w=" + w + "&d=" + d; }
     // [ [ field id without its ending, set ], ... ] for one exercise
@@ -263,10 +263,12 @@
             var g = phaseOf(p, only);
             if (!g) { lost(); return; }
             var up = document.querySelector(".back-link"); up.href = "plan.html?p=" + p.id; up.lastChild.textContent = "Weeks";
-            document.getElementById("plan").innerHTML = '<nav class="tiles" aria-label="Workouts">' + g.days.map(function (k, i) {
+            var pickTest = p.test && p.test.week === only ? p.test : null, chosen = WK.get("pl:test:" + p.id) === "max" ? "max" : "reps";
+            document.getElementById("plan").innerHTML = (pickTest ? '<h2 class="section-title">How do you want to test?</h2><p class="section-note">' + esc(pickTest.say) + '</p><div class="days-pick" role="group" aria-label="How do you want to test?">' + pickTest.on.map(function (o) { return '<button type="button" data-test="' + o[0] + '" aria-pressed="' + (o[0] === chosen) + '">' + esc(o[1]) + '</button>'; }).join("") + '</div>' : "") + '<nav class="tiles" aria-label="Workouts">' + g.days.map(function (k, i) {
                 return tile(href(p, only, i + 1), 'data-scope="plan-week" data-ref="' + p.id + '" data-week="' + only + '" data-day="' + (i + 1) + '"', "Day " + (i + 1) + ": " + dayOf(p, only, i + 1).n, g.opt === i + 1 ? "Optional, skip it any time" : (dayOf(p, only, i + 1).twist || [""])[0]);
             }).join("") + '</nav>' + (p.instead ? '<nav class="tiles" aria-label="Bodyweight option"><a class="tile" href="' + p.instead[0] + '"><span class="tile-icon">' + CARD + '</span><span class="tile-title">' + esc(p.instead[1]) + '</span><span class="tile-sub">' + esc(p.instead[2]) + '</span></a></nav>' : "") + (p.cardio ? cardioList(p, only, g) : "");
             wireCardio();
+            document.querySelectorAll("[data-test]").forEach(function (b) { b.addEventListener("click", function () { WK.put("pl:test:" + p.id, b.getAttribute("data-test")); location.reload(); }); });
             return;
         }
         if (p.group) { setTitle(p.group.n); }

@@ -80,7 +80,7 @@
             return;
         }
         if (s.steps) { s.why = s.all; }
-        var what = s.steps ? s.steps.slice(0, -1).map(WK.commas).join(", ") + ", then " + lb(s.steps[s.steps.length - 1]) : s.climb ? s.climb.slice(0, -1).map(WK.commas).join(", ") + ", then " + lb(s.w) + (s.dir === "up" ? "" : " × " + s.n) : s.every ? lb(s.w) + " on every set" : s.w > 0 && s.some ? lb(s.w) + " on the sets of " + s.target.replace(/\s*reps?$/, "") : s.w > 0 ? (s.dir === "up" ? lb(s.w) + " for " + s.target : lb(s.w) + " × " + s.n) : s.n + (/sec/i.test(s.target) ? " seconds" : " reps");
+        var what = s.steps ? s.steps.slice(0, -1).map(WK.commas).join(", ") + ", then " + lb(s.steps[s.steps.length - 1]) : s.climb ? s.climb.slice(0, -1).map(WK.commas).join(", ") + ", then " + lb(s.w) + (s.dir === "up" ? "" : " × " + s.n) : s.every ? lb(s.w) + " on every set" : s.w > 0 && s.some ? lb(s.w) + " on the sets of " + s.target.replace(/\s*reps?$/, "") : s.w > 0 ? (s.dir === "up" ? lb(s.w) + " for " + s.target : lb(s.w) + (s.n ? " × " + s.n : ", as many reps as you can")) : s.n + (/sec/i.test(s.target) ? " seconds" : " reps");
         box.innerHTML = '<span class="next-main"><strong>Try ' + esc(what) + '</strong><span>' + esc(s.why) + '</span></span>' +
             (s.w > 0 ? '<button type="button" class="mini-btn" data-use="' + s.w + '" aria-label="Use ' + esc(lb(s.w)) + '">Use</button>' : "");
     }

@@ -11,6 +11,7 @@
      custom:*, cu-*        Design your own program (see custom.js)
      pl-<program>-*        the other programs in plans.js: same fields, plus cardio ticks
      pl:run:<program>      how many times that program has been restarted
+     pl:test:<program>     which test you picked for its last week: reps or max
      pl:max                one-rep maxes for programs that use a percentage: { squat, bench, deadlift, press, ... } (see MAXES)
      note:<exercise>       your own note for an exercise
      body:log              body weight entries: [ { t, w } ]
@@ -50,7 +51,7 @@
     var PPL_FIELD = /^(?:p\d+(?:w\d+)?d\d+-|w\d+-(?:d\d+-)?|d\d+-)?(?:ex\d+-(?:sub|(?:warm\d?|work\d+)-(?:w|reps|rpe|done|off))|sub-[a-z0-9-]+)$/;
     var OWN_FIELD = /^cu-[A-Za-z0-9]{1,32}-\d+-[A-Za-z0-9]{1,32}-(?:sub|w\d+-(?:w|reps|rpe|done|off))$/;
     var PLAN_FIELD = /^pl-[a-z0-9]{1,16}-w\d+-d\d+-(?:ex\d+-(?:sub|(?:warm|work|more|back)\d+-(?:w|reps|rpe|done|off))|cardio\d+-done)$/;
-    var PLAIN = /^(?:ppl:run|pl:run:[a-z0-9]{1,16}|custom:sess:[A-Za-z0-9]{1,32})$/;
+    var PLAIN = /^(?:ppl:run|pl:(?:run|test):[a-z0-9]{1,16}|custom:sess:[A-Za-z0-9]{1,32})$/;
     var OBJECT = /^(?:lastDay$|pr:base$|custom:program$|pl:max$|opts$|card:(?:now|opts)$|nu:(?:profile|eat|shop)$|nu:(?:day|plan):\d{4}-\d\d-\d\d$|hist:|wk:)/;
     var LIST = /^(?:my:plans|custom:(?:exercises|log)|body:log|nu:foods|nu:meals)$/;
     var NOTE = /^note:./, NOTE_MAX = 500;

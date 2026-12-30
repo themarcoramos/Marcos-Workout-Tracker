@@ -22,6 +22,7 @@
    group:  one of several versions of a program, like 3 to 6 days a week, with one tile and a switch between them. id "sbs" goes in the Stronger By Science folder. auto and ladder on an exercise: see sbs.js.
    ref:    on an exercise, the earlier week whose best set it shows. own: replaces the credit line at the bottom.
    guide:  short how-it-works topics. warm: the general warm-up, and warmFor how long it takes. ramp: its own warm-up (see warmups in lift.js).
+   test:   the week you test in, when there are two ways to do it. The other way is alt on each of that week's days.
    Never reuse or renumber an id, week, day or exercise position once someone has logged with it. */
 (function () {
     "use strict";

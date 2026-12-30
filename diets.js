@@ -85,6 +85,27 @@ window.DIETS = [
         ]
     },
     {
+        id: "powerbuilding", n: "Powerbuilding 3.0", by: "Based on Jeff Nippard's 10-week strength program",
+        big: null, build: 1.15, protein: [2, 2.2], water: { m: 104, f: 72 },
+        around: [
+            ["Before", "A normal meal 1 to 3 hours ahead", "Include some protein and carbs. Heavy singles go badly on an empty stomach."],
+            ["After", "20–40 g protein", "At your next meal is fine."]
+        ],
+        tips: [
+            "Finish losing fat before you start this one if you can. Eating less than you burn holds your strength back.",
+            "Staying at maintenance works too. Your lifts will still go up, just not as fast.",
+            "Losing fat anyway? Do it with food first, and keep your protein high so you can hold on to muscle.",
+            "Go easy on cardio: 1 to 4 easy sessions of 20 to 30 minutes a week. Hard intervals once or twice at most.",
+            "In your first year or two of lifting, half a pound to a pound of muscle a month is a good pace. After that it's a quarter to half a pound. It's about half that for women.",
+            "Check your progress every 4 to 6 weeks with a photo and a waist measurement. Lifts going up while your waist stays put is a good sign."
+        ],
+        changed: [
+            ["Calories", "The program says to eat at maintenance or, ideally, 20 to 25% above it. Ultimate PPL says 10 to 20%, and a bigger surplus mostly adds fat once you're experienced. For Build muscle, this uses 15%."],
+            ["Protein", "The program gives 0.8 to 1 gram per pound. This uses about 0.9, or 1 if you're losing fat. At higher body weights it goes by a leaner weight, so it doesn't overshoot."],
+            ["Meals and water", "The program doesn't cover meal timing or water, so those parts follow general guidelines."]
+        ]
+    },
+    {
         id: "cbumchest", n: "Thicc and Joocy Chest", by: "Based on Chris Bumstead's chest program",
         big: { label: "Chest day", groups: ["Chest"], boost: 0.15 }, water: 128,
         around: [

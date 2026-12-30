@@ -60,7 +60,7 @@
         return { ease: true, percent: bar && a.exp !== "new" && a.goal === "strength", climb: a.gear !== "n" && a.exp !== "new" && a.goal === "both", low: a.exp !== "new" && a.goal === "keep" || pro && a.goal === "muscle" && a.time <= 30,
             twist: false, extras: a.gear !== "n" && a.exp !== "new" && a.goal === "muscle", supers: a.time <= 45 && a.goal !== "strength", rotate: a.exp !== "new" && a.weeks > 4 };
     }
-    // The short set of questions: your goal, days, time, experience, and whether to mix methods. The rest follows from those.
+    // The short set of questions: your goal, days, weeks, time, experience, and whether to mix methods. The rest follows from those.
     function quick(a) {
         var s = suggest(a), mix = a.vary !== "same" && can("twist", a), bar = a.gear === "g" || a.gear === "h";
         s.twist = mix;
@@ -120,7 +120,7 @@
         if (role !== "main" && how.rotate) { var alt = others.filter(function (o) { return !week[o] && TIMED.test(o) === TIMED.test(n) && body(o) === body(n); })[0]; if (alt) { e.b = alt; if (body(alt)) { e.bo = 1; } } }
         return e;
     }
-    /* a: { goal muscle|strength|both|keep, days 2-6, time 30|45|60|75|120 (no limit), exp new|mid|adv, gear g|h|d|n, focus [up to 2], easy [s b k e], weeks 4|8|12, split, how, seed } */
+    /* a: { goal muscle|strength|both|keep, days 2-6, time 30|45|60|75|120 (no limit), exp new|mid|adv, gear g|h|d|n, focus [up to 2], easy [s b k e], weeks 4|6|8|10|12, split, how, seed } */
     function build(answers) {
         var a = {}, k; for (k in answers) { a[k] = answers[k]; }
         a.easy = a.easy || []; a.focus = a.focus || []; a.shake = a.seed ? 3.5 : 0;

@@ -46,6 +46,13 @@
     }
 
     // ---------- days the app designed ----------
+    // How the weeks split into blocks. A 3-week block skips the second of the four steps, so every program ends on its hardest week.
+    var BLOCKS = { 4: [4], 6: [3, 3], 8: [4, 4], 10: [4, 3, 3], 12: [4, 4, 4] };
+    function place(weeks, w) {   // week w is step i (0 to 3) of block b (from 0), which runs from week a to week z
+        var all = BLOCKS[weeks], b = 0, a = 1;
+        while (w >= a + all[b]) { a += all[b++]; }
+        return { b: b, a: a, z: a + all[b] - 1, i: all[b] === 3 && w > a ? w - a + 1 : w - a };
+    }
     // Effort by week of a 4-week block: eases in, then builds. Beginners stay a rep or so further from failure.
     var EFFORT = {
         main: [["6–7", "7", "7–8", "8"], ["7", "7–8", "8", "8–9"]], acc: [["7", "7–8", "8", "8–9"], ["7–8", "8", "8–9", "9"]], iso: [["7–8", "8", "8–9", "9"], ["8", "8–9", "9", "9–10"]]
@@ -75,7 +82,7 @@
         var list, was = [], n = def.days.length, at = 0, k;
         function same(from) { for (var c = 0, x = 0; x < n; x++) { if (list[(from + x) % list.length] === was[x]) { c++; } } return c; }
         for (k = 1; k <= w; k++) {
-            list = ((k - 1) % 4 === 0 || def.exp === "new" ? EASY : TOUGH).filter(function (x) { return x !== "supers" || !def.how.supers; });
+            list = (place(def.weeks, k).i === 0 || def.exp === "new" ? EASY : TOUGH).filter(function (x) { return x !== "supers" || !def.how.supers; });
             var start = k === 1 ? 0 : at, best = start;
             for (var y = 1; y < list.length && same(best); y++) { if (same(start + y) < same(best)) { best = start + y; } }
             was = []; for (y = 0; y < n; y++) { was.push(list[(best + y) % list.length]); }
@@ -111,7 +118,7 @@
     }
     var TT = { 120: "1–2", 180: "2–3", 240: "3–4" }, DROPS = /Raise|Curl|Fly|Pec Deck|Pushdown|Pressdown|Extension$|Abduction|Kickback/, STRETCH = /Leg Curl|Calf|Toe Press|Leg Extension/;
     function designed(def, day, w) {
-        var how = def.how || {}, b = Math.floor((w - 1) / 4), i = (w - 1) % 4, pro = def.exp === "new" ? 0 : 1, last = b === Math.ceil(def.weeks / 4) - 1, extras = 0;
+        var how = def.how || {}, at = place(def.weeks, w), b = at.b, i = at.i, pro = def.exp === "new" ? 0 : 1, extras = 0;
         var names = day.ex.map(function (e) { return b % 2 && how.rotate && e.b ? e.b : e.x; });
         var out = { n: day.n, ex: day.ex.map(function (e, x) {
             var n = names[x], role = EFFORT[e.r] ? e.r : "acc", pct = how.percent && role === "main" && MAX[n] && !how.low, s = [], sets = Math.max(1, Math.min(8, e.k || 3)), timed = /sec/.test(e.g), body = !!(n === e.x ? e.o : e.bo);
@@ -145,13 +152,13 @@
     // ---------- a saved program as one plan.js can run ----------
     var WHY = {
         twist: ["A different twist each workout", "most of your programs", "Your main lifts stay steady so you can see them grow. The smaller ones use a method from one of your programs, and it changes from workout to workout. In the second block, barbell lifts that go by your max switch to one heavy set, then lighter ones."],
-        ease: ["Build up, then ease off", "Women's Foundations and Upper Lower", "Each 4-week block starts comfortable and gets harder every week. The next block starts easier again, so you recover."],
+        ease: ["Build up, then ease off", "Women's Foundations and Upper Lower", "Each 3 or 4-week block starts comfortable and gets harder every week. The next block starts easier again, so you recover."],
         percent: ["Percent of your max", "Upper Lower", "Your biggest barbell lifts use a set share of your one-rep max, so the weight is worked out for you."],
         climb: ["Weights that climb", "the 10 Week Men's Program", "On bigger lifts you add weight each set. The last set is the heaviest, with the fewest reps."],
         low: ["Fewer sets, all out", "The Min-Max Program", "Only 2 sets of most exercises, taken to failure or a rep short. On barbell squats and presses, stop when you're sure you have none left, and use safeties."],
         extras: ["Finishers on the last set", "Thicc and Joocy Chest and Min-Max", "In the harder weeks, a couple of small exercises end with a drop set or partial reps."],
         supers: ["Supersets", "Upper Lower and Thicc and Joocy Chest", "Smaller exercises are done in pairs, one right after the other, to save time."],
-        rotate: ["New exercises halfway", "Women's Foundations and Upper Lower", "Smaller exercises change every 4 weeks. The main lifts stay, so you can see them grow."]
+        rotate: ["New exercises halfway", "Women's Foundations and Upper Lower", "Smaller exercises change with each new block, every 3 or 4 weeks. The main lifts stay, so you can see them grow."]
     };
     function guide(def, own) {
         var out = [], how = def.how || {}, from = own.filter(function (s, i) { return own.indexOf(s) === i; });
@@ -171,9 +178,9 @@
             def.days.forEach(function (d, i) { var x = day(def, d, w); if (x) { days["d" + (i + 1) + "-" + w] = x; x.ex.forEach(function (e) { if (e.max && max.indexOf(e.max) < 0) { max.push(e.max); } }); } });
         }
         def.days.forEach(function (d) { if (d.from) { own.push(d.from); } });
-        for (w = 1; w <= def.weeks; w += 4) {
-            var to = Math.min(def.weeks, w + 3);
-            phases.push({ n: "Weeks " + w + " to " + to, from: w, to: to, days: keys, note: own.length === def.days.length ? "" : w === 1 ? (how.ease ? "Start lighter than you think. It gets harder each week." : "") : [how.ease ? "Eases off in week " + w + ", then builds again." : "", how.rotate ? "Some exercises change." : "", how.twist && how.percent && max.length && (w - 1) / 4 % 2 ? "Your big barbell lifts switch to one heavy set, then lighter ones." : ""].filter(Boolean).join(" ") });
+        for (w = 1; w <= def.weeks; w = to + 1) {
+            var at = place(def.weeks, w), to = at.z;
+            phases.push({ n: "Weeks " + w + " to " + to, from: w, to: to, days: keys, note: own.length === def.days.length ? "" : w === 1 ? (how.ease ? "Start lighter than you think. It gets harder each week." : "") : [how.ease ? "Eases off in week " + w + ", then builds again." : "", how.rotate ? "Some exercises change." : "", how.twist && how.percent && max.length && at.b % 2 ? "Your big barbell lifts switch to one heavy set, then lighter ones." : ""].filter(Boolean).join(" ") });
         }
         var by = own.filter(function (s, i) { return own.indexOf(s) === i; }).map(source).filter(Boolean);
         return {
@@ -181,10 +188,10 @@
             max: max.length ? Object.keys(WK.MAXES).filter(function (k) { return max.indexOf(k) >= 0; }) : null, guide: guide(def, own), warmFor: "5 min", warm: ["5 minutes of easy cardio, enough to feel warm", "A few slow reps of your first exercise with no weight or an empty bar"]
         };
     }
-    function valid(d) { return d && typeof d === "object" && /^my[a-z0-9]{1,14}$/.test(d.id) && typeof d.n === "string" && [4, 8, 12].indexOf(d.weeks) >= 0 && Array.isArray(d.days) && d.days.length > 0 && d.days.length <= 7 && d.days.every(function (x) { return x && (x.from ? !!source(x.from) && x.d >= 1 && !!source(x.from).days[x.d - 1] : Array.isArray(x.ex) && x.ex.length > 0 && x.ex.every(function (e) { return e && typeof e.x === "string"; })); }); }
+    function valid(d) { return d && typeof d === "object" && /^my[a-z0-9]{1,14}$/.test(d.id) && typeof d.n === "string" && BLOCKS.hasOwnProperty(d.weeks) && Array.isArray(d.days) && d.days.length > 0 && d.days.length <= 7 && d.days.every(function (x) { return x && (x.from ? !!source(x.from) && x.d >= 1 && !!source(x.from).days[x.d - 1] : Array.isArray(x.ex) && x.ex.length > 0 && x.ex.every(function (e) { return e && typeof e.x === "string"; })); }); }
     function all() { var x = WK.readJSON("my:plans"); return (Array.isArray(x) ? x : []).filter(valid); }
     function put(list) { if (!list.length) { WK.drop("my:plans"); return true; } return WK.put("my:plans", JSON.stringify(list)); }
     var saved = all().map(compile);
     window.PLANS = saved.concat(PLANS);   // yours come first
-    window.MINE = { all: all, get: function (id) { return all().filter(function (d) { return d.id === id; })[0] || null; }, put: put, compile: compile, day: day, dayName: dayName, sources: sources, source: source, sourceDay: sourceDay, WHY: WHY, CUES: CUES };
+    window.MINE = { BLOCKS: BLOCKS, all: all, get: function (id) { return all().filter(function (d) { return d.id === id; })[0] || null; }, put: put, compile: compile, day: day, dayName: dayName, sources: sources, source: source, sourceDay: sourceDay, WHY: WHY, CUES: CUES };
 })();

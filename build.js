@@ -16,19 +16,20 @@
         ["gear", "What can you use?", [["g", "Full gym"], ["h", "Barbell and rack"], ["d", "Dumbbells and bench"], ["n", "No equipment"]]],
         ["focus", "Anything to focus on?", Object.keys(B.FOCUS).map(function (f) { return [f, f]; }), "Pick up to two, or none."],
         ["easy", "Anything to go easy on?", [["s", "Shoulders"], ["b", "Lower back"], ["k", "Knees"], ["e", "Elbows and wrists"]], "Leaves out the exercises that usually load it most. It isn't treatment, so get pain checked."],
-        ["weeks", "How many weeks?", [[4, "4"], [8, "8"], [12, "12"]]],
+        ["weeks", "How many weeks?", Object.keys(M.BLOCKS).map(function (w) { return [+w, w]; })],
         ["split", "How should it be split?", []]
     ];
     var QUICK = [
         ["goal", "What do you want most?", [["strength", "Get stronger"], ["muscle", "Build muscle"], ["both", "Both"], ["keep", "Keep muscle, lose fat"]]],
         ["days", "How many days a week?", ASK[1][2]],
+        ["weeks", "How many weeks?", ASK[7][2]],
         ["time", "How long can you stay?", [[120, "As long as it takes"], [60, "About an hour"], [45, "45 min"]]],
         ["exp", "How long have you been lifting?", ASK[3][2]],
         ["vary", "How should it feel?", [["mix", "Mix it up"], ["same", "Keep it steady"]], "Mix it up gives most workouts a different method from your programs, like drop sets, supersets or climbing weights. Your main lifts stay steady."]
     ];
     function setup() {   // what the short version takes for granted
         var easy = a.easy.map(function (k) { return ASK[6][2].filter(function (o) { return o[0] === k; })[0][1].toLowerCase(); });
-        return ASK[4][2].filter(function (o) { return o[0] === a.gear; })[0][1] + ", " + a.weeks + " weeks" + (a.focus.length ? ", extra " + a.focus.join(" and ").toLowerCase() : "") + (easy.length ? ", easy on " + easy.join(" and ") : "") + ".";
+        return ASK[4][2].filter(function (o) { return o[0] === a.gear; })[0][1] + (a.focus.length ? ", extra " + a.focus.join(" and ").toLowerCase() : "") + (easy.length ? ", easy on " + easy.join(" and ") : "") + ".";
     }
     function ask(q) { return '<h2 class="ask-q">' + q[1] + '</h2>' + (q[3] ? '<p class="section-note">' + q[3] + '</p>' : "") + chips(q[0], q[2]); }
     function settings() { return how || B.suggest(a); }
@@ -42,7 +43,7 @@
         var s = settings(), may = B.splits(a.days, a.gear);
         if (may.indexOf(a.split) < 0) { a.split = ""; }
         $("ask").innerHTML = '<div class="chip-row three" role="group" aria-label="How to build it">' + [["quick", "Quick"], ["app", "Detailed"], ["mix", "Mix days"]].map(function (m) { return '<button type="button" class="pick-chip" data-mode="' + m[0] + '" aria-pressed="' + (mode === m[0]) + '">' + m[1] + '</button>'; }).join("") + '</div>' +
-            (mode === "quick" ? '<p class="section-note">Five questions, and the app takes the best parts of your programs from there.</p>' + QUICK.map(ask).join("") +
+            (mode === "quick" ? '<p class="section-note">Six questions, and the app takes the best parts of your programs from there.</p>' + QUICK.map(ask).join("") +
                 '<p class="section-note setup">Set up for: ' + esc(setup()) + ' You can change that in Detailed.</p><div class="day-actions"><button type="button" class="btn" id="go">Build my program</button></div>'
                 : mode === "mix" ? '<p class="section-note">Choose days from any of your programs and put them in one week. Each day follows its own program from week to week.</p><h2 class="ask-q">How many weeks?</h2>' + chips("weeks", ASK[7][2]) + '<div class="day-actions"><button type="button" class="btn" id="go">Choose days</button></div>'
                 : ASK.map(function (q) {
@@ -96,7 +97,7 @@
         var arrow = function (dir, off) { return '<button type="button" class="icon-btn" data-move="' + i + "," + dir + '"' + (off ? " disabled" : "") + ' aria-label="Move day ' + (i + 1) + (dir < 0 ? " up" : " down") + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (dir < 0 ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6") + '"/></svg></button>'; };
         return '<section class="mine build-day"><div class="build-top"><div class="row-main"><h2>Day ' + (i + 1) + ": " + esc(M.dayName(d)) + '</h2><span class="row-sub">' + (from ? "From " + esc(from.n) + ", about " : "About ") + long + ' min' + (tw ? '. Week 1 twist: ' + esc(tw[0].toLowerCase()) : '') + '</span></div><span class="ex-move">' + arrow(-1, i === 0) + arrow(1, i === def.days.length - 1) + '</span></div><ul class="log-list">' +
             (d.from ? first.ex.map(function (e) { return '<li><span class="row-main"><span class="log-name">' + esc(e.n) + '</span></span><span class="log-meta">' + (e.s[0][0] === "hold" ? "Stretch" : sets(e.s.filter(function (s) { return s[0] === "work" || s[0] === "back"; }).length)) + '</span></li>'; }).join("")
-                : d.ex.map(function (e, x) { return '<li class="' + (e.w ? "in-pair" + e.w : "") + '"><button type="button" class="as-row build-row" data-ex="' + i + "," + x + '"><span class="row-main"><span class="log-name">' + esc(e.x) + '</span><span class="row-sub">' + (e.w === 1 ? "Superset with the next one" : e.b && def.how.rotate && def.weeks > 4 ? "Then " + esc(e.b) + " from week 5" : "") + '</span></span><span class="log-meta">' + e.k + " × " + esc(e.g) + '</span></button></li>'; }).join("")) +
+                : d.ex.map(function (e, x) { return '<li class="' + (e.w ? "in-pair" + e.w : "") + '"><button type="button" class="as-row build-row" data-ex="' + i + "," + x + '"><span class="row-main"><span class="log-name">' + esc(e.x) + '</span><span class="row-sub">' + (e.w === 1 ? "Superset with the next one" : e.b && def.how.rotate && def.weeks > 4 ? "Then " + esc(e.b) + " from week " + (M.BLOCKS[def.weeks][0] + 1) : "") + '</span></span><span class="log-meta">' + e.k + " × " + esc(e.g) + '</span></button></li>'; }).join("")) +
             '</ul><div class="mine-actions">' + (d.from ? "" : '<button type="button" class="mini-btn" data-addex="' + i + '">+ Exercise</button>') + '<button type="button" class="mini-btn danger" data-delday="' + i + '">Remove day</button></div></section>';
     }
     function drawEdit() {

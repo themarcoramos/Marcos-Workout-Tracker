@@ -36,7 +36,7 @@
         var p = PLANS.filter(function (x) { return x.id === id && !x.mine; })[0];
         return p ? { id: id, n: p.n, by: p.by, weeks: p.mix || p.phases[p.phases.length - 1].to, days: p.phases[0].days.map(function (k) { return (p.days[k + "-1"] || p.days[k]).n; }), max: p.max, p: p } : null;
     }
-    function sources() { return ["ppl"].concat(PLANS.filter(function (p) { return !p.mine; }).map(function (p) { return p.id; })).map(source).filter(Boolean); }
+    function sources() { return ["ppl"].concat(PLANS.filter(function (p) { return !p.mine && !p.nomix; }).map(function (p) { return p.id; })).map(source).filter(Boolean); }
     function sourceDay(id, d, w) {   // the workout that program does on its day d in week w. Past its last week, it starts over.
         var s = source(id); if (!s || !s.days[d - 1]) { return null; }
         w = (w - 1) % s.weeks + 1;

@@ -760,3 +760,6 @@ a.mini-btn { display: inline-flex; align-items: center; justify-content: center;
     .lift .yt-btn svg { display: none; }
     .lift-meta { gap: 2px 6px; }
 }
+.days-pick { display: flex; gap: 8px; margin-top: 10px; }
+.days-pick a { flex: 1; min-height: 48px; display: grid; place-items: center; border-radius: 10px; background: var(--card); color: var(--text); text-decoration: none; font-family: var(--font-num); font-weight: 700; font-size: 20px; }
+.days-pick a[aria-current] { background: var(--text); color: var(--bg); }

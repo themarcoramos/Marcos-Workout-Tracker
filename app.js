@@ -163,7 +163,7 @@
                 drop = inp.value || less;
                 return;
             }
-            var set = inp.closest(".set"), pct = set.dataset.pct && lift.dataset.maxfor === exerciseName(lift) ? WK.percentOf(lift.dataset.max, +set.dataset.pct) : 0;
+            var set = inp.closest(".set"), pct = set.dataset.pct && lift.dataset.maxfor === exerciseName(lift) ? WK.percentFor(lift, +set.dataset.pct) : 0;
             if (pct) { inp.placeholder = String(pct); if (inp.value !== "") { carry = inp.value; } return; }   // a set percentage of your max
             if (climb && climb.length) { carry = String(Math.max(typed, parseFloat(climb[Math.min(at++, climb.length - 1)]) || 0)); }
             inp.placeholder = carry || "lbs";
@@ -918,7 +918,7 @@
             return;
         }
         var own = tile('[data-scope="custom"]'); own.hidden = own === mine;   // already shown above
-        document.querySelector("[data-programs]").textContent = plural(tiles.length, "program") + ", or build your own";
+        document.querySelector("[data-programs]").textContent = plural(+list.getAttribute("data-count") || tiles.length, "program") + ", or build your own";
 
         function put(q, text) { var e = rack.querySelector(q); e.textContent = text; e.hidden = !text; }
         var now = document.getElementById("now"), btn = document.getElementById("resume"), show = go || was;

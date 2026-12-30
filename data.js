@@ -11,7 +11,7 @@
      custom:*, cu-*        Design your own program (see custom.js)
      pl-<program>-*        the other programs in plans.js: same fields, plus cardio ticks
      pl:run:<program>      how many times that program has been restarted
-     pl:max                one-rep maxes for programs that use a percentage: { squat, bench, deadlift, press }
+     pl:max                one-rep maxes for programs that use a percentage: { squat, bench, deadlift, press, ... } (see MAXES)
      note:<exercise>       your own note for an exercise
      body:log              body weight entries: [ { t, w } ]
      nu:profile            nutrition targets: height, weight, goal, which guide (see fuel.js)
@@ -115,14 +115,18 @@
     function setOpt(k, v) { var o = opts(); o[k] = v; return put("opts", JSON.stringify(o)); }
 
     // ---------- one-rep maxes ----------
-    var MAXES = { squat: "Squat", bench: "Bench Press", deadlift: "Deadlift", press: "Overhead Press" };
+    var MAXES = { squat: "Squat", bench: "Bench Press", deadlift: "Deadlift", press: "Overhead Press",
+        front: "Front Squat", pause: "Pause Squat", close: "Close-Grip Bench Press", incline: "Incline Barbell Bench Press", sumo: "Sumo Deadlift", push: "Push Press", rack: "Rack Pull", legpress: "Leg Press",
+        hack: "Hack Squat", dbbench: "DB Bench Press", rdl: "Barbell RDL", dbpress: "Seated DB Shoulder Press", row: "Barbell Row", dbrow: "Single-Arm DB Row", pulldown: "Lat Pulldown" };   // after the first four: only the Stronger By Science programs ask for these
     function maxes() {
         var saved = readJSON("pl:max"), out = {};
         Object.keys(MAXES).forEach(function (k) { var v = isObj(saved) ? parseFloat(saved[k]) : 0; if (v >= 20 && v <= 1500) { out[k] = v; } });
         return out;
     }
     function setMax(k, v) { var m = maxes(); if (v >= 20 && v <= 1500) { m[k] = v; } else { delete m[k]; } return put("pl:max", JSON.stringify(m)); }
-    function percentOf(k, pct) { var m = maxes()[k]; return m ? Math.round(m * pct / 5) * 5 : 0; }
+    // tm: how far a program has moved this max so far (1.02 is up 2%). step: the smallest jump in weight.
+    function percentOf(k, pct, tm, step) { var m = maxes()[k]; step = step || 5; return m ? Math.round(m * (tm || 1) * pct / step) * step : 0; }
+    function percentFor(lift, pct) { return percentOf(lift.dataset.max, pct, +lift.dataset.tm, +lift.dataset.step); }
     // Your best guess at a max from hard sets of 6 reps or fewer in the last 4 months, or 0.
     function maxGuess(k) {
         var best = 0;
@@ -458,7 +462,7 @@
 
     carryOver();
     window.WK = {
-        MAXES: MAXES, maxes: maxes, setMax: setMax, percentOf: percentOf, maxGuess: maxGuess,
+        MAXES: MAXES, maxes: maxes, setMax: setMax, percentOf: percentOf, percentFor: percentFor, maxGuess: maxGuess,
         get: get, put: put, drop: drop, parse: parse, readJSON: readJSON, isOurs: isOurs, isUsable: isUsable, readAll: readAll, replaceAll: replaceAll,
         planRun: planRun, planLogged: planLogged, restartPlan: restartPlan, removePlan: removePlan, mainSet: mainSet, wholeSet: wholeSet,
         kindOf: kindOf, noWeight: noWeight, editWorkout: editWorkout, deleteWorkout: deleteWorkout,

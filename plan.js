@@ -10,13 +10,70 @@
     function find(id) { return PLANS.filter(function (p) { return p.id === id; })[0] || null; }
     function param(k) { var m = new RegExp("[?&]" + k + "=([a-z0-9]+)").exec(location.search); return m ? m[1] : ""; }
     function phaseOf(p, w) { return p.phases.filter(function (f) { return w >= f.from && w <= f.to; })[0] || null; }
-    function dayOf(p, w, d) { var f = phaseOf(p, w), k = f && f.days[d - 1]; return k ? p.days[k + "-" + w] || p.days[k] : null; }   // "d1-4" is d1 in week 4, when weeks differ
+    function dayOf(p, w, d) { var f = phaseOf(p, w), k = f && f.days[d - 1]; var x = k ? p.days[k + "-" + w] || p.days[k] : null; return x && x.ex[0].ladder ? live(p, w, d, x) : x; }   // "d1-4" is d1 in week 4, when weeks differ
     function base(p, w, d) { return "pl-" + p.id + "-w" + w + "-d" + d + "-"; }
     function href(p, w, d) { return "plan-day.html?p=" + p.id + "&w=" + w + "&d=" + d; }
     // [ [ field id without its ending, set ], ... ] for one exercise
     function rows(prefix, x, ex) {
         var n = {};
         return ex.s.map(function (s) { var k = ID[s[0]]; n[k] = (n[k] || 0) + 1; return [prefix + "ex" + (x + 1) + "-" + k + n[k], s, n[k]]; });
+    }
+
+    // ---------- programs that go by what you did before ----------
+    // One logged exercise in an earlier week: { name, sets: [ { ok: got the reps, n, w, e }, ... ] } for the sets you checked off, in order.
+    function logged(p, k, d, x, planned, reps) {
+        var id = base(p, k, d) + "ex" + (x + 1), out = { name: WK.get(id + "-sub") || "", sets: [] };
+        for (var j = 1; j <= 30; j++) {
+            if (j > planned && j < 21) { continue; }   // sets you added are numbered from 21
+            var a = id + "-work" + j;
+            if (WK.get(a + "-done") !== "true") { continue; }
+            var n = parseInt(WK.get(a + "-reps"), 10), e = parseFloat(WK.get(a + "-rpe"));
+            out.sets.push({ j: j, ok: !(n < reps), n: n || 0, w: parseFloat(WK.get(a + "-w")) || 0, e: e || 0 });
+        }
+        return out;
+    }
+    // How far a lift's training max has moved by week w, from how its last sets went.
+    function moved(p, w, d, x) {
+        var tm = 1, note = "";
+        for (var k = 1; k < w; k++) {
+            var ex = dayOf(p, k, d).ex[x], a = ex.auto;
+            if (!a) { continue; }
+            var log = logged(p, k, d, x, a.sets || a.hi, a.reps), last = log.sets.filter(function (s) { return s.j === a.sets; })[0];
+            if (!log.sets.length || log.name && log.name !== ex.n) { continue; }
+            var ok = log.sets.filter(function (s) { return s.ok; }).length;
+            var by = window.SBS.RULES[a.rule](a, { ok: ok, bad: log.sets.length - ok, last: last || null, end: log.sets[log.sets.length - 1].e });
+            tm *= 1 + by;
+            note = by ? (by > 0 ? "up " : "down ") + Math.abs(Math.round(by * 1000) / 10) + "% after last time" : "same as last time";
+        }
+        return { tm: tm, note: note };
+    }
+    // Novice programs: this week's sets and reps depend on whether you got them all last time.
+    function ladder(p, w, d, x, ex) {
+        var at = { sets: 3, reps: ex.ladder.body ? 5 : 8 }, first = true, give = null;
+        for (var k = 1; k < w; k++) {
+            var log = logged(p, k, d, x, 5, at.reps), got = log.sets.filter(function (s) { return s.ok && s.j <= 5; }), heavy = Math.max.apply(null, [0].concat(log.sets.map(function (s) { return s.w; })));
+            if (!log.sets.length) { continue; }
+            if (first && ex.ladder.body && got.length >= 3) { at.reps = Math.max(5, Math.min.apply(null, got.map(function (s) { return s.n || 5; }))); }   // pull-ups start from what you can do
+            first = false;
+            var all = got.length >= at.sets, next = all ? window.SBS.climb(at, ex.ladder.body) : { sets: at.sets, reps: at.reps, up: false };
+            give = { name: log.name || ex.n, w: heavy, up: next.up, why: !all ? "You missed some reps last time, so repeat it." : next.up ? "You finished 5 sets of 12, so add about 10%." : next.reps > at.reps ? "You got every set, so go for more reps with the same weight." : "You got every rep, so add a set with the same weight." };
+            at = next;
+        }
+        return { sets: at.sets, reps: at.reps, give: give };
+    }
+    var memo = null;   // the same answer is needed many times while a page is being built
+    function live(p, w, d, day) {
+        if (!memo) { memo = {}; setTimeout(function () { memo = null; }, 0); }
+        var key = p.id + "-" + w + "-" + d;
+        if (!memo[key]) {
+            memo[key] = { n: day.n, ex: day.ex.map(function (ex, x) {
+                var at = ladder(p, w, d, x, ex), n = at.sets, s = ex.ladder.warm ? [["warm", ex.ladder.warm + (ex.ladder.warm > 1 ? " sets" : " set")]] : [];
+                for (var j = n + 1; j <= 5; j++) { if (WK.get(base(p, w, d) + "ex" + (x + 1) + "-work" + j + "-done") === "true") { n = j; } }   // never hide a set you've logged
+                for (j = 0; j < n; j++) { s.push(["work", String(at.reps), ex.ladder.body && w === 1 ? "Or more, same each set" : "Same weight"]); }
+                return { n: ex.n, u: ex.u, c: ex.c, t: ex.t, tt: ex.tt, s: s, give: at.give };
+            }) };
+        }
+        return memo[key];
     }
 
     // ---------- progress ----------
@@ -84,10 +141,31 @@
             (sub ? '<span class="tile-sub">' + esc(sub) + '</span>' : "") + '<span class="tile-sub" data-sub></span><span class="tile-bar"><span></span></span></a>';
     }
 
+    // ---------- programs that come in several versions, like 3 to 6 days a week ----------
+    function versions(p) { return PLANS.filter(function (x) { return x.group && x.group.key === p.group.key; }); }
+    // The version to show in a list: the one you're on, then one you've started, then 4 days a week.
+    function pickOne(p) {
+        var all = versions(p), last = WK.readJSON("lastDay"), m = /[?&]p=([a-z0-9]+)&/.exec(last && String(last.href) || "");
+        return all.filter(function (x) { return m && m[1] === x.id; })[0] || all.filter(function (x) { return WK.planLogged(x.id); })[0] || all.filter(function (x) { return x.group.days === 4; })[0];
+    }
+    function programTile(p) { return tile("plan.html?p=" + p.id, 'data-scope="plan" data-ref="' + p.id + '" data-days="' + (p.phases[0].days.length - (p.phases[0].opt ? 1 : 0)) + '"', p.group ? p.group.n : p.n, p.sub); }
+
     // ---------- home page ----------
     var home = document.querySelector('.tile[data-scope="program"]');
     if (home) {
-        home.insertAdjacentHTML("afterend", PLANS.map(function (p) { return tile("plan.html?p=" + p.id, 'data-scope="plan" data-ref="' + p.id + '" data-days="' + (p.phases[0].days.length - (p.phases[0].opt ? 1 : 0)) + '"', p.n, p.sub); }).join(""));
+        var solo = PLANS.filter(function (p) { return !p.group; }), heads = PLANS.filter(function (p) { return p.group && versions(p)[0] === p; }), box = home.parentNode, front = document.getElementById("current");
+        if (!front && param("g") === "sbs") {   // the Stronger By Science folder
+            home.remove(); document.querySelector('[aria-label="Build a program"]').remove();
+            var h1 = document.querySelector(".hero h1"), link = document.querySelector(".back-link"); h1.textContent = "Stronger By Science"; document.title = "Stronger By Science | Marco's Training";
+            link.href = "programs.html"; link.lastChild.textContent = "Programs";
+            h1.insertAdjacentHTML("afterend", '<p class="hero-lede">Six programs by Greg Nuckols. Your weights go up or down with how you do. The first two get people the best results, by his count.</p>');
+            box.innerHTML = heads.map(function (p) { var v = pickOne(p); return programTile(v).replace('<span class="tile-sub">' + esc(v.sub) + '</span>', '<span class="tile-sub">' + esc(p.group.say) + '</span><span class="tile-sub">' + esc(p.group.sub) + '</span>'); }).join("");
+        } else {
+            var going = heads.map(pickOne).filter(function (p) { return WK.planLogged(p.id) || String((WK.readJSON("lastDay") || {}).href).indexOf("p=" + p.id + "&") > 0; });
+            box.setAttribute("data-count", solo.length + heads.length + 1);
+            home.insertAdjacentHTML("afterend", solo.concat(going).map(programTile).join(""));
+            if (!front && heads.length) { box.insertAdjacentHTML("beforeend", '<a class="tile" href="programs.html?g=sbs"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V6.500a1.500 1.500 0 0 1 1.500-1.500H9l2.500 3h8A1.500 1.500 0 0 1 21 9.500V18a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 18z"/></svg></span><span class="tile-title">Stronger By Science</span><span class="tile-sub">' + heads.length + ' programs, 3 to 6 days a week</span></a>'); }
+        }
     }
 
     // ---------- week list ----------
@@ -122,12 +200,12 @@
     // ---------- your one-rep maxes ----------
     function maxForm(p) {
         var m = WK.maxes();
-        return '<h2 class="section-title" id="maxes">Your maxes</h2><p class="section-note">The most you can lift once, in pounds. Your main lifts are worked out from these.</p><ul class="log-list maxes">' +
+        return '<h2 class="section-title" id="maxes">Your maxes</h2><p class="section-note">' + esc(p.maxnote || "The most you can lift once, in pounds. Your main lifts are worked out from these.") + '</p><ul class="log-list maxes">' +
             p.max.map(function (k) {
                 var guess = WK.maxGuess(k);
                 return '<li><label class="row-main" for="max-' + k + '"><span class="log-name">' + esc(WK.MAXES[k]) + '</span>' + (guess ? '<span class="row-sub">About ' + guess + ' lb, going by your logged sets</span>' : "") + '</label>' +
                     '<input class="in" id="max-' + k + '" data-max="' + k + '" type="number" inputmode="decimal" min="20" max="1500" step="any" placeholder="lb" value="' + (m[k] || "") + '"></li>';
-            }).join("") + '</ul><details class="own"><summary>Not sure? Work it out</summary><div class="from-set"><p class="section-note">Use a recent hard set of 6 reps or fewer.</p>' +
+            }).join("") + '</ul>' + (p.guess ? '<div class="day-actions"><button type="button" class="btn secondary" id="guess">Estimate the blanks</button></div><p class="section-note" id="guess-out" role="status">Uses your logged sets, or a low share of your squat, bench, deadlift or overhead press.</p>' : "") + '<details class="own"><summary>Not sure? Work it out</summary><div class="from-set"><p class="section-note">Use a recent hard set of 6 reps or fewer.</p>' +
             '<div class="pair-in"><label>Weight<input class="in" id="set-w" type="number" inputmode="decimal" min="0" max="1500" step="any" placeholder="lb"></label><label>Reps<input class="in" id="set-n" type="number" inputmode="numeric" min="1" max="6" step="1"></label></div>' +
             '<p class="section-note" id="set-out" role="status"></p></div></details>';
     }
@@ -140,6 +218,16 @@
                 WK.setMax(i.getAttribute("data-max"), v);
             });
         });
+        var fill = document.getElementById("guess");
+        if (fill) { fill.addEventListener("click", function () {
+            var n = 0, need = [];
+            p.max.forEach(function (k) {
+                var m = WK.maxes(), g = p.guess[k], v = m[k] ? 0 : WK.maxGuess(k) || (g && m[g[0]] ? Math.floor(m[g[0]] * g[1] / 5) * 5 : 0);
+                if (v >= 20) { WK.setMax(k, v); document.getElementById("max-" + k).value = v; n++; } else if (!m[k]) { need.push(WK.MAXES[g ? g[0] : k].toLowerCase()); }
+            });
+            need = need.filter(function (x, i) { return need.indexOf(x) === i; });
+            document.getElementById("guess-out").textContent = (n ? "Filled in " + n + ". They're set low on purpose, and your weights correct themselves within a few weeks. " : "") + (need.length ? "Add your " + need.join(", ") + " max first." : n ? "" : "Nothing left to fill in.");
+        }); }
         function work() {
             var lb = parseFloat(w.value), r = parseInt(n.value, 10);
             out.textContent = !(lb > 0) || !(r > 0) ? "" : r > 6 ? "Use a set of 6 reps or fewer. Higher reps make the guess less accurate." : "Your max is about " + Math.round((r === 1 ? lb : lb * (1 + r / 30)) / 5) * 5 + " lb.";
@@ -159,7 +247,8 @@
             wireCardio();
             return;
         }
-        document.getElementById("plan").innerHTML = '' + (p.about ? '<p class="hero-lede">' + esc(p.about) + '</p>' : "") + (p.max ? maxForm(p) : "") +
+        if (p.group) { var out = document.querySelector(".back-link"); out.href = "programs.html?g=" + p.group.id; out.lastChild.textContent = "Stronger By Science"; setTitle(p.group.n); }
+        document.getElementById("plan").innerHTML = '' + (p.about ? '<p class="hero-lede">' + esc(p.about) + '</p>' : "") + (p.group ? '<h2 class="section-title">Days a week</h2><nav class="days-pick" aria-label="Days a week">' + versions(p).map(function (v) { return '<a href="plan.html?p=' + v.id + '"' + (v === p ? ' aria-current="page"' : "") + ' aria-label="' + v.group.days + ' days a week">' + v.group.days + '</a>'; }).join("") + '</nav>' : "") + (p.max ? maxForm(p) : "") +
             p.phases.map(function (f) {
                 var html = "";
                 for (var w = f.from; w <= f.to; w++) {
@@ -215,6 +304,7 @@
     function row(r, i, all, ex) {
         var id = r[0], s = r[1], kind = s[0], next = all[i + 1] && all[i + 1][1][0], num = MARK[kind] || String(i + 1 - all.slice(0, i).filter(function (x) { return x[1][0] === "warm"; }).length);
         var rest = s[3] !== undefined ? s[3] : next === "drop" || next === "myo" || next === "partial" ? 0 : next === "pause" ? 30 : ex["with"] && ex["with"][0] === "first" ? 0 : ex.t, rpe = /^RPE ([\d.–-]+)(?:, optional)?$/.exec(s[2] || ""), pct = /^([\d.]+)% of max(?:, optional)?$/.exec(s[2] || "");
+        if (s[5]) { pct = [0, s[5].pct]; rpe = s[5].rpe ? [0, s[5].rpe] : null; }   // sets whose label says something else
         var reps = s[1] || WORDS[kind][0], name = kind === "warm" ? "Warm-up " + r[2] : kind === "work" || kind === "cluster" ? "Set " + num : WORDS[kind][1] + " " + r[2];
         var head = '<span class="set-num">' + num + '</span><div class="target"><span class="reps">' + esc(/^[\d–+]+$/.test(reps) ? reps + (reps === "1" ? " rep" : " reps") : reps) + '</span><span class="goal">' + esc(s[2] || WORDS[kind][1]) + '</span></div>';
         var tick = '<label class="done"><input type="checkbox"' + (kind === "warm" ? "" : ' class="work-checkbox"' + (OPTIONAL.test(s[2]) ? ' data-optional' : "")) + ' id="' + id + '-done" onchange="saveData(this)" aria-label="' + esc(name) + ' done"><span class="done-box">' + CHECK + '</span></label>';
@@ -241,11 +331,12 @@
         return top ? "Week " + k + " best: " + top[0] + " lb × " + top[1] : "";
     }
     function lift(ex, x) {
+        var auto = ex.max && p.group ? moved(p, w, d, x) : null, give = ex.give && ex.give.w > 0 ? ex.give : null;
         var id = base(p, w, d) + "ex" + (x + 1), now = pick(ex, x), pair = ex["with"], all = rows(base(p, w, d), x, ex);
         var opts = [ex.n].concat(ex.u || []);
         function option(n) { return '<option value="' + esc(n) + '" data-url="' + esc(n === ex.n && ex.v || video(n)) + '"' + (n === now ? " selected" : "") + '>' + esc(n) + '</option>'; }
         var past = ex.ref ? best(ex.ref, x, now) : "";
-        return '<article class="lift" data-rest="' + ex.t + '"' + (ex.up ? ' data-climb="1"' : "") + (ex.free ? ' data-free="1"' : "") + (ex.easy ? ' data-easy="' + ex.easy + '"' : "") + (ex.max ? ' data-max="' + ex.max + '" data-maxfor="' + esc(ex.n) + '"' : "") + '><div class="lift-head"><div class="swap' + (opts.length > 1 ? "" : " single") + '">' +
+        return '<article class="lift" data-rest="' + ex.t + '"' + (ex.up ? ' data-climb="1"' : "") + (ex.free ? ' data-free="1"' : "") + (ex.easy ? ' data-easy="' + ex.easy + '"' : "") + (ex.max ? ' data-max="' + ex.max + '" data-maxfor="' + esc(ex.n) + '"' : "") + (auto ? ' data-tm="' + auto.tm + '" data-step="' + ex.step + '" data-moved="' + esc(auto.note) + '"' : "") + (give ? ' data-give="' + give.w + '" data-maxfor="' + esc(give.name) + '"' + (give.up ? ' data-up="1"' : "") + ' data-moved="' + esc(give.why) + '"' : "") + '><div class="lift-head"><div class="swap' + (opts.length > 1 ? "" : " single") + '">' +
             '<select class="swap-dropdown" id="' + id + '-sub" data-link-target="' + id + '-link" onchange="saveData(this)" aria-label="Exercise (swap for a substitution)">' +
             (ex.groups ? '<option value="' + esc(ex.n) + '" data-url="">' + esc(ex.pick) + '</option>' + ex.groups.map(function (g) { return '<optgroup label="' + esc(g[0]) + '">' + g[1].map(option).join("") + '</optgroup>'; }).join("") : opts.map(option).join("")) + '</select></div></div>' +
             '<div class="lift-meta"><span class="chip">' + (pair && pair[0] === "first" && !ex.tt ? "No rest" : "Rest ~" + (ex.tt ? ex.tt + (/[a-z]/.test(ex.tt) ? "" : " min") : restText(ex.t))) + '</span><span class="chip last" hidden></span>' +

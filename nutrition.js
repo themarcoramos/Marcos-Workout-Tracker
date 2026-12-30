@@ -19,7 +19,9 @@
             field("f-age", "Age", '<input class="in" id="f-age" type="number" inputmode="numeric" min="18" max="110">') +
             '<div class="nu-field"><span id="h-label">Height</span><span class="nu-two" role="group" aria-labelledby="h-label"><input class="in" id="f-ft" type="number" inputmode="numeric" min="4" max="7" placeholder="ft" aria-label="Feet"><input class="in" id="f-in" type="number" inputmode="numeric" min="0" max="11" placeholder="in" aria-label="Inches"></span></div>' +
             field("f-lb", "Weight (lb)", '<input class="in" id="f-lb" type="number" inputmode="decimal" step="0.1">') + '</div>' +
-            field("f-act", "How active you are", '<select class="in left" id="f-act">' + F.ACTIVITY.map(function (a) { return '<option value="' + a[0] + '">' + a[1] + ": " + a[2] + '</option>'; }).join("") + '</select>') +
+            field("f-job", "Your day, outside the gym", '<select class="in left" id="f-job">' + Object.keys(F.JOBS).map(function (j) { return '<option value="' + j + '">' + F.JOBS[j][0] + '</option>'; }).join("") + '</select>') +
+            field("f-wk", "Workouts a week", '<select class="in left" id="f-wk">' + F.WORKOUTS.map(function (w) { return '<option value="' + w[0] + '">' + w[1] + '</option>'; }).join("") + '</select>') +
+            '<p class="section-note">Count what you do in a normal week, not what you plan to do.</p>' +
             field("f-goal", "Goal", '<select class="in left" id="f-goal">' + Object.keys(F.GOALS).map(function (g) { return '<option value="' + g + '">' + F.GOALS[g][0] + '</option>'; }).join("") + '</select>') +
             field("f-guide", "Guide to follow", '<select class="in left" id="f-guide">' + window.DIETS.map(function (g) { return '<option value="' + g.id + '">' + esc(g.n) + '</option>'; }).join("") + '</select>') +
             '<label class="switch-row"><span class="row-main"><span>Protein and water only</span><span class="row-sub">Hides calories, carbs and fat</span></span><input type="checkbox" role="switch" id="f-plain"></label>' +
@@ -27,13 +29,14 @@
             field("f-c", "Carbs (g)", '<input class="in" id="f-c" type="number" inputmode="numeric" placeholder="auto">') + field("f-f", "Fat (g)", '<input class="in" id="f-f" type="number" inputmode="numeric" placeholder="auto">') + '</div><p class="section-note pad-note">Leave any of these blank and the app works it out. Set just carbs or just fat, and the other takes what\'s left.</p></details>' +
             '<p class="form-error" id="nu-error" role="alert"></p><div class="day-actions"><button type="submit" class="btn">Save</button></div>' +
             '<p class="section-note">These are estimates for healthy adults. If you\'re pregnant, or have kidney disease, diabetes, a history of an eating disorder or any condition that affects what you eat, get your targets from a doctor or dietitian.</p></form>', "Cancel");
-        var v = { "f-sex": p.sex || "", "f-age": p.age || "", "f-ft": h ? Math.floor(h / 12) : "", "f-in": h ? h % 12 : "", "f-lb": w, "f-act": p.act || 1.55, "f-goal": p.goal || "maintain", "f-guide": guide(p.guide).id, "f-k": p.kcal || "", "f-p": p.protein || "", "f-c": p.carbs || p.carbs === 0 ? p.carbs : "", "f-f": p.fat || "" };
+        var was = p.act ? F.answers(p) : { job: "desk", wk: 5 };
+        var v = { "f-sex": p.sex || "", "f-age": p.age || "", "f-ft": h ? Math.floor(h / 12) : "", "f-in": h ? h % 12 : "", "f-lb": w, "f-job": was.job, "f-wk": was.wk, "f-goal": p.goal || "maintain", "f-guide": guide(p.guide).id, "f-k": p.kcal || "", "f-p": p.protein || "", "f-c": p.carbs || p.carbs === 0 ? p.carbs : "", "f-f": p.fat || "" };
         Object.keys(v).forEach(function (k) { $(k).value = v[k]; });
         $("f-plain").checked = !!p.plain;
         $("nu-form").addEventListener("submit", function (e) {
             e.preventDefault();
             var ft = parseFloat($("f-ft").value), raw = {
-                sex: $("f-sex").value, age: $("f-age").value, inches: ft * 12 + (parseFloat($("f-in").value) || 0), lb: $("f-lb").value, act: $("f-act").value, goal: $("f-goal").value,
+                sex: $("f-sex").value, age: $("f-age").value, inches: ft * 12 + (parseFloat($("f-in").value) || 0), lb: $("f-lb").value, job: $("f-job").value, wk: $("f-wk").value, goal: $("f-goal").value,
                 guide: $("f-guide").value, plain: $("f-plain").checked, kcal: $("f-k").value, protein: $("f-p").value, carbs: $("f-c").value, fat: $("f-f").value
             }, c = F.clean(raw), err = $("nu-error");
             if (!c) { err.textContent = "Fill in your sex, age, height and weight."; return; }

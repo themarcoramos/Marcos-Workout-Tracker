@@ -3,13 +3,20 @@
    unless a guide asks for a bit more while losing fat. */
 (function () {
     "use strict";
-    var ACTIVITY = [[1.2, "Mostly sitting", "Desk job, little walking, few workouts"], [1.375, "Lightly active", "Desk job plus 1 to 3 workouts a week"], [1.55, "Active", "4 or 5 workouts a week, or on your feet"], [1.725, "Very active", "Hard training most days, or a physical job"]];
+    // Activity is two questions: your day outside the gym, and your workouts. Each workout a week adds 0.05, so a desk job
+    // with 4 to 6 workouts comes to 1.5. The usual one-question scale runs from 1.2 to 1.9.
+    var JOBS = { desk: ["Mostly sitting, like a desk job", 1.25], feet: ["On my feet a lot", 1.4], hard: ["Physical work", 1.55] };
+    var WORKOUTS = [[0, "None"], [2, "1 to 3"], [5, "4 to 6"], [7, "Every day"]];
+    function activity(job, wk) { return Math.round((JOBS[job][1] + wk * 0.05) * 1000) / 1000; }
+    // Targets saved before there were two questions have only the number. This finds the closest answers to start from.
+    function answers(p) { return p.job ? { job: p.job, wk: p.wk } : p.act >= 1.7 ? { job: "hard", wk: 2 } : { job: "desk", wk: p.act >= 1.5 ? 5 : p.act >= 1.3 ? 2 : 0 }; }
     var GOALS = { build: ["Build muscle", 1.1, 1.8], maintain: ["Stay about the same", 1, 1.8], lose: ["Lose fat slowly", 0.85, 2] };
     function round(x, to) { return Math.round(x / to) * to; }
     function clean(p) {
         if (!p || typeof p !== "object") { return null; }
         var n = function (v, lo, hi) { v = parseFloat(v); return v >= lo && v <= hi ? v : null; };
-        var out = { sex: p.sex === "f" ? "f" : p.sex === "m" ? "m" : null, age: n(p.age, 1, 110), inches: n(p.inches, 48, 90), lb: n(p.lb, 70, 700), act: n(p.act, 1.2, 1.725), goal: GOALS[p.goal] ? p.goal : null, guide: String(p.guide || ""), plain: !!p.plain, kcal: n(p.kcal, 800, 8000), protein: n(p.protein, 30, 400), carbs: n(p.carbs, 0, 1200), fat: n(p.fat, 20, 400) };
+        var out = { sex: p.sex === "f" ? "f" : p.sex === "m" ? "m" : null, age: n(p.age, 1, 110), inches: n(p.inches, 48, 90), lb: n(p.lb, 70, 700), act: n(p.act, 1.2, 1.9), goal: GOALS[p.goal] ? p.goal : null, guide: String(p.guide || ""), plain: !!p.plain, kcal: n(p.kcal, 800, 8000), protein: n(p.protein, 30, 400), carbs: n(p.carbs, 0, 1200), fat: n(p.fat, 20, 400) };
+        if (Object.prototype.hasOwnProperty.call(JOBS, p.job) && n(p.wk, 0, 7) !== null) { out.job = p.job; out.wk = n(p.wk, 0, 7); out.act = activity(out.job, out.wk); }
         return out.sex && out.age && out.inches && out.lb && out.act && out.goal ? out : null;
     }
     /* Returns { ok: false, why } or { ok, rest, big, water, notes } where rest and big are { k, p, c, f } a day. */
@@ -65,5 +72,5 @@
         }) };
     }
     function key(t) { var d = new Date(t); return "nu:day:" + d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
-    window.FUEL = { ACTIVITY: ACTIVITY, GOALS: GOALS, clean: clean, targets: targets, total: total, day: day, plan: plan, key: key };
+    window.FUEL = { JOBS: JOBS, WORKOUTS: WORKOUTS, answers: answers, GOALS: GOALS, clean: clean, targets: targets, total: total, day: day, plan: plan, key: key };
 })();

@@ -186,7 +186,7 @@
         var rows = all.filter(function (r) { return r.t >= start && r.t < end.getTime(); }), by = {}, sets = 0, lb = 0;
         rows.forEach(function (r) {
             lb += WK.volume(r);
-            r.s.filter(WK.mainSet).forEach(function (s) { var g = info(s.x).g; by[g] = (by[g] || 0) + 1; sets++; });
+            r.s.filter(function (s) { return WK.mainSet(s) || /^card-/.test(s.i); }).forEach(function (s) { var g = info(s.x).g; by[g] = (by[g] || 0) + 1; sets++; });
         });
         return { workouts: rows.length, sets: sets, lb: lb, by: by };
     }

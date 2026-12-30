@@ -48,7 +48,9 @@
         push: ["Rope Pushdown", ["Triceps Pressdown"], "Lock out and pull the rope apart. Enough to keep your triceps where they are.", 0, 75, "1–2"],
         zott: ["Zottman Curl", ["Modified Zottman Curl", "Hammer Curl"], "Palms up on the way up, palms down on the way down. Biceps and forearms in one.", 0, 75, "1–2"],
         s21: ["EZ-Bar Curl 21's", ["Cable Curl 21's", "DB Curl 21's"], "7 in the bottom half, 7 in the top half, then 7 full reps. Go about half as heavy as normal curls.", 0, 90, "1–2"],
-        farmer: ["Farmer's Walk", ["Dead Hang"], "Heavy dumbbells, tall chest, short steps. Put your seconds in the Reps box.", 0, 90, "1–2"]
+        farmer: ["Farmer's Walk", ["Dead Hang"], "Heavy dumbbells, tall chest, short steps. Put your seconds in the Reps box.", 0, 90, "1–2"],
+        pullups: ["Pull-Up", ["Chin-Up", "Neutral-Grip Pull-Up", "Lat Pulldown"], "", 0, 90, "1–2"],
+        pushups: ["Push-Up", ["Incline Push-Up", "Kneeling Modified Push-Up"], "", 0, 90, "1–2"]
     };
     /* Sets for each of a block's 4 weeks, and how hard they are. main: the big lift. thrust: heavy hip thrusts. pri: the rest
        of the glute work. arm: biceps and forearms. keep: the ones that only need holding. The last week of each block is lighter. */
@@ -63,17 +65,17 @@
     // Each day in blocks 1, 2 and 3: short name | job | reps. "+" is a superset with the next one.
     var DAYS = {
         d1: ["Glutes and squat", [
-            ["squat|main|6–8", "thrust|thrust|8–10", "split|pri|8–10", "legcurl|keep|10–12", "abduct|pri|12–15", "calf|keep|10–12"],
-            ["squat|main|4–6", "thrust|thrust|6–8", "lunge|pri|10–12", "legcurl|keep|8–10", "abduct|pri|15–20", "calf|keep|8–10"],
-            ["squat|main|3–5", "thrust|thrust|10–12", "split|pri|10–12", "legcurl|keep|10–12", "abduct|pri|12–15", "calf|keep|12–15"]]],
+            ["squat|main|6–8", "thrust|thrust|8–10", "split|pri|8–10", "legcurl|keep|10–12", "abduct|pri|12–15", "calf|keep|10–12", "pullups|skill|+", "pushups|skill|"],
+            ["squat|main|4–6", "thrust|thrust|6–8", "lunge|pri|10–12", "legcurl|keep|8–10", "abduct|pri|15–20", "calf|keep|8–10", "pullups|skill|+", "pushups|skill|"],
+            ["squat|main|3–5", "thrust|thrust|10–12", "split|pri|10–12", "legcurl|keep|10–12", "abduct|pri|12–15", "calf|keep|12–15", "pullups|skill|+", "pushups|skill|"]]],
         d2: ["Bench, back and biceps", [
             ["bench|main|6–8", "chin|keep|6–10", "row|keep|8–10", "lateral|keep|12–15", "preach|arm|8–10", "hammer|arm|10–12", "wcurl|keep|12–15+", "wext|keep|12–15"],
             ["bench|main|4–6", "wchin|keep|5–8", "row|keep|8–10", "clateral|keep|12–15", "preach|arm|6–8", "phammer|arm|8–10", "wcurl|keep|10–12+", "wext|keep|12–15"],
             ["bench|main|3–5", "wchin|keep|6–8", "row|keep|10–12", "lateral|keep|15–20", "preach|arm|10–12", "hammer|arm|8–10", "wcurl|keep|15–20+", "wext|keep|15–20"]]],
         d3: ["Glutes and hinge", [
-            ["rdl|main|6–8", "banded|pri|12–15", "press|keep|10–12", "hyper|pri|12–15", "kick|pri|12–15", "crunch|keep|10–12"],
-            ["dead|main|4–6", "mthrust|pri|10–12", "press|keep|8–10", "hyper|pri|10–12", "kick|pri|10–12", "legraise|keep|8–12"],
-            ["dead|main|3–5", "banded|pri|15–20", "press|keep|12–15", "hyper|pri|12–15", "kick|pri|15–20", "crunch|keep|12–15"]]],
+            ["rdl|main|6–8", "banded|pri|12–15", "press|keep|10–12", "hyper|pri|12–15", "kick|pri|12–15", "crunch|keep|10–12", "pullups|skill|+", "pushups|skill|"],
+            ["dead|main|4–6", "mthrust|pri|10–12", "press|keep|8–10", "hyper|pri|10–12", "kick|pri|10–12", "legraise|keep|8–12", "pullups|skill|+", "pushups|skill|"],
+            ["dead|main|3–5", "banded|pri|15–20", "press|keep|12–15", "hyper|pri|12–15", "kick|pri|15–20", "crunch|keep|12–15", "pullups|skill|+", "pushups|skill|"]]],
         d4: ["Press, pull and arms", [
             ["ohp|main|6–8", "pull|keep|8–10", "incline|keep|8–10", "face|keep|12–15", "inccurl|arm|10–12", "over|keep|10–12", "rcurl|arm|10–12", "hang|hang|Max seconds"],
             ["ohp|main|4–6", "pull|keep|8–10", "incline|keep|8–10", "face|keep|12–15", "inccurl|arm|8–10", "over|keep|10–12", "rcurl|arm|8–10", "hang|hang|Max seconds"],
@@ -96,8 +98,20 @@
     };
     var EXTRA = { hold: ["hold", "30s hold", "Stretch", 30], drop: ["drop", "", "", undefined, 0.75], pause: ["pause"], myo: ["myo"], partial: ["partial"] };
     var ON = { d1: ["legcurl", "abduct"], d2: ["preach", "hammer", "phammer"], d3: ["kick"], d4: ["inccurl", "rcurl"], d5: ["cabduct", "zott"] };
+    /* Pull-up and push-up practice, on the two glute days. Weeks 1, 4, 8 and 12 start with a test: one set, as many as you can.
+       The other sets are an easy share of your last test, so they never get near failure. [ sets, share of your best ] by week. */
+    var TESTS = [1, 4, 8, 12], PRACTICE = [[3, 50], [4, 50], [4, 60], [2, 50], [4, 55], [5, 55], [5, 60], [2, 50], [4, 60], [5, 60], [5, 65], [2, 50]];
+    function skill(key, day, w, m) {
+        var pull = key === "pullups", test = day === "d1" && TESTS.indexOf(w) >= 0;
+        var ex = { n: m[0], u: m[1], t: m[4], s: [], free: true, skill: test ? { test: true, tests: TESTS } : { sets: PRACTICE[w - 1][0], share: PRACTICE[w - 1][1], tests: TESTS } };
+        ex.c = test ? (pull ? "One set, as many as you can, from a full hang. Stop when you can't get your chin over the bar. Can't do 3? Use a band and count those." : "Rest 2 minutes after your pull-ups. Then one set, chest close to the floor, as many as you can with a straight body.")
+            : pull ? "Easy, clean reps. Stop well before it gets hard. Leave the weight blank." : "Easy, clean reps, with your chest close to the floor every time.";
+        if (!test) { ex["with"] = pull ? ["first", MOVES.pushups[0]] : ["second", MOVES.pullups[0]]; } else { ex.t = 120; ex.tt = "2"; }
+        return ex;
+    }
     function exercise(text, day, w, all, x) {
         var part = text.replace("+", text.indexOf("7+7") > 0 ? "+" : "").split("|"), key = part[0], job = part[1], reps = part[2], b = Math.floor((w - 1) / 4), i = (w - 1) % 4, m = MOVES[key], s = [], n, k;
+        if (job === "skill") { return skill(key, day, w, m); }
         if (m[3] && !(i === 3 && m[3] === 1)) { s.push(["warm", m[3] === 1 ? "1 set" : m[3] === 2 ? "2 sets" : "2–3 sets"]); }
         var ex = { n: m[0], u: m[1], c: m[2], t: m[4], tt: m[5], s: s };
         if (i === 3 && w < 12 || w === 1 && (job === "main" || job === "thrust")) { ex.easy = 0.9; }
@@ -126,7 +140,7 @@
     Object.keys(DAYS).forEach(function (d) {
         for (var w = 1; w <= 12; w++) {
             var how = METHOD[w], list = DAYS[d][1][w === 12 && d === "d3" ? 0 : Math.floor((w - 1) / 4)];   // week 12 goes back to Romanian deadlifts, to compare with week 3
-            var out = { n: DAYS[d][0], ex: list.map(function (t, x) { return exercise(t, d, w, list, x); }) };
+            var out = { n: DAYS[d][0], live: d === "d1" || d === "d3", ex: list.map(function (t, x) { return exercise(t, d, w, list, x); }) };
             if (how) { out.twist = SAY[how].concat([list.map(function (t) { return t.split("|")[0]; }).filter(function (k) { return ON[d].indexOf(k) >= 0; }).map(function (k) { return MOVES[k][0]; })]); }
             days[d + "-" + w] = out;
         }
@@ -144,8 +158,8 @@
     window.PLANS.unshift({
         id: "marco", n: "Made for Marco", sub: "12 weeks, 4 or 5 days a week", by: "Marco", mix: 11, easy: [1, 4, 8, 12],
         own: "Made for this app, borrowing ideas from the other programs here by Jeff Nippard, Chris Bumstead, Dan Green and others. It isn't theirs, and they haven't endorsed it. If you have pain or a health condition, check with a doctor before you start.",
-        about: "Bigger glutes, biceps and forearms, strength that lasts, and cardio from square one. You never need to test a max: the weights come from what you've already logged.",
-        days: days, cardio: cardio, warmFor: "5 to 10 min",
+        about: "Bigger glutes, biceps and forearms, strength that lasts, more pull-ups and push-ups, and cardio from square one. You never need to test a max: the weights come from what you've already logged.",
+        days: days, cardio: cardio, instead: ["card.html", "Bodyweight day: deal the cards", "Swap it in for any day you can't get to the gym, or for Day 5"], warmFor: "5 to 10 min",
         warm: ["5 minutes of easy cardio", "Lower days: leg swings, 10 slow bodyweight squats and 15 glute bridges with a squeeze at the top", "Upper days: arm circles, 15 band pull-aparts and a 20-second hang"],
         phases: [
             { n: "Weeks 1 to 3: base", from: 1, to: 3, days: five, opt: 5, note: "Sets of 6 to 8 on the big lifts. Week 1 is easy on purpose." },
@@ -153,7 +167,7 @@
             { n: "Weeks 5 to 7: strength", from: 5, to: 7, days: five, opt: 5, note: "Sets of 4 to 6 on the big lifts, and your heaviest hip thrusts." },
             { n: "Week 8: lighter", from: 8, to: 8, days: four, note: LIGHT },
             { n: "Weeks 9 to 11: growth", from: 9, to: 11, days: five, opt: 5, note: "One heavy set, then lighter ones. Glutes and arms get their most work of the program." },
-            { n: "Week 12: see how far you came", from: 12, to: 12, days: four, note: "Short days. Use your week 3 weights and see how many more reps you get, then do your 30-minute run." }
+            { n: "Week 12: see how far you came", from: 12, to: 12, days: four, note: "Short days. Use your week 3 weights and see how many more reps you get, test your pull-ups and push-ups, then do your 30-minute run." }
         ],
         guide: [
             ["Your week", ["Monday: glutes and squat.", "Tuesday: bench, back and biceps, then walk and jog.", "Wednesday: easy cardio, or rest.", "Thursday: glutes and hinge.", "Friday: press, pull and arms, then walk and jog.", "Saturday: the optional day. Skip it whenever you want, and your week still counts as done.", "Sunday: rest."]],
@@ -161,6 +175,7 @@
             ["Strength that lasts", ["The big lifts stop 2 or 3 reps short of your limit. That builds plenty of strength and is easier on your joints.", "Add weight only when you hit the top of the rep range with good form.", "Never grind out an ugly squat or deadlift rep. End the set instead."]],
             ["Glutes", ["You'll hit them hard twice a week, and three times if you do the extra day.", "One lower day is heavy hip thrusts, the other is lighter with more reps. Squats, split squats and hinges work them in the stretch.", "Feel it in your lower back? Tuck your chin, keep your ribs down and use less weight."]],
             ["Biceps and forearms", ["Curls start stretched one day and squeezed the next. Hammer and reverse curls build the forearm and the side of your arm.", "Forearms are small and work on every pull, so keep wrist work light and controlled. If your elbows get sore, drop the reverse curls and wrist curls for a week.", "Chest and triceps get enough to hold what you've built."]],
+            ["Pull-ups and push-ups", ["You practice both on the two glute days, when your upper body is fresh.", "Weeks 1, 4, 8 and 12 start with a test. The app works out your practice reps from it, at about half to two thirds of your best.", "The practice sets should feel easy. Lots of clean reps build your numbers better than grinding to failure.", "Chin-ups on day 2 and pulldowns on day 4 help too.", "Can't get to the gym? The C.A.R.D. Workout is all bodyweight and dumbbells. Use it in place of a day, not on top of one."]],
             ["Cardio", ["Jog slowly enough to say a full sentence. If you can't, slow down or walk.", "If a week feels too hard, repeat it before moving on. There's no rush.", "Lift first, then jog. Or do it at another time of day.", "Knees or shins hurt? Do the same minutes on a bike instead.", "Stop and get help right away if you have chest pain, feel faint or can't catch your breath."]],
             ["Eating for it", ["Muscle needs food. Eat a little above maintenance, with 0.7 to 1 gram of protein per pound of body weight each day.", "Set your goal on the Nutrition page to get your numbers."]],
             ["What it borrows", Object.keys(SAY).map(function (k) { return SAY[k][0] + ", from " + SAY[k][1] + ". " + SAY[k][2]; }).concat("Hip thrusts more than once a week, some with a band, from Women's Foundations.", "One heavy set, then lighter ones, from Ultimate PPL.")]

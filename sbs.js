@@ -187,7 +187,7 @@
             var id = "d" + (i + 1), keys = text.split(" "), names = keys.map(function (k) { return k.split(":")[0]; });
             list.push(id);
             names.forEach(function (k) { if (!novice && maxes.indexOf(L[k][4]) < 0) { maxes.push(L[k][4]); } });
-            if (novice) { days[id] = { n: NOVDAYS[n][i], ex: keys.map(noviceLift) }; return; }
+            if (novice) { days[id] = { n: NOVDAYS[n][i], live: true, ex: keys.map(noviceLift) }; return; }
             if (line) { days[id] = { n: dayName(names), ex: keys.map(lineLift) }; return; }
             for (var w = 1; w <= weeks; w++) {
                 var ex = keys.map(function (k) { return lifting(f.kind, k, w); });

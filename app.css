@@ -763,3 +763,25 @@ a.mini-btn { display: inline-flex; align-items: center; justify-content: center;
 .days-pick { display: flex; gap: 8px; margin-top: 10px; }
 .days-pick a { flex: 1; min-height: 48px; display: grid; place-items: center; border-radius: 10px; background: var(--card); color: var(--text); text-decoration: none; font-family: var(--font-num); font-weight: 700; font-size: 20px; }
 .days-pick a[aria-current] { background: var(--text); color: var(--bg); }
+.days-pick button { flex: 1; min-height: 48px; border: 0; border-radius: 10px; background: var(--card); color: var(--text); font-family: var(--font-num); font-weight: 700; font-size: 18px; }
+.days-pick button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+/* ---------- C.A.R.D. Workout ---------- */
+.table { display: grid; place-items: center; padding: 20px 0 6px; }
+.playing { position: relative; width: 148px; height: 207px; border-radius: 12px; background: #fdfdfb; color: #16181b; font-family: var(--font-num); font-weight: 700; display: grid; place-items: center; box-shadow: 5px 5px 0 -1px #2b2f34, 9px 9px 0 -2px #1d2024; animation: dealt 0.28s ease-out backwards; }
+.playing.h, .playing.d { color: #c8202f; }
+.playing .pip { font-size: 82px; line-height: 1; }
+.playing .corner { position: absolute; top: 9px; left: 11px; font-size: 25px; line-height: 0.95; text-align: center; }
+.playing .corner i { display: block; font-style: normal; font-size: 20px; }
+.playing .flip { top: auto; left: auto; right: 11px; bottom: 9px; transform: rotate(180deg); }
+@keyframes dealt { from { transform: translateY(-26px) rotate(-5deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .playing { animation: none; } }
+.deal { text-align: center; }
+.deal h1 { margin-top: 2px; }
+.deal-reps { font-family: var(--font-num); font-weight: 700; font-size: 26px; margin-top: 2px; }
+.deal .lift-note { margin: 8px auto 0; max-width: 44ch; }
+.deal-links { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
+.deal-links .yt-btn { margin: 0; flex: none; }
+.deal-links select { width: auto; max-width: 62%; min-height: 44px; }
+.deal .pair-in { margin-top: 14px; text-align: left; }
+.card-page .log-list select { width: auto; max-width: 78%; }
+.suit-head { margin-top: 16px; font-size: 18px; }

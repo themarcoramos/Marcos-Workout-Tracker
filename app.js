@@ -283,7 +283,7 @@
     }
 
     // What gym.js (plates, warm-ups, notes, weight suggestions) needs from this page.
-    window.DAY = { bind: bindFields, progress: function () { updateProgress(); }, hints: function (l) { renderLast(l); refreshHints(l); }, save: saveWorkout, workout: WORKOUT, name: exerciseName, targetReps: targetReps, parseGoal: parseGoal };
+    window.DAY = { rest: startRest, stopRest: function () { if (timer.el) { stopRest(); } }, bind: bindFields, progress: function () { updateProgress(); }, hints: function (l) { renderLast(l); refreshHints(l); }, save: saveWorkout, workout: WORKOUT, name: exerciseName, targetReps: targetReps, parseGoal: parseGoal };
 
     // ---------- banner and confirmation ----------
     var bannerEl = null, bannerT = null;

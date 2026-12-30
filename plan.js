@@ -4,13 +4,14 @@
     "use strict";
     var WK = window.WK, PLANS = window.PLANS || [];
     var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    var CARD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.500"/><path d="M12 8.500l3 3.500-3 3.500-3-3.500z" fill="currentColor"/></svg>';
     var ID = { warm: "warm", work: "work", back: "back", drop: "more", pause: "more", cluster: "more", myo: "more", partial: "more", hold: "more" };   // kind of set → field id
     var OPTIONAL = /, optional$/;
     function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
     function find(id) { return PLANS.filter(function (p) { return p.id === id; })[0] || null; }
     function param(k) { var m = new RegExp("[?&]" + k + "=([a-z0-9]+)").exec(location.search); return m ? m[1] : ""; }
     function phaseOf(p, w) { return p.phases.filter(function (f) { return w >= f.from && w <= f.to; })[0] || null; }
-    function dayOf(p, w, d) { var f = phaseOf(p, w), k = f && f.days[d - 1]; var x = k ? p.days[k + "-" + w] || p.days[k] : null; return x && x.ex[0].ladder ? live(p, w, d, x) : x; }   // "d1-4" is d1 in week 4, when weeks differ
+    function dayOf(p, w, d) { var f = phaseOf(p, w), k = f && f.days[d - 1]; var x = k ? p.days[k + "-" + w] || p.days[k] : null; return x && x.live ? live(p, w, d, x) : x; }   // "d1-4" is d1 in week 4, when weeks differ
     function base(p, w, d) { return "pl-" + p.id + "-w" + w + "-d" + d + "-"; }
     function href(p, w, d) { return "plan-day.html?p=" + p.id + "&w=" + w + "&d=" + d; }
     // [ [ field id without its ending, set ], ... ] for one exercise
@@ -61,12 +62,31 @@
         }
         return { sets: at.sets, reps: at.reps, give: give };
     }
+    // Pull-ups and push-ups: practice reps are a share of your last test, which is the first set of day 1 in a test week.
+    function practice(p, w, d, x, ex) {
+        var k = ex.skill, best = null;
+        k.tests.forEach(function (t) {
+            if (t > w || t === w && k.test) { return; }
+            var a = base(p, t, 1) + "ex" + (x + 1) + "-work1", n = WK.get(a + "-done") === "true" ? parseInt(WK.get(a + "-reps"), 10) : 0;
+            if (n > 0) { best = { n: n, week: t }; }
+        });
+        var out = {}, what = ex.n.toLowerCase() + "s", s = [];
+        Object.keys(ex).forEach(function (q) { out[q] = ex[q]; });
+        if (k.test) { s.push(["work", "AMRAP", "Your test"]); } else {
+            for (var j = 0; j < k.sets; j++) { s.push(["work", best ? String(Math.max(1, Math.round(best.n * k.share / 100))) : k.share === 50 ? "Half your best" : k.share + "% of best", "Easy"]); }
+        }
+        out.s = s;
+        out.say = best ? (k.test ? "Last test: " + best.n + " " + what + ", in week " + best.week + ". Beat it." : "Based on your week " + best.week + " test: " + best.n + " " + what + ".") : k.test ? "" : "Do the test in week " + k.tests.filter(function (t) { return t <= w; }).pop() + ", day 1 to get your reps here.";
+        return out;
+    }
     var memo = null;   // the same answer is needed many times while a page is being built
     function live(p, w, d, day) {
         if (!memo) { memo = {}; setTimeout(function () { memo = null; }, 0); }
         var key = p.id + "-" + w + "-" + d;
         if (!memo[key]) {
-            memo[key] = { n: day.n, ex: day.ex.map(function (ex, x) {
+            memo[key] = { n: day.n, twist: day.twist, ex: day.ex.map(function (ex, x) {
+                if (ex.skill) { return practice(p, w, d, x, ex); }
+                if (!ex.ladder) { return ex; }
                 var at = ladder(p, w, d, x, ex), n = at.sets, s = ex.ladder.warm ? [["warm", ex.ladder.warm + (ex.ladder.warm > 1 ? " sets" : " set")]] : [];
                 for (var j = n + 1; j <= 5; j++) { if (WK.get(base(p, w, d) + "ex" + (x + 1) + "-work" + j + "-done") === "true") { n = j; } }   // never hide a set you've logged
                 for (j = 0; j < n; j++) { s.push(["work", String(at.reps), ex.ladder.body && w === 1 ? "Or more, same each set" : "Same weight"]); }
@@ -162,8 +182,10 @@
             box.innerHTML = heads.map(function (p) { var v = pickOne(p); return programTile(v).replace('<span class="tile-sub">' + esc(v.sub) + '</span>', '<span class="tile-sub">' + esc(p.group.say) + '</span><span class="tile-sub">' + esc(p.group.sub) + '</span>'); }).join("");
         } else {
             var going = heads.map(pickOne).filter(function (p) { return WK.planLogged(p.id) || String((WK.readJSON("lastDay") || {}).href).indexOf("p=" + p.id + "&") > 0; });
-            box.setAttribute("data-count", solo.length + heads.length + 1);
+            box.setAttribute("data-count", solo.length + heads.length + 2);
             home.insertAdjacentHTML("afterend", solo.concat(going).map(programTile).join(""));
+            var dealt = WK.readJSON("card:now");
+            if (!front) { box.insertAdjacentHTML("beforeend", '<a class="tile" href="card.html"><span class="tile-icon">' + CARD + '</span><span class="tile-title">C.A.R.D. Workout</span><span class="tile-sub">' + (dealt && dealt.deck ? dealt.at + " of " + dealt.deck.length + " cards done" : "Bodyweight, different every time") + '</span></a>'); }
             if (!front && heads.length) { box.insertAdjacentHTML("beforeend", '<a class="tile" href="programs.html?g=sbs"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V6.500a1.500 1.500 0 0 1 1.500-1.500H9l2.500 3h8A1.500 1.500 0 0 1 21 9.500V18a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 18z"/></svg></span><span class="tile-title">Stronger By Science</span><span class="tile-sub">' + heads.length + ' programs, 3 to 6 days a week</span></a>'); }
         }
     }
@@ -243,7 +265,7 @@
             var up = document.querySelector(".back-link"); up.href = "plan.html?p=" + p.id; up.lastChild.textContent = "Weeks";
             document.getElementById("plan").innerHTML = '<nav class="tiles" aria-label="Workouts">' + g.days.map(function (k, i) {
                 return tile(href(p, only, i + 1), 'data-scope="plan-week" data-ref="' + p.id + '" data-week="' + only + '" data-day="' + (i + 1) + '"', "Day " + (i + 1) + ": " + dayOf(p, only, i + 1).n, g.opt === i + 1 ? "Optional, skip it any time" : (dayOf(p, only, i + 1).twist || [""])[0]);
-            }).join("") + '</nav>' + (p.cardio ? cardioList(p, only, g) : "");
+            }).join("") + '</nav>' + (p.instead ? '<nav class="tiles" aria-label="Bodyweight option"><a class="tile" href="' + p.instead[0] + '"><span class="tile-icon">' + CARD + '</span><span class="tile-title">' + esc(p.instead[1]) + '</span><span class="tile-sub">' + esc(p.instead[2]) + '</span></a></nav>' : "") + (p.cardio ? cardioList(p, only, g) : "");
             wireCardio();
             return;
         }
@@ -335,7 +357,7 @@
         var id = base(p, w, d) + "ex" + (x + 1), now = pick(ex, x), pair = ex["with"], all = rows(base(p, w, d), x, ex);
         var opts = [ex.n].concat(ex.u || []);
         function option(n) { return '<option value="' + esc(n) + '" data-url="' + esc(n === ex.n && ex.v || video(n)) + '"' + (n === now ? " selected" : "") + '>' + esc(n) + '</option>'; }
-        var past = ex.ref ? best(ex.ref, x, now) : "";
+        var past = ex.ref ? best(ex.ref, x, now) : ex.say || "";
         return '<article class="lift" data-rest="' + ex.t + '"' + (ex.up ? ' data-climb="1"' : "") + (ex.free ? ' data-free="1"' : "") + (ex.easy ? ' data-easy="' + ex.easy + '"' : "") + (ex.max ? ' data-max="' + ex.max + '" data-maxfor="' + esc(ex.n) + '"' : "") + (auto ? ' data-tm="' + auto.tm + '" data-step="' + ex.step + '" data-moved="' + esc(auto.note) + '"' : "") + (give ? ' data-give="' + give.w + '" data-maxfor="' + esc(give.name) + '"' + (give.up ? ' data-up="1"' : "") + ' data-moved="' + esc(give.why) + '"' : "") + '><div class="lift-head"><div class="swap' + (opts.length > 1 ? "" : " single") + '">' +
             '<select class="swap-dropdown" id="' + id + '-sub" data-link-target="' + id + '-link" onchange="saveData(this)" aria-label="Exercise (swap for a substitution)">' +
             (ex.groups ? '<option value="' + esc(ex.n) + '" data-url="">' + esc(ex.pick) + '</option>' + ex.groups.map(function (g) { return '<optgroup label="' + esc(g[0]) + '">' + g[1].map(option).join("") + '</optgroup>'; }).join("") : opts.map(option).join("")) + '</select></div></div>' +

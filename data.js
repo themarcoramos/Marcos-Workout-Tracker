@@ -21,6 +21,7 @@
      nu:eat                how you like to eat: { meals, skip, foods } (see planner.js)
      nu:plan:<yyyy-mm-dd>  planned meals for a day
      nu:shop               what's ticked off the grocery list
+     card:*                the C.A.R.D. Workout you're in, and how you like it (see cards.js)
      opts                  settings (see settings.js)
      stall:seen            when you last answered a "this lift is stuck" message, this device only
      timer:now             the rest timer that's running, this device only
@@ -50,7 +51,7 @@
     var OWN_FIELD = /^cu-[A-Za-z0-9]{1,32}-\d+-[A-Za-z0-9]{1,32}-(?:sub|w\d+-(?:w|reps|rpe|done|off))$/;
     var PLAN_FIELD = /^pl-[a-z0-9]{1,16}-w\d+-d\d+-(?:ex\d+-(?:sub|(?:warm|work|more|back)\d+-(?:w|reps|rpe|done|off))|cardio\d+-done)$/;
     var PLAIN = /^(?:ppl:run|pl:run:[a-z0-9]{1,16}|custom:sess:[A-Za-z0-9]{1,32})$/;
-    var OBJECT = /^(?:lastDay$|pr:base$|custom:program$|pl:max$|opts$|nu:(?:profile|eat|shop)$|nu:(?:day|plan):\d{4}-\d\d-\d\d$|hist:|wk:)/;
+    var OBJECT = /^(?:lastDay$|pr:base$|custom:program$|pl:max$|opts$|card:(?:now|opts)$|nu:(?:profile|eat|shop)$|nu:(?:day|plan):\d{4}-\d\d-\d\d$|hist:|wk:)/;
     var LIST = /^(?:my:plans|custom:(?:exercises|log)|body:log|nu:foods|nu:meals)$/;
     var NOTE = /^note:./, NOTE_MAX = 500;
     function isOurs(k) { return PPL_FIELD.test(k) || PLAN_FIELD.test(k) || OWN_FIELD.test(k) || PLAIN.test(k) || OBJECT.test(k) || LIST.test(k) || NOTE.test(k); }

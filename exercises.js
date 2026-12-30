@@ -302,5 +302,10 @@ window.EXERCISE_LIBRARY = [
     {"id":"paused-wide-grip-bench-press","n":"Paused Wide-Grip Bench Press","g":"Chest","u":"https://youtu.be/lTu5YGNA7yY","s":3,"r":"5-8","p":"8-9","t":180,"q":"bar"},
     {"id":"sumo-block-pull","n":"Sumo Block Pull","g":"Hams & Glutes","u":"https://youtu.be/F6cZbkUOBiI","s":3,"r":"3-5","p":"8-9","t":240,"q":"bar"},
     {"id":"sumo-deficit-deadlift","n":"Sumo Deficit Deadlift","g":"Hams & Glutes","u":"https://youtu.be/VH3ej0v7zVg","s":3,"r":"3-5","p":"8-9","t":240,"q":"bar"},
-    {"id":"ghr-sit-up","n":"GHR Sit-Up","g":"Core","u":"https://youtu.be/KrGRFmL6-pg","s":3,"r":"8-15","p":"","t":90,"q":"body","a":["GHD Sit-Up"]}
+    {"id":"ghr-sit-up","n":"GHR Sit-Up","g":"Core","u":"https://youtu.be/KrGRFmL6-pg","s":3,"r":"8-15","p":"","t":90,"q":"body","a":["GHD Sit-Up"]},
+    {"id":"pike-push-up","n":"Pike Push-Up","g":"Shoulders","u":"https://www.youtube.com/watch?v=2b5t0Cu2nQI","s":3,"r":"8-15","p":"8-9","t":90,"q":"body"},
+    {"id":"inverted-row","n":"Inverted Row","g":"Back","u":"https://www.youtube.com/watch?v=Ckq4AocVupo","s":3,"r":"8-15","p":"8-9","t":90,"q":"body"},
+    {"id":"single-leg-hip-thrust","n":"Single-Leg Hip Thrust","g":"Hams & Glutes","u":"https://www.youtube.com/watch?v=zDDYguoMJTQ","s":3,"r":"10-15","p":"8-9","t":90,"q":"body"},
+    {"id":"reverse-crunch","n":"Reverse Crunch","g":"Core","u":"https://www.youtube.com/watch?v=U01aKpf68T8","s":3,"r":"10-20","p":"8-9","t":60,"q":"body"},
+    {"id":"standing-db-shoulder-press","n":"Standing DB Shoulder Press","g":"Shoulders","u":"https://www.youtube.com/watch?v=6eDlfTDb7Po","s":3,"r":"8-12","p":"8-9","t":120,"q":"db"}
 ];

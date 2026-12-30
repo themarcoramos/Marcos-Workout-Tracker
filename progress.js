@@ -103,16 +103,10 @@
         $("cal-prev").disabled = y * 12 + m <= first.getFullYear() * 12 + first.getMonth();
         $("cal-next").disabled = y * 12 + m >= cur.getFullYear() * 12 + cur.getMonth();
     }
-    function setsText(list) { return list.map(function (s) { return WK.setText(s.w, s.n) + (s.e ? " at RPE " + s.e : ""); }).join("<br>"); }
+    var setsText = window.HISTORY.setsText;
     function showDay(key) {
         var rows = all.filter(function (r) { return dayKey(new Date(r.t)) === key; });
-        if (!rows.length) { return; }
-        sheet(date(rows[0].t, true), "", rows.map(function (r) {
-            var by = [], ix = {};
-            r.s.forEach(function (s) { var x = WK.clean(s.x); if (!(x in ix)) { ix[x] = by.length; by.push([x, []]); } by[ix[x]][1].push(s); });
-            return '<h3>' + esc(r.l || "Workout") + '</h3><p class="section-note">' + plural(r.s.length, "set") + ", " + WK.commas(WK.volume(r)) + ' lb lifted</p><ul class="log-list sets-list">' +
-                by.map(function (b) { return '<li><span class="log-name">' + esc(b[0]) + '</span><span class="log-meta">' + setsText(b[1]) + '</span></li>'; }).join("") + '</ul>';
-        }).join(""));
+        if (rows.length) { window.HISTORY.show(rows); }
     }
 
     // ---------- sets per muscle ----------
@@ -134,7 +128,7 @@
         var q = $("lift-q").value.trim().toLowerCase();
         var rows = lifts.filter(function (l) { return l.x.toLowerCase().indexOf(q) >= 0; });
         $("lifts-list").innerHTML = rows.map(function (l) {
-            return '<li><button type="button" data-lift="' + esc(l.x) + '"><span class="row-main"><span class="log-name">' + esc(l.x) + '</span><span class="row-sub">' + plural(l.days.length, "workout") + ", last " + esc(WK.ago(l.days[l.days.length - 1].t).toLowerCase().replace(/^[a-z]{3} \d/, function (s) { return s.charAt(0).toUpperCase() + s.slice(1); })) + '</span></span><span class="log-meta">' + esc(WK.setText(l.w, l.n)) + '</span></button></li>';
+            return '<li><button type="button" data-lift="' + esc(l.x) + '"><span class="row-main"><span class="log-name">' + esc(l.x) + '</span><span class="row-sub">' + plural(l.days.length, "workout") + ", last " + esc(WK.ago(l.days[l.days.length - 1].t).toLowerCase().replace(/^[a-z]{3} \d/, function (s) { return s.charAt(0).toUpperCase() + s.slice(1); })) + '</span></span><span class="log-meta">' + esc(WK.setText(l.w, l.n, l.x)) + '</span></button></li>';
         }).join("");
         $("lifts-list").hidden = !rows.length;
         $("lifts-none").hidden = !!rows.length;

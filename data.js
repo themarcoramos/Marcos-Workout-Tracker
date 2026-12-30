@@ -1,6 +1,8 @@
 /* Saved data, shared by every page: what's stored, workout history, personal records, totals, undo.
    Everything lives in this browser (localStorage). Nothing here is sent anywhere. (Looking up a barcode sends that number, and nothing else, to Open Food Facts: see nutri-core.js.)
      <field id>            what's typed on a workout page (weight, reps, RPE, tick, swap)
+     <set id>-off          a set you took out of today's workout, so it doesn't count (see gym.js). Added sets are numbered from 21,
+                           and added exercises are ex31 (or x31) and up, with their name saved under -sub
      hist:<exercise>       the last set logged for that exercise ("Last time")
      wk:<workout>          one finished or running workout: { t, u, l, p, q, s: [ { i, x, w, n, e, t } ] }
                            i = set id, x = exercise, w = weight, n = reps, e = RPE, t = when it was ticked
@@ -20,6 +22,7 @@
      nu:plan:<yyyy-mm-dd>  planned meals for a day
      nu:shop               what's ticked off the grocery list
      opts                  settings (see settings.js)
+     stall:seen            when you last answered a "this lift is stuck" message, this device only
      timer:now             the rest timer that's running, this device only
      backup:*              this device only, never in a backup file (see backup.js)
    Restarting the program clears the fields but never the wk: history, so records survive it. */
@@ -43,9 +46,9 @@
 
     // ---------- which saved keys belong to this app ----------
     // Other sites on the same github.io address share this storage, so never touch anything else.
-    var PPL_FIELD = /^(?:p\d+(?:w\d+)?d\d+-|w\d+-(?:d\d+-)?|d\d+-)?(?:ex\d+-(?:warm\d?|work\d+)-(?:w|reps|rpe|done)|sub-[a-z0-9-]+)$/;
-    var OWN_FIELD = /^cu-[A-Za-z0-9]{1,32}-\d+-[A-Za-z0-9]{1,32}-(?:sub|w\d+-(?:w|reps|rpe|done))$/;
-    var PLAN_FIELD = /^pl-[a-z0-9]{1,16}-w\d+-d\d+-(?:ex\d+-(?:sub|(?:warm|work|more|back)\d+-(?:w|reps|rpe|done))|cardio\d+-done)$/;
+    var PPL_FIELD = /^(?:p\d+(?:w\d+)?d\d+-|w\d+-(?:d\d+-)?|d\d+-)?(?:ex\d+-(?:sub|(?:warm\d?|work\d+)-(?:w|reps|rpe|done|off))|sub-[a-z0-9-]+)$/;
+    var OWN_FIELD = /^cu-[A-Za-z0-9]{1,32}-\d+-[A-Za-z0-9]{1,32}-(?:sub|w\d+-(?:w|reps|rpe|done|off))$/;
+    var PLAN_FIELD = /^pl-[a-z0-9]{1,16}-w\d+-d\d+-(?:ex\d+-(?:sub|(?:warm|work|more|back)\d+-(?:w|reps|rpe|done|off))|cardio\d+-done)$/;
     var PLAIN = /^(?:ppl:run|pl:run:[a-z0-9]{1,16}|custom:sess:[A-Za-z0-9]{1,32})$/;
     var OBJECT = /^(?:lastDay$|pr:base$|custom:program$|pl:max$|opts$|nu:(?:profile|eat|shop)$|nu:(?:day|plan):\d{4}-\d\d-\d\d$|hist:|wk:)/;
     var LIST = /^(?:my:plans|custom:(?:exercises|log)|body:log|nu:foods|nu:meals)$/;
@@ -99,7 +102,7 @@
     }
 
     // ---------- settings ----------
-    var DEFAULTS = { sound: true, awake: true, hints: true, bar: 45, plates: [45, 35, 25, 10, 5, 2.5] };
+    var DEFAULTS = { sound: true, awake: true, hints: true, fold: true, bar: 45, plates: [45, 35, 25, 10, 5, 2.5] };
     function opts() {
         var saved = readJSON("opts"), out = {};
         Object.keys(DEFAULTS).forEach(function (k) {
@@ -145,6 +148,21 @@
         return Object.prototype.hasOwnProperty.call(SPELLING, x) ? SPELLING[x] : x;
     }
     function lift(x) { return clean(x).replace(/\s*\((?:Top Set|Back Off AMRAP|Heavy|Feeder Sets|Failure Set)\)$/, ""); }
+
+    // Is this done with a weight in your hands? "body" for bodyweight, "load" for bars, dumbbells and machines, "" when it's not clear.
+    var KIND = null;
+    function kindOf(x) {
+        if (!KIND && window.EXERCISE_LIBRARY) {
+            KIND = {};
+            window.EXERCISE_LIBRARY.forEach(function (e) {
+                var k = e.q === "body" ? "body" : /^(?:db|bar|mach|plate)$/.test(e.q) ? "load" : "";
+                [e.n].concat(e.a || []).forEach(function (n) { if (!(n in KIND)) { KIND[n] = k; } });
+            });
+        }
+        var n = lift(x);
+        if (KIND && Object.prototype.hasOwnProperty.call(KIND, n)) { return KIND[n]; }
+        return /stretch|\bband/i.test(n) ? "" : /push-?up|pull-?up|chin-?up|sit-?up|plank|\bdips?\b|leg raise/i.test(n) ? "body" : /\b(?:db|dumbbell|barbell|bar|cable|machine|smith)\b|deadlift|squat|press|pulldown|pushdown|pec deck/i.test(n) ? "load" : "";
+    }
 
     // ---------- workout history ----------
     function num(v) { v = parseFloat(v); return isFinite(v) && v >= 0 ? v : 0; }
@@ -197,7 +215,7 @@
         var found = [], known = {};
         r.s.forEach(function (s) { var x = lift(s.x); known[x] = !!(bests[x] && bests[x].seen); });
         r.s.forEach(function (s) {
-            if (!wholeSet(s)) { return; }   // reps in these come from short rests or partial range, so they can't be records
+            if (!wholeSet(s) || !s.w && kindOf(s.x) === "load") { return; }   // no weight was entered, or reps in these come from short rests or partial range, so they can't be records
             var x = lift(s.x), b = bests[x] || (bests[x] = newBest());
             if (known[x] && s.n !== 0 && !/assisted/i.test(x)) {
                 if (s.w > b.w) {
@@ -317,18 +335,88 @@
         drop("wk:" + id);
         if (gone) {
             var all = workouts();
-            gone.s.forEach(function (g) {
-                var h = readJSON("hist:" + g.x);
-                if (!h || h.p !== id) { return; }
-                drop("hist:" + g.x);
-                for (var i = all.length - 1; i >= 0; i--) {
-                    var s = all[i].s.filter(function (y) { return y.x === g.x && y.w > 0 && mainSet(y); }).pop();
-                    if (s) { put("hist:" + g.x, JSON.stringify({ w: String(s.w), n: s.n == null ? "" : String(s.n), r: s.e, t: s.t || all[i].t, p: all[i].id })); break; }
-                }
-            });
+            gone.s.forEach(function (g) { lastSet(id, g.x, all); });
         }
         put("backup:restored", String(Date.now()));
     }
+    // Works out "Last time" for an exercise again, after the workout it came from was changed or removed.
+    function lastSet(id, x, all) {
+        var h = readJSON("hist:" + x);
+        if (!h || h.p !== id) { return; }
+        drop("hist:" + x);
+        for (var i = all.length - 1; i >= 0; i--) {
+            var s = all[i].s.filter(function (y) { return y.x === x && y.w > 0 && mainSet(y); }).pop();
+            if (s) { put("hist:" + x, JSON.stringify({ w: String(s.w), n: s.n == null ? "" : String(s.n), r: s.e, t: s.t || all[i].t, p: all[i].id })); break; }
+        }
+    }
+
+    // Does this workout still match what's on its page, or has the program been restarted since?
+    function isCurrent(id) {
+        var m = /^plan-day\.html\?p=([a-z0-9]+)&/.exec(id), r = /&r=(\d+)$/.exec(id);
+        if (m) { return (r ? +r[1] : 0) === planRun(m[1]); }
+        return /^custom-day/.test(id) || pplId(id.replace(/#r\d+$/, "")) === id;
+    }
+    function dropFields(done) { ["w", "reps", "rpe", "done"].forEach(function (k) { drop(done.replace(/done$/, k)); }); }
+    // Corrects a finished workout. sets is the whole new list; a set that isn't in it is removed.
+    function editWorkout(id, sets) {
+        var old = workout(id), raw = readJSON("wk:" + id), by = {};
+        if (!old) { return false; }
+        if (!sets.length) { return deleteWorkout(id); }
+        saveUndo("edit", readAll());
+        sets.forEach(function (s) { by[s.i] = s; });
+        raw.s = sets;
+        if (!put("wk:" + id, JSON.stringify(raw))) { return false; }
+        if (isCurrent(id)) {
+            old.s.forEach(function (o) {
+                var s = by[o.i];
+                if (get(o.i) !== "true") { return; }
+                if (!s) { dropFields(o.i); return; }
+                put(o.i.replace(/done$/, "w"), s.w > 0 ? String(s.w) : ""); put(o.i.replace(/done$/, "reps"), s.n === null ? "" : String(s.n)); put(o.i.replace(/done$/, "rpe"), s.e);
+            });
+        }
+        var all = workouts();
+        old.s.forEach(function (o) { lastSet(id, o.x, all); });
+        put("backup:restored", String(Date.now()));
+        return true;
+    }
+    function deleteWorkout(id) {
+        var old = workout(id), now = old && isCurrent(id), f = [];
+        if (!old) { return false; }
+        if (now) { old.s.forEach(function (o) { if (get(o.i) === "true") { ["w", "reps", "rpe", "done"].forEach(function (k) { f.push(o.i.replace(/done$/, k)); }); } }); }
+        clearWorkout(id, f);
+        return true;
+    }
+
+    // ---------- a backup file ----------
+    var APP = "marcos-workout-tracker", VERSION = 1;
+    function download(blob, name) {
+        var url = URL.createObjectURL(blob), a = document.createElement("a");
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    }
+    // On a phone this opens the share sheet (Save to Files, email, Drive...). Everywhere else it downloads.
+    function sendFile(blob, name, ok, cancelled) {
+        var file = null, touch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+        try { file = new File([blob], name, { type: blob.type }); } catch (e) { /* old browser: download instead */ }
+        if (touch && file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+            navigator.share({ files: [file] }).then(ok, function (e) {
+                if (e && e.name === "AbortError") { if (cancelled) { cancelled(); } return; }
+                download(blob, name); ok();
+            });
+            return;
+        }
+        download(blob, name); ok();
+    }
+    function saveBackup(ok, cancelled) {
+        var d = new Date(), name = "workout-backup-" + d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2) + ".json";
+        var text = JSON.stringify({ app: APP, v: VERSION, exported: d.toISOString(), data: readAll() }, null, 1);
+        sendFile(new Blob([text], { type: "application/json" }), name, function () { put("backup:last", String(Date.now())); ok(name); }, cancelled);
+    }
+    // Days since the last backup, or -1 when there hasn't been one.
+    function backupAge() { var t = parseInt(get("backup:last"), 10); return t ? Math.max(0, Math.floor((Date.now() - t) / 864e5)) : -1; }
+    var BACKUP_EVERY = 7;
+    function backupDue() { var a = backupAge(); return a < 0 || a >= BACKUP_EVERY; }
 
     // ---------- "that's about two hippos" ----------
     // Typical weights in pounds, rounded. Real ones vary, so the app always says "about".
@@ -359,7 +447,8 @@
 
     // ---------- wording ----------
     function commas(n) { return (Math.round(n * 10) / 10).toLocaleString("en-US"); }
-    function setText(w, n) { return (w > 0 ? commas(w) + " lb" : "Bodyweight") + (n ? " × " + n : ""); }
+    function setText(w, n, x) { return (w > 0 ? commas(w) + " lb" : noWeight(x)) + (n ? " × " + n : ""); }
+    function noWeight(x) { return kindOf(x) === "body" ? "Bodyweight" : "No weight"; }
     function ago(t) {
         var a = new Date(), b = new Date(t);
         var d = Math.round((new Date(a.getFullYear(), a.getMonth(), a.getDate()) - new Date(b.getFullYear(), b.getMonth(), b.getDate())) / 864e5);
@@ -372,6 +461,8 @@
         MAXES: MAXES, maxes: maxes, setMax: setMax, percentOf: percentOf, maxGuess: maxGuess,
         get: get, put: put, drop: drop, parse: parse, readJSON: readJSON, isOurs: isOurs, isUsable: isUsable, readAll: readAll, replaceAll: replaceAll,
         planRun: planRun, planLogged: planLogged, restartPlan: restartPlan, removePlan: removePlan, mainSet: mainSet, wholeSet: wholeSet,
+        kindOf: kindOf, noWeight: noWeight, editWorkout: editWorkout, deleteWorkout: deleteWorkout,
+        APP: APP, VERSION: VERSION, sendFile: sendFile, saveBackup: saveBackup, backupAge: backupAge, backupDue: backupDue,
         opts: opts, setOpt: setOpt, clean: clean, lift: lift, noteMax: NOTE_MAX,
         saveUndo: saveUndo, undoInfo: undoInfo, undo: undo, workout: workout, workouts: workouts, volume: volume, reps: reps, pplId: pplId,
         recordsIn: recordsIn, topRecords: topRecords, overview: overview, carryOver: carryOver, anyLogged: anyLogged, restartProgram: restartProgram,

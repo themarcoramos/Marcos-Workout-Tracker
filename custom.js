@@ -660,7 +660,7 @@
 
         var fin = $("finish-btn");
         fin.addEventListener("click", function () {
-            var boxes = document.querySelectorAll(".work-checkbox"), done = 0;
+            var boxes = [].filter.call(document.querySelectorAll(".work-checkbox"), function (b) { return !b.closest(".set").hidden && (b.checked || !b.hasAttribute("data-optional")); }), done = 0;
             for (var i = 0; i < boxes.length; i++) { if (boxes[i].checked) { done++; } }
             var total = boxes.length;
             if (done < total && !armed(fin, "Only " + done + " of " + total + " sets done. Tap to finish anyway")) { return; }

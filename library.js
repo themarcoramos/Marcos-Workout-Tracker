@@ -25,7 +25,7 @@
         list.innerHTML = hits.map(function (e) {
             var b = best[WK.lift(e.n)];
             return '<li><span class="row-main"><span class="log-name">' + esc(e.n) + '</span><span class="row-sub">' + esc(e.g + " · " + GEAR[e.q]) +
-                (b && b.w > 0 ? "<br>Your best: " + esc(WK.setText(b.w, b.n)) : "") + '</span></span>' +
+                (b && b.w > 0 ? "<br>Your best: " + esc(WK.setText(b.w, b.n, b.x)) : "") + '</span></span>' +
                 '<a class="yt-btn" href="' + esc(e.u) + '" target="_blank" rel="noopener" aria-label="Form video for ' + esc(e.n) + '">' + PLAY + 'Form</a></li>';
         }).join("");
         list.hidden = !hits.length;

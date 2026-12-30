@@ -106,6 +106,29 @@
         return less < s.w ? { w: less, n: lo, dir: "down", why: goal && goal[1] <= 7 ? "This is a lighter week." : "Last time was harder than the target, so back off a little." } : { w: s.w, n: lo, dir: "same", why: "Same weight as last time." };
     }
 
+    // ---------- stuck lifts ----------
+    // A lift is stuck when your last 3 workouts with it didn't beat the one before them and aren't climbing.
+    // since: when you last answered this, so it takes 3 more workouts to come up again.
+    function stuck(name, past, since, now) {
+        if (/assisted|stretch/i.test(name)) { return null; }
+        var me = WK.clean(name), days = [];
+        past.forEach(function (r) {
+            var best = null;
+            if (now - r.t > 70 * DAY_MS) { return; }
+            r.s.forEach(function (s) {
+                if (WK.clean(s.x) !== me || !(s.w > 0) || !WK.mainSet(s)) { return; }
+                var v = max1(s.w, s.n), e = parseFloat(s.e) || 0;
+                if (v && (!best || v > best.v)) { best = { v: v, w: s.w, n: s.n, e: e, t: r.t }; }
+            });
+            if (best) { days.push(best); }
+        });
+        var last = days.slice(-3), was = days[days.length - 4];
+        if (!was || last[0].t <= (since || 0)) { return null; }
+        if (last.every(function (d) { return d.e && d.e < 8; })) { return null; }   // easy on purpose
+        var top = last.reduce(function (a, b) { return b.v > a.v ? b : a; });
+        return top.v <= was.v * 1.005 && last[2].v <= last[0].v * 1.005 ? { w: was.w, n: was.n } : null;
+    }
+
     // ---------- warm-ups ----------
     // A common ramp: more reps while it's light, fewer as you get close to your working weight.
     // When the program lists how many warm-up sets to do, sets is that number and the ramp follows the Ultimate PPL book:
@@ -187,5 +210,5 @@
         return out;
     }
 
-    window.LIFT = { climb: climb, info: info, pair: pair, step: step, max1: max1, range: range, next: next, warmups: warmups, plates: plates, weekStart: weekStart, week: week, series: series };
+    window.LIFT = { climb: climb, info: info, pair: pair, step: step, max1: max1, range: range, next: next, stuck: stuck, down: down, warmups: warmups, plates: plates, weekStart: weekStart, week: week, series: series };
 })();

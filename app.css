@@ -127,13 +127,13 @@ body > .page:first-child .hero { padding-top: 52px; }
 .resume-play svg { width: 22px; height: 22px; margin-left: 2px; }
 
 /* ---------- exercise cards ---------- */
-.lifts { display: grid; gap: 16px; margin-top: 18px; }
+.lifts { display: grid; gap: 16px; margin-top: 18px; overflow-anchor: none; }
 .lift { background: var(--card); border-radius: var(--radius); padding: 14px 14px 6px; }
 .lift-head { display: flex; align-items: center; gap: 10px; }
 .swap { position: relative; flex: 1; min-width: 0; }
 .swap-dropdown {
-    appearance: none; -webkit-appearance: none; width: 100%; min-height: 34px; background: transparent; border: 0; color: var(--text);
-    font-family: var(--font-num); font-weight: 700; font-size: 23px; line-height: 1.25; letter-spacing: 0; padding: 2px 28px 2px 0; text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
+    appearance: none; -webkit-appearance: none; width: 100%; min-height: 44px; background: transparent; border: 0; color: var(--text);
+    font-family: var(--font-num); font-weight: 700; font-size: 23px; line-height: 1.25; letter-spacing: 0; padding: 2px 32px 2px 0; text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
 }
 .swap-dropdown option { font-size: 16px; background: var(--fill); color: #fff; }
 .swap::before, .swap::after {                        /* up-down chevrons, the iOS pop-up button */
@@ -149,7 +149,7 @@ body > .page:first-child .hero { padding-top: 52px; }
 .lift-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 2px; align-items: center; min-height: 34px; }
 .chip { font-size: 15px; color: var(--muted); }
 .chip.last { color: var(--text); order: 3; flex-basis: 100%; }
-.yt-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; margin-left: auto; padding: 0 14px 0 11px; border-radius: 8px; background: var(--tint); color: var(--text); text-decoration: none; font-weight: 600; font-size: 15px; white-space: nowrap; }
+.yt-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; margin-left: auto; padding: 0 16px 0 13px; border-radius: 8px; background: var(--tint); color: var(--text); text-decoration: none; font-weight: 600; font-size: 15px; white-space: nowrap; }
 .yt-btn svg { width: 15px; height: 15px; }
 .yt-btn:active { opacity: 0.5; }
 .tempo { color: var(--muted); font-size: 15px; margin-top: 6px; line-height: 1.4; }
@@ -158,7 +158,7 @@ body > .page:first-child .hero { padding-top: 52px; }
 .lift-note { color: var(--muted); font-size: 15px; margin-top: 8px; line-height: 1.4; }
 .lift-note.is-long { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .lift-note.is-long.is-open { display: block; }
-.note-more { background: none; border: 0; color: var(--accent); font-size: 15px; min-height: 32px; }
+.note-more { background: none; border: 0; color: var(--accent); font-size: 15px; min-height: 40px; min-width: 44px; padding: 0; text-align: left; }
 
 /* set rows: number, target, weight, reps, RPE, tick */
 .sets { margin-top: 8px; }
@@ -206,7 +206,7 @@ body > .page:first-child .hero { padding-top: 52px; }
 .btn:disabled { opacity: 0.35; cursor: default; filter: none; }
 .file-btn { cursor: pointer; position: relative; }
 .file-btn:focus-within { outline: 3px solid rgba(245, 247, 249, 0.75); outline-offset: 2px; }
-.mini-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--fill); color: var(--text); font-size: 15px; font-weight: 500; text-decoration: none; }
+.mini-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 15px; border: 0; border-radius: 8px; background: var(--fill); color: var(--text); font-size: 15px; font-weight: 500; text-decoration: none; }
 .mini-btn:active { opacity: 0.5; }
 .mini-btn.danger { color: #ff6961; }
 .mini-btn.is-armed { background: var(--red); color: #fff; }
@@ -420,15 +420,14 @@ details.own input:focus, details.own select:focus { outline: none; box-shadow: 0
 /* ---------- tools on each exercise ---------- */
 .lift-tools { display: inline-flex; gap: 6px; margin-left: auto; }
 .lift-tools + .yt-btn { margin-left: 0; }
-.tool-btn { position: relative; display: grid; place-items: center; width: 38px; height: 34px; border: 0; border-radius: 8px; background: var(--fill); color: var(--text); }
-.tool-btn::after { content: ""; position: absolute; inset: -5px -3px; }   /* 44px tall tap area */
-.tool-btn svg { width: 20px; height: 20px; }
+.tool-btn { position: relative; display: grid; place-items: center; width: 48px; height: 44px; border: 0; border-radius: 8px; background: var(--fill); color: var(--text); }
+.tool-btn svg { width: 23px; height: 23px; }
 .tool-btn:active { opacity: 0.5; }
-.next-up { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 9px 10px 9px 14px; border-radius: 10px; background: var(--tint); }
+.next-up, .stuck { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 9px 10px 9px 14px; border-radius: 10px; background: var(--tint); }
 .next-main { display: grid; min-width: 0; line-height: 1.3; }
 .next-main strong { font-size: 16px; font-weight: 600; }
 .next-main span { color: var(--muted); font-size: 14px; }
-.next-up .mini-btn { flex: none; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.next-up .mini-btn, .stuck .mini-btn { flex: none; background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .my-note { margin-top: 8px; padding-left: 10px; border-left: 3px solid var(--orange); font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .note-box { width: 100%; margin-top: 14px; padding: 12px 14px; border: 0; border-radius: 10px; background: var(--fill); color: var(--text); font: inherit; resize: vertical; }
 .note-box:focus { outline: none; box-shadow: 0 0 0 2px var(--accent); }
@@ -716,3 +715,48 @@ a.mini-btn { display: inline-flex; align-items: center; justify-content: center;
 .big-num { font-family: var(--font-num); font-size: 40px; color: var(--text); }
 .save-bar { position: sticky; bottom: 0; z-index: 5; margin: 20px calc(var(--gutter) * -1) 0; padding: 12px var(--gutter) calc(14px + var(--safe-bottom)); background: linear-gradient(transparent, var(--bg) 30%); }
 .save-bar .btn { width: 100%; min-height: 54px; }
+
+/* ---------- changing a workout as you go ---------- */
+.lift { scroll-margin-top: calc(64px + env(safe-area-inset-top, 0px)); }
+.lift-foot { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0 10px; border-top: 0.5px solid var(--line); }
+.lift-foot .mini-btn, .fold .mini-btn { min-height: 44px; }
+.lift-foot .mini-btn:disabled { opacity: 0.35; }
+.lift-foot [data-skip], .lift-foot [data-fold] { margin-left: auto; }
+.lift-foot [data-fold]:not([hidden]) { margin-left: auto; }
+.fold { display: none; align-items: center; gap: 10px; }
+.lift.is-folded { padding: 4px 14px; }
+.lift.is-folded > * { display: none; }
+.lift.is-folded > .fold { display: flex; }
+.fold-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 6px 0; border: 0; background: none; text-align: left; }
+.fold-open .log-name { font-family: var(--font-num); font-weight: 700; font-size: 20px; line-height: 1.2; }
+.fold-tick { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--green); color: #000; }
+.fold-tick svg { width: 17px; height: 17px; }
+.is-skipped .fold-tick { background: var(--fill-up); color: var(--faint); }
+.is-skipped .fold-tick svg { visibility: hidden; }
+.is-skipped .fold-open .log-name { color: var(--muted); }
+.add-lift { width: 100%; margin-top: 16px; }
+.set.is-new { animation: set-in 0.5s var(--spring); }
+@keyframes set-in { from { opacity: 0; transform: translateY(-14px); } }
+.ask-weight { margin: 0 0 8px; padding: 9px 12px; border-radius: 8px; background: rgba(255, 159, 10, 0.16); color: var(--text); font-size: 15px; line-height: 1.35; }
+.asking .weight-input { box-shadow: 0 0 0 2px var(--orange); }
+.stuck { background: rgba(255, 159, 10, 0.14); }
+.backup-ask { margin: 0 0 14px; text-align: left; background: var(--fill); }
+@media (prefers-reduced-motion: reduce) { .set.is-new { animation: none; } }
+
+/* ---------- correcting a past workout ---------- */
+.two-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.plain-red.is-armed { background: var(--red); color: #fff; }
+.fix { min-width: 0; margin: 20px 0 0; padding: 0; border: 0; }
+.fix legend { padding: 0; font-family: var(--font-num); font-weight: 700; font-size: 21px; }
+.fix-row { display: grid; grid-template-columns: 1.4fr 1fr 1fr 44px; gap: 8px; margin-top: 8px; align-items: center; }
+.fix-head { margin-top: 6px; color: var(--muted); font-size: 13px; text-align: center; }
+.fix-del { width: 44px; height: 44px; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 24px; line-height: 1; }
+.fix .in[aria-invalid] { box-shadow: 0 0 0 2px var(--red); }
+[data-wk] { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; }
+@media (max-width: 365px) {
+    .lift-tools { gap: 4px; }
+    .tool-btn { width: 44px; }
+    .lift .yt-btn { padding: 0 10px; }
+    .lift .yt-btn svg { display: none; }
+    .lift-meta { gap: 2px 6px; }
+}

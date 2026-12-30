@@ -10,10 +10,10 @@
     };
     function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
     function lb(n) { return WK.commas(n) + " lb"; }
-    function sheet(cls, title, html) {
+    function sheet(cls, title, html, close) {
         var d = document.createElement("dialog");
         d.className = "sheet " + cls; d.setAttribute("aria-labelledby", "gym-title");
-        d.innerHTML = '<div class="sheet-inner"><div class="sheet-grab"></div><h2 id="gym-title">' + esc(title) + '</h2>' + html + '</div>';
+        d.innerHTML = '<div class="sheet-inner"><div class="sheet-grab"></div><div class="picker-top"><h2 id="gym-title">' + esc(title) + '</h2>' + (close ? '<button type="button" class="mini-btn" data-close>' + close + '</button>' : "") + '</div>' + html + '</div>';
         d.addEventListener("click", function (e) { if (e.target === d || e.target.closest("[data-close]")) { d.close(); } });
         d.addEventListener("close", function () { d.remove(); });
         document.body.appendChild(d);
@@ -31,7 +31,7 @@
         return past;
     }
     function mainRows(lift) {
-        return Array.prototype.filter.call(lift.querySelectorAll(".set.work"), function (r) { return r.querySelector(".weight-input") && !r.dataset.kind; });
+        return Array.prototype.filter.call(lift.querySelectorAll(".set.work"), function (r) { return r.querySelector(".weight-input") && !r.dataset.kind && !r.hidden; });
     }
     function suggestion(lift) {
         // When the sets get heavier with fewer reps, go by the heaviest: the one with the lowest rep target,
@@ -60,6 +60,7 @@
     function renderNext(lift) {
         var box = lift.querySelector(".next-up"), s = WK.opts().hints || lift.dataset.max ? suggestion(lift) : null, left = s ? open(lift, !s.steps && s.target).length : 0;
         renderWarm(lift, s);
+        renderStuck(lift);
         box.hidden = !s || !left;
         if (box.hidden) { box.textContent = ""; return; }
         if (s.need) {
@@ -171,6 +172,204 @@
         draw();
     }
 
+    // ---------- stuck lifts ----------
+    function seen() { var x = WK.readJSON("stall:seen"); return x && typeof x === "object" ? x : {}; }
+    function stuckAt(lift) {
+        var name = WK.clean(DAY.name(lift));
+        if (!WK.opts().hints || lift.dataset.free || lift.dataset.maxfor === DAY.name(lift) || lift.querySelector(".set.work .work-checkbox:checked")) { return null; }   // set percentages have their own plan
+        return L.stuck(name, earlier(), seen()[name], Date.now());
+    }
+    function renderStuck(lift) {
+        var box = lift.querySelector(".stuck"), s = box && stuckAt(lift);
+        if (!box) { return; }
+        box.hidden = !s;
+        box.innerHTML = s ? '<span class="next-main"><strong>Stuck for 3 workouts</strong><span>Still to beat: ' + esc(WK.setText(s.w, s.n)) + '</span></span><button type="button" class="mini-btn" data-stuck>Options</button>' : "";
+    }
+    function openStuck(lift) {
+        var s = stuckAt(lift), sel = lift.querySelector("select.swap-dropdown"), name = WK.clean(DAY.name(lift));
+        if (!s) { return; }
+        var others = [].filter.call(sel.options, function (o) { return o.value && o.value !== sel.value; }).slice(0, 5);
+        var d = sheet("detail", name + " is stuck", '<p class="sheet-sub">Your last 3 workouts didn\'t beat ' + esc(WK.setText(s.w, s.n)) + '. An easier day or a different lift for a few weeks often gets things moving.</p>' +
+            '<div class="day-actions"><button type="button" class="btn" data-light>Take 10% off today</button></div>' +
+            (others.length ? '<h3>Or swap it for</h3><ul class="log-list">' + others.map(function (o) { return '<li><button type="button" class="as-row build-row" data-to="' + esc(o.value) + '"><span class="log-name">' + esc(o.textContent) + '</span><span class="picker-add">Swap</span></button></li>'; }).join("") + '</ul>' : "") +
+            '<div class="day-actions"><button type="button" class="btn secondary" data-keep>Keep going as planned</button></div>');
+        d.addEventListener("click", function (e) {
+            var to = e.target.closest("[data-to]"), light = e.target.closest("[data-light]"), keep = e.target.closest("[data-keep]"), st = L.step(name);
+            if (!to && !light && !keep) { return; }
+            var all = seen(); all[name] = Date.now(); WK.put("stall:seen", JSON.stringify(all));
+            if (light) {
+                open(lift).map(function (r) { var f = r.querySelector(".weight-input"); return [f, parseFloat(f.placeholder) || s.w]; })
+                    .forEach(function (x) { x[0].value = String(Math.max(st, L.down(x[1] * 0.9, st))); window.saveData(x[0]); });
+            }
+            if (to) { sel.value = to.getAttribute("data-to"); sel.dispatchEvent(new Event("change", { bubbles: true })); }
+            d.close(); renderNext(lift);
+        });
+    }
+
+    // ---------- change the workout while you're doing it ----------
+    // Nothing the program put on the page is ever renumbered. A set you take out is only marked "off", sets you add are
+    // numbered from 21, and exercises you add are ex31 and up, so what's saved for the program stays where it is.
+    var PLUS = 21, MORE = 31, MAX = 10;
+    function rowsOf(lift) { return [].slice.call(lift.querySelectorAll(".set.work")); }
+    function live(lift) { return rowsOf(lift).filter(function (r) { return !r.hidden; }); }
+    function box(r) { return r.querySelector(".work-checkbox"); }
+    function left(lift) { return live(lift).filter(function (r) { return !box(r).checked; }); }
+    function isExtra(r) { return !!r.closest("[data-added]") || +(/-(?:work|w)(\d+)-done$/.exec(box(r).id) || [])[1] >= PLUS; }
+    function off(r, on) { var k = box(r).id.replace(/done$/, "off"); if (on) { WK.put(k, "true"); } else { WK.drop(k); } r.hidden = on; }
+    function forget(r) { r.querySelectorAll("input[id]").forEach(function (f) { WK.drop(f.id); }); r.remove(); }
+    function idAt(id, n) { return id.replace(/-(?:work|more|back|w)\d+-(w|reps|rpe|done)$/, (/^cu-/.test(id) ? "-w" : "-work") + n + "-$1"); }
+    // A new set, copied from the lift's last main set.
+    function extraRow(lift, n) {
+        var all = rowsOf(lift), from = all.filter(function (r) { return !r.dataset.kind && r.querySelector(".weight-input"); }).pop() || all[all.length - 1], r = from.cloneNode(true);
+        var no = all.reduce(function (m, x) { var t = parseInt(x.querySelector(".set-num").textContent, 10); return !x.hidden && t > m ? t : m; }, 0) + 1;
+        r.hidden = false; r.classList.remove("asking"); r.removeAttribute("data-kind"); r.removeAttribute("data-less");
+        r.querySelector(".set-num").textContent = no;
+        var goal = r.querySelector(".goal"); goal.textContent = goal.textContent.replace(/, optional$/, "");
+        r.querySelectorAll("input[id]").forEach(function (f) {
+            f.id = idAt(f.id, n); f.classList.remove("is-set", "is-invalid"); f.setAttribute("aria-label", (f.getAttribute("aria-label") || "").replace(/^.*?(?= weight| reps| RPE| done)/, "Set " + no));
+            if (f.type === "checkbox") { f.checked = false; f.removeAttribute("checked"); f.setAttribute("data-optional", ""); } else { f.value = ""; }
+        });
+        all[all.length - 1].insertAdjacentElement("afterend", r);
+        return r;
+    }
+    function addSet(lift) {
+        var back = rowsOf(lift).filter(function (r) { return r.hidden; })[0], r = back;
+        if (back) { off(back, false); } else {
+            for (var n = PLUS; n < PLUS + MAX; n++) { if (!document.getElementById(idAt(box(rowsOf(lift)[0]).id, n))) { break; } }
+            if (n === PLUS + MAX) { return; }
+            r = extraRow(lift, n); WK.put(box(r).id, "false"); DAY.bind(r);
+        }
+        changed(lift); unfold(lift);
+        r.classList.add("is-new"); setTimeout(function () { r.classList.remove("is-new"); }, 700);
+    }
+    function takeSet(lift) { var r = left(lift).pop(); if (r) { if (isExtra(r)) { forget(r); } else { off(r, true); } changed(lift); } }
+    function skipLift(lift) {
+        left(lift).forEach(function (r) { if (isExtra(r)) { forget(r); } else { off(r, true); } });
+        var next = lift.dataset.added && !rowsOf(lift).length ? lift.nextElementSibling || lift.previousElementSibling : null;
+        if (next) { WK.drop(lift.querySelector("select").id); lift.remove(); DAY.progress(); return; }
+        changed(lift); fold(lift, true);
+    }
+    function unskip(lift) { rowsOf(lift).forEach(function (r) { if (r.hidden) { off(r, false); } }); changed(lift); unfold(lift); }
+    function changed(lift) { DAY.hints(lift); DAY.progress(); renderNext(lift); paint(lift); }
+
+    // ---------- finished lifts fold up ----------
+    function paint(lift) {
+        var on = live(lift), did = on.filter(function (r) { return box(r).checked; }), skipped = !on.length, f = lift.querySelector(".fold"), foot = lift.querySelector(".lift-foot");
+        if (!f) { return; }
+        var best = null; did.forEach(function (r) { var w = r.querySelector(".weight-input"), n = r.querySelector(".reps-field"); w = w && parseFloat(w.value) || 0; if (w && (!best || w > best.w) && !r.dataset.kind) { best = { w: w, n: n && parseInt(n.value, 10) }; } });
+        lift.classList.toggle("is-skipped", skipped);
+        f.querySelector(".log-name").textContent = WK.clean(DAY.name(lift));
+        f.querySelector(".row-sub").textContent = skipped ? "Skipped" : did.length + (did.length === 1 ? " set" : " sets") + (best ? ", best " + WK.setText(best.w, best.n) : "");
+        f.querySelector("[data-back]").hidden = !skipped;
+        foot.querySelector("[data-take]").disabled = !left(lift).length || on.length < 2;
+        foot.querySelector("[data-skip]").hidden = !left(lift).length;
+        foot.querySelector("[data-skip]").textContent = lift.dataset.added && !did.length ? "Remove" : did.length ? "Skip the rest" : "Skip";
+        foot.querySelector("[data-fold]").hidden = !lift.classList.contains("is-complete");
+    }
+    function unfold(lift) { lift.classList.remove("is-folded"); lift.querySelector("[data-open]").setAttribute("aria-expanded", "true"); }
+    // Folds a lift without the page jumping, then slides to the next one if you were still looking at this one.
+    function fold(lift, slide) {
+        var all = [].slice.call(document.querySelectorAll(".lift")), r = lift.getBoundingClientRect(), seen = r.bottom > 70 && r.top < window.innerHeight * 0.75;
+        var hold = !seen && r.bottom <= 70 ? all.filter(function (l) { return l.getBoundingClientRect().bottom > 70; })[0] || document.getElementById("day-actions") : null, at = hold && hold.getBoundingClientRect().top;
+        lift.classList.add("is-folded"); lift.querySelector("[data-open]").setAttribute("aria-expanded", "false"); paint(lift);
+        if (hold) { window.scrollBy(0, hold.getBoundingClientRect().top - at); return; }
+        if (!slide || !seen) { return; }
+        function todo(l) { return !l.classList.contains("is-folded") && !l.classList.contains("is-complete") && l.querySelector(".work-checkbox"); }
+        var i = all.indexOf(lift), next = all.slice(i + 1).filter(todo)[0] || all.filter(todo)[0], calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        (next || document.querySelector(".day-actions")).scrollIntoView({ behavior: calm ? "auto" : "smooth", block: next ? "start" : "center" });
+    }
+    function foldSoon(lift, ms) {
+        clearTimeout(lift.foldWait);
+        lift.foldWait = setTimeout(function () {
+            if (!lift.classList.contains("is-complete") || lift.classList.contains("is-folded")) { return; }
+            // Not while you're adding your effort or fixing a number.
+            if (document.querySelector("dialog[open]") || document.activeElement && lift.contains(document.activeElement) && document.activeElement.matches("input[type=number]:not([readonly])")) { foldSoon(lift, 1200); return; }
+            fold(lift, true);
+        }, ms);
+    }
+
+    // ---------- adding an exercise ----------
+    function baseOf() { var i = document.querySelector(".lift .work-checkbox").id, c = /^(cu-[A-Za-z0-9]+-\d+-)/.exec(i); return c ? c[1] + "x" : i.replace(/ex\d+-(?:work|more|back)\d+-done$/, "ex"); }
+    var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    function restText(t) { return t < 60 ? t + " sec" : Math.floor(t / 60) + " min" + (t % 60 ? " " + t % 60 + " sec" : ""); }
+    function liftHtml(id, e, nums) {
+        var kind = /^cu-/.test(id) ? "-w" : "-work", reps = String(e.r || "8-12").replace("-", "–"), rpe = String(e.p || "");
+        return '<article class="lift" data-added="1" data-rest="' + (e.t || 90) + '"><div class="lift-head"><div class="swap single"><select class="swap-dropdown" id="' + id + '-sub" data-link-target="' + id + '-link" tabindex="-1" aria-label="Exercise"><option value="' + esc(e.n) + '" data-url="' + esc(e.u) + '">' + esc(e.n) + '</option></select></div></div>' +
+            '<div class="lift-meta"><span class="chip">Rest ~' + restText(e.t || 90) + '</span><span class="chip last" hidden></span><a href="' + esc(e.u) + '" target="_blank" rel="noopener" class="yt-btn" id="' + id + '-link"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Form</a></div>' +
+            '<div class="sets" role="group" aria-label="Sets"><div class="set head" aria-hidden="true"><span>Set</span><span>Target</span><span>Weight</span><span>Reps</span><span>RPE</span><span></span></div>' +
+            nums.map(function (n, i) {
+                var s = id + kind + n, say = "Set " + (i + 1), low = (/^\d+/.exec(reps) || ["–"])[0];
+                return '<div class="set work"><span class="set-num">' + (i + 1) + '</span><div class="target"><span class="reps">' + esc(/^[\d–]+$/.test(reps) ? reps + " reps" : reps) + '</span><span class="goal">' + (rpe ? "RPE " + esc(rpe.replace("-", "–")) : "You choose") + '</span></div>' +
+                    '<input type="number" class="field weight-input" id="' + s + '-w" inputmode="decimal" step="any" min="0" placeholder="lbs" oninput="saveData(this)" aria-label="' + say + ' weight in pounds"><input type="number" class="field reps-field" id="' + s + '-reps" inputmode="numeric" min="0" max="999" step="1" placeholder="' + low + '" oninput="saveData(this)" aria-label="' + say + ' reps you did">' +
+                    '<input type="number" class="field rpe-field" id="' + s + '-rpe" inputmode="none" readonly min="1" max="10" step="0.5" placeholder="RPE" data-goal="' + esc(rpe) + '" oninput="saveData(this)" aria-label="' + say + ' RPE, 1 to 10"><label class="done"><input type="checkbox" class="work-checkbox" id="' + s + '-done" onchange="saveData(this)" aria-label="' + say + ' done"><span class="done-box">' + CHECK + '</span></label></div>';
+            }).join("") + '</div></article>';
+    }
+    function putLift(id, e, nums) {
+        document.querySelector(".lifts").insertAdjacentHTML("beforeend", liftHtml(id, e, nums));
+        var all = document.querySelectorAll(".lift"), lift = all[all.length - 1]; DAY.bind(lift); return lift;
+    }
+    function pickLift(done) {
+        var group = "", have = {}; document.querySelectorAll(".lift").forEach(function (l) { have[WK.clean(DAY.name(l))] = 1; });
+        var d = sheet("detail tall", "Add an exercise", '<input class="picker-search" id="add-q" type="search" placeholder="Search exercises" aria-label="Search exercises" autocomplete="off"><div class="chip-row scroll" id="add-g" role="group" aria-label="Muscle"></div><ul class="log-list" id="add-l"></ul>', "Cancel");
+        var q = d.querySelector("#add-q"), g = d.querySelector("#add-g"), list = d.querySelector("#add-l");
+        function draw() {
+            var words = q.value.trim().toLowerCase().split(/\s+/), at = g.scrollLeft;
+            g.innerHTML = [""].concat(window.EXERCISE_GROUPS).map(function (x) { return '<button type="button" class="pick-chip" data-g="' + esc(x) + '" aria-pressed="' + (x === group) + '">' + (x ? esc(x) : "All") + '</button>'; }).join(""); g.scrollLeft = at;
+            var show = window.EXERCISE_LIBRARY.filter(function (e) { var hay = (e.n + " " + e.g + " " + (e.a || []).join(" ")).toLowerCase(); return (!group || e.g === group) && words.every(function (w) { return hay.indexOf(w) >= 0; }); });
+            list.innerHTML = show.length ? show.map(function (e) { return '<li><button type="button" class="as-row build-row" data-n="' + esc(e.n) + '"' + (have[e.n] ? " disabled" : "") + '><span class="row-main"><span class="log-name">' + esc(e.n) + '</span><span class="row-sub">' + esc(e.g) + '</span></span><span class="picker-add">' + (have[e.n] ? "Already here" : "+ Add") + '</span></button></li>'; }).join("") : '<li><span class="row-sub">Nothing matches. Try fewer words.</span></li>';
+        }
+        q.addEventListener("input", draw);
+        d.addEventListener("click", function (e) {
+            var x = e.target.closest("[data-g]"), n = e.target.closest("[data-n]");
+            if (x) { group = x.getAttribute("data-g"); draw(); }
+            if (n && !n.disabled) { d.close(); done(window.EXERCISE_LIBRARY.filter(function (y) { return y.n === n.getAttribute("data-n"); })[0]); }
+        });
+        draw();
+    }
+    function startChanges(lifts, wire) {
+        var foot = '<div class="lift-foot"><button type="button" class="mini-btn" data-more>+ Set</button><button type="button" class="mini-btn" data-take aria-label="Take out a set">− Set</button><button type="button" class="mini-btn" data-skip>Skip</button><button type="button" class="mini-btn" data-fold hidden>Fold up</button></div>';
+        var top = '<div class="fold"><button type="button" class="fold-open" data-open aria-expanded="true"><span class="fold-tick">' + CHECK + '</span><span class="row-main"><span class="log-name"></span><span class="row-sub"></span></span></button><button type="button" class="mini-btn" data-back hidden>Undo</button></div>';
+        function dress(lift) {
+            lift.insertAdjacentHTML("afterbegin", top); lift.querySelector(".sets").insertAdjacentHTML("afterend", foot);
+            lift.addEventListener("click", function (e) {
+                var t = e.target, on = function (k) { return t.closest("button[data-" + k + "]"); };
+                if (on("more")) { addSet(lift); } else if (on("take")) { takeSet(lift); } else if (on("skip")) { skipLift(lift); } else if (on("back")) { unskip(lift); } else if (on("fold")) { fold(lift, true); }
+                else if (on("open")) { if (lift.classList.contains("is-skipped")) { unskip(lift); } else { unfold(lift); } }
+            });
+            lift.addEventListener("pointerdown", function () { if (lift.foldWait && lift.classList.contains("is-complete") && !lift.classList.contains("is-folded") && lift.foldAuto) { foldSoon(lift, 2500); } });
+            lift.addEventListener("change", function () { paint(lift); });
+        }
+        // Put back what was changed in this workout before.
+        lifts.forEach(function (lift) {
+            rowsOf(lift).forEach(function (r) { if (box(r) && WK.get(box(r).id.replace(/done$/, "off")) === "true" && !box(r).checked) { r.hidden = true; } });
+            for (var n = PLUS; n < PLUS + MAX; n++) { if (WK.get(idAt(box(rowsOf(lift)[0]).id, n)) !== null) { DAY.bind(extraRow(lift, n)); } }
+        });
+        var base = baseOf(), kind = /^cu-/.test(base) ? "-w" : "-work", all = lifts.slice();
+        for (var m = MORE; m < MORE + MAX; m++) {
+            var id = base + m, name = WK.get(id + "-sub"), nums = [], e = name && window.EXERCISE_LIBRARY.filter(function (x) { return x.n === name; })[0];
+            for (var k = 1; k <= PLUS + MAX; k++) { if (WK.get(id + kind + k + "-done") !== null) { nums.push(k); } }
+            if (e && nums.length) { var l = putLift(id, e, nums); all.push(l); wire(l); DAY.hints(l); }
+        }
+        all.forEach(function (lift) { dress(lift); paint(lift); });
+        DAY.progress();
+        all.forEach(function (lift) { paint(lift); if (lift.classList.contains("is-skipped") || WK.opts().fold && lift.classList.contains("is-complete")) { fold(lift, false); } });
+        document.addEventListener("liftdone", function (e) {
+            var lift = e.target; paint(lift);
+            if (!e.detail) { unfold(lift); } else if (WK.opts().fold) { lift.foldAuto = true; foldSoon(lift, 1800); }
+        });
+        document.querySelector(".lifts").insertAdjacentHTML("afterend", '<button type="button" class="btn secondary add-lift" id="add-lift">+ Add an exercise</button>');
+        document.getElementById("add-lift").addEventListener("click", function () {
+            pickLift(function (x) {
+                for (var n = MORE; n < MORE + MAX && WK.get(base + n + "-sub") !== null && document.getElementById(base + n + "-sub"); n++) { /* next free place */ }
+                if (n === MORE + MAX) { return; }
+                var id = base + n, nums = []; for (var k = 1; k <= Math.min(5, x.s || 3); k++) { nums.push(k); WK.drop(id + kind + k + "-w"); WK.drop(id + kind + k + "-reps"); WK.drop(id + kind + k + "-rpe"); WK.put(id + kind + k + "-done", "false"); }
+                WK.put(id + "-sub", x.n);
+                var lift = putLift(id, x, nums); wire(lift); dress(lift); changed(lift);
+                lift.scrollIntoView({ behavior: "smooth", block: "start" });
+            });
+        });
+    }
+
     // ---------- keep the screen on ----------
     var lock = null, asked = false;
     function stayAwake() {
@@ -183,17 +382,19 @@
     document.addEventListener("DOMContentLoaded", function () {
         var lifts = Array.prototype.filter.call(document.querySelectorAll(".lift"), function (l) { return l.querySelector(".set.work .weight-input"); });
         if (!lifts.length) { return; }
-        lifts.forEach(function (lift) {
+        lifts.forEach(wire);
+        function wire(lift) {
             var meta = lift.querySelector(".lift-meta"), form = meta.querySelector(".yt-btn"), name = DAY.name(lift);
             var needs = usesPlates(name) || lift.querySelector(".set.warm");
             form.insertAdjacentHTML("beforebegin", '<span class="lift-tools">' +
                 (needs ? '<button type="button" class="tool-btn" data-load aria-label="Plates and warm-up">' + ICON.plates + '</button>' : "") +
                 '<button type="button" class="tool-btn" data-note>' + ICON.note + '</button></span>');
-            lift.querySelector(".sets").insertAdjacentHTML("beforebegin", '<p class="my-note" hidden></p><div class="next-up" hidden></div>');
+            lift.querySelector(".sets").insertAdjacentHTML("beforebegin", '<p class="my-note" hidden></p><div class="next-up" hidden></div><div class="stuck" hidden></div>');
             renderNote(lift); renderNext(lift);
             lift.addEventListener("click", function (e) {
                 if (e.target.closest("[data-note]")) { editNote(lift); }
                 if (e.target.closest("[data-load]")) { openLoad(lift); }
+                if (e.target.closest("[data-stuck]")) { openStuck(lift); }
                 var u = e.target.closest("[data-use]");
                 if (u) { use(lift, u.getAttribute("data-use")); }
             });
@@ -204,7 +405,8 @@
                 clearTimeout(lift.nextWait);
                 lift.nextWait = setTimeout(function go() { if (held) { lift.nextWait = setTimeout(go, 80); } else { renderNext(lift); } }, 250);
             });
-        });
+        }
+        startChanges(lifts, wire);
         var held = false;
         document.addEventListener("pointerdown", function () { held = true; }, true);
         ["pointerup", "pointercancel"].forEach(function (t) { document.addEventListener(t, function () { held = false; }, true); });

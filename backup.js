@@ -10,7 +10,7 @@
 (function () {
     "use strict";
 
-    var APP = "marcos-workout-tracker", VERSION = 1;
+    var APP = window.WK.APP, VERSION = window.WK.VERSION;
     var MAX_FILE = 10 * 1024 * 1024;
     var K_LAST = "backup:last";
 
@@ -21,10 +21,6 @@
     function $(id) { return document.getElementById(id); }
     function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
     function fullDate(t) { return new Date(t).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" }); }
-    function fileName() {
-        var d = new Date();
-        return "workout-backup-" + d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2) + ".json";
-    }
     function say(id, text, good) {
         var el = $(id);
         el.textContent = text;
@@ -73,34 +69,14 @@
     }
 
     // ---------- back up ----------
-    function download(blob, name) {
-        var url = URL.createObjectURL(blob), a = document.createElement("a");
-        a.href = url; a.download = name;
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-    }
     function backedUp(text) {
-        put(K_LAST, String(Date.now()));
         refresh();
         say("backup-status", text, true);
     }
     function backUp() {
-        var data = readAll(), name = fileName();
-        var text = JSON.stringify({ app: APP, v: VERSION, exported: new Date().toISOString(), data: data }, null, 1);
-        var blob = new Blob([text], { type: "application/json" });
-        var saved = "Backup file created: " + name + ". Keep it somewhere other than this device, like your email or cloud storage.";
         say("backup-status", "");
-        // On a phone, open the share sheet (Save to Files, email, Drive...). Everywhere else, download it.
-        var file = null, touch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
-        try { file = new File([blob], name, { type: "application/json" }); } catch (e) { /* old browser: download instead */ }
-        if (touch && file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
-            navigator.share({ files: [file] }).then(function () { backedUp(saved); }, function (e) {
-                if (e && e.name === "AbortError") { say("backup-status", "Backup cancelled. Nothing was saved."); return; }
-                download(blob, name); backedUp(saved);
-            });
-            return;
-        }
-        download(blob, name); backedUp(saved);
+        WK.saveBackup(function (name) { backedUp("Backup file created: " + name + ". Keep it somewhere other than this device, like your email or cloud storage."); },
+            function () { say("backup-status", "Backup cancelled. Nothing was saved."); });
     }
 
     // ---------- spreadsheet ----------
@@ -118,15 +94,7 @@
         return rows.map(function (r) { return r.map(cell).join(","); }).join("\r\n");
     }
     function exportCsv() {
-        var name = "workouts.csv", blob = new Blob(["\uFEFF" + csv()], { type: "text/csv" }), file = null;
-        var touch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
-        function done() { say("csv-status", "Exported " + name + ".", true); }
-        try { file = new File([blob], name, { type: "text/csv" }); } catch (e) { /* old browser: download instead */ }
-        if (touch && file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
-            navigator.share({ files: [file] }).then(done, function (e) { if (!e || e.name !== "AbortError") { download(blob, name); done(); } });
-            return;
-        }
-        download(blob, name); done();
+        WK.sendFile(new Blob(["\uFEFF" + csv()], { type: "text/csv" }), "workouts.csv", function () { say("csv-status", "Exported workouts.csv.", true); });
     }
 
     // ---------- restore ----------
@@ -198,6 +166,7 @@
         restore: ["Restored the wrong file?", "You restored a backup", "Undo the restore"],
         restart: ["Didn't mean to restart?", "You restarted the program", "Undo the restart"],
         clear: ["Cleared the wrong workout?", "You cleared a workout", "Undo the clear"],
+        edit: ["Changed the wrong workout?", "You corrected a past workout", "Undo the change"],
         "delete": ["Deleted the wrong program?", "You deleted a program", "Undo the delete"]
     };
     function undo() {

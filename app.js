@@ -60,6 +60,7 @@
     window.saveData = function (el) {
         var lift = el.closest(".lift"), set = el.closest(".set");
         if (el.type === "checkbox") {
+            if (el.checked && set && set.classList.contains("work") && !hasWeight(lift, set)) { el.checked = false; return; }
             store.set(el.id, el.checked);
             if (el.checked) { markCurrent(); }
             if (el.checked && set && set.matches(".work, .warm")) { onSetDone(el); }
@@ -73,6 +74,7 @@
                 if (el.classList.contains("rpe-field")) { renderRpe(el); }
                 var box = set && set.querySelector("input[type=checkbox]");
                 if (set && box && box.checked) { recordHistory(set); }
+                if (el.classList.contains("weight-input") && el.value !== "") { stopAsking(set); }
                 if (lift && el.classList.contains("weight-input")) { refreshHints(lift); }
             }
         }
@@ -82,6 +84,24 @@
         }
         updateProgress();
     };
+
+    // A lift done with weights needs one before it's checked off. Checking it a second time leaves it blank on purpose.
+    function hasWeight(lift, set) {
+        var w = set.querySelector(".weight-input");
+        if (!w || set.classList.contains("asking") || WK.kindOf(exerciseName(lift)) !== "load") { stopAsking(set); return true; }
+        accept(w);
+        if (w.value !== "") { return true; }
+        document.querySelectorAll(".set.asking").forEach(stopAsking);
+        set.classList.add("asking");
+        set.insertAdjacentHTML("afterend", '<p class="ask-weight" role="alert">Add the weight first. To leave it blank, tap the check again.</p>');
+        w.focus();
+        return false;
+    }
+    function stopAsking(set) {
+        if (!set || !set.classList.contains("asking")) { return; }
+        set.classList.remove("asking");
+        var p = set.nextElementSibling; if (p && p.classList.contains("ask-weight")) { p.remove(); }
+    }
 
     // ---------- history ("last time" per exercise) ----------
     function exerciseName(lift) {
@@ -204,6 +224,7 @@
             head.insertBefore(label, head.children[3]);
         });
         document.querySelectorAll(".set.work, .set.warm").forEach(function (set) {
+            if (set.querySelector(".reps-field")) { return; }
             var w = set.querySelector(".weight-input"), target = set.classList.contains("warm") ? null : set.querySelector(".reps");
             if (!w) { return; }
             var r = document.createElement("input");
@@ -211,7 +232,7 @@
             r.inputMode = "numeric"; r.min = "0"; r.max = "999"; r.step = "1";
             r.placeholder = set.dataset.reps || (target && targetReps(target.textContent)) || "–";
             r.setAttribute("aria-label", (w.getAttribute("aria-label") || "").replace(/weight in pounds$/, "reps you did"));
-            r.addEventListener("input", function () { window.saveData(r); });
+            r.setAttribute("oninput", "saveData(this)");
             w.parentNode.insertBefore(r, w.nextSibling);
         });
     }
@@ -256,13 +277,13 @@
         var f = ticked && marks[ticked.id], said = f && f.x + f.w + f.kind + f.n;
         if (f && announced[f.i] !== said) {
             announced[f.i] = said;
-            banner("New record: " + f.x, WK.setText(f.w, f.n) + ". " + recordText(f) + ".", null, "🏆");
+            banner("New record: " + f.x, WK.setText(f.w, f.n, f.x) + ". " + recordText(f) + ".", null, "🏆");
             if (navigator.vibrate) { try { navigator.vibrate(60); } catch (e) { /* ignore */ } }
         }
     }
 
     // What gym.js (plates, warm-ups, notes, weight suggestions) needs from this page.
-    window.DAY = { workout: WORKOUT, name: exerciseName, targetReps: targetReps, parseGoal: parseGoal };
+    window.DAY = { bind: bindFields, progress: function () { updateProgress(); }, hints: function (l) { renderLast(l); refreshHints(l); }, save: saveWorkout, workout: WORKOUT, name: exerciseName, targetReps: targetReps, parseGoal: parseGoal };
 
     // ---------- banner and confirmation ----------
     var bannerEl = null, bannerT = null;
@@ -304,6 +325,7 @@
         try { sessionStorage.setItem("note", JSON.stringify({ title: title, text: text })); } catch (e) { /* ignore */ }
         location.reload();
     }
+    window.reloadWith = reloadWith;
     function showNote() {
         var n = null;
         try { n = JSON.parse(sessionStorage.getItem("note")); sessionStorage.removeItem("note"); } catch (e) { /* ignore */ }
@@ -378,15 +400,20 @@
                   '<p class="summary-like">You lifted ' + (like ? esc(like.text) : "that in total") + '.</p></div>'
                 : '<p class="summary-like">Add weight and reps to your sets to see how much you lifted.</p>') +
             (prs.length ? '<h3>' + (prs.length === 1 ? "New record" : prs.length + " new records") + '</h3><ul class="log-list gold">' +
-                prs.map(function (f) { return row(f.x, WK.setText(f.w, f.n), recordText(f)); }).join("") + '</ul>' : "") +
+                prs.map(function (f) { return row(f.x, WK.setText(f.w, f.n, f.x), recordText(f)); }).join("") + '</ul>' : "") +
             '<ul class="log-list">' +
             row("Sets", document.querySelectorAll(".work-checkbox:checked").length + " of " + r.q) + row("Reps", WK.commas(WK.reps(r))) +
             (last && WK.volume(last) > 0 ? row("Last " + name + " workout", WK.commas(WK.volume(last)) + " lb", WK.ago(last.t)) : "") + '</ul>' +
             '<p class="summary-note">Total is weight times reps for every set you checked off. Warm-ups aren\'t included.' +
             (noReps ? " " + plural(noReps, "set") + " without reps " + (noReps === 1 ? "isn't" : "aren't") + " counted." : "") + '</p>' +
+            (WK.backupDue() ? '<div class="next-up backup-ask"><span class="next-main"><strong>Back up your workouts</strong><span>' + (WK.backupAge() < 0 ? "They're only on this device." : "Your last backup was " + plural(WK.backupAge(), "day") + " ago.") + '</span></span><button type="button" class="mini-btn" data-backup>Back up</button></div>' : "") +
             '<button type="button" class="btn" data-done>Done</button></div>';
         var finished = false;
         d.addEventListener("click", function (e) {
+            if (e.target.closest("[data-backup]")) {
+                WK.saveBackup(function () { var b = d.querySelector(".backup-ask"); if (b) { b.innerHTML = '<span class="next-main"><strong>Backed up</strong><span>Keep the file somewhere other than this device.</span></span>'; } });
+                return;
+            }
             if (e.target === d) { d.close(); } else if (e.target.closest("[data-done]")) { finished = true; d.close(); }
         });
         d.addEventListener("close", function () { d.remove(); if (finished || always) { done(); } });
@@ -414,7 +441,8 @@
                 action: "Clear",
                 run: function () {
                     var ids = [];
-                    document.querySelectorAll(".lift input[id]").forEach(function (f) { ids.push(f.id); });
+                    document.querySelectorAll(".lift input[id]").forEach(function (f) { ids.push(f.id); if (/-done$/.test(f.id)) { ids.push(f.id.replace(/done$/, "off")); } });
+                    document.querySelectorAll(".lift[data-added] select").forEach(function (f) { ids.push(f.id); });
                     WK.clearWorkout(WORKOUT, ids);
                     reloadWith("Workout cleared", "This page is empty again.");
                 }
@@ -425,10 +453,10 @@
 
     // ---------- progress ----------
     // An optional set only counts once you've done it.
-    function counted(where) { return Array.prototype.filter.call(where.querySelectorAll(".work-checkbox"), function (b) { return b.checked || !b.hasAttribute("data-optional"); }); }
+    function counted(where) { return Array.prototype.filter.call(where.querySelectorAll(".work-checkbox"), function (b) { return !b.closest(".set").hidden && (b.checked || !b.hasAttribute("data-optional")); }); }
     function updateProgress() {
         var boxes = counted(document);
-        if (!boxes.length) { return; }
+        if (!document.querySelector(".work-checkbox")) { return; }
         var done = 0;
         boxes.forEach(function (b) { if (b.checked) { done++; } });
         var total = boxes.length;
@@ -441,7 +469,9 @@
             var bs = counted(lift);
             var all = bs.length > 0;
             bs.forEach(function (b) { if (!b.checked) { all = false; } });
+            var was = lift.classList.contains("is-complete");
             lift.classList.toggle("is-complete", all);
+            if (was !== all) { lift.dispatchEvent(new CustomEvent("liftdone", { bubbles: true, detail: all })); }
         });
     }
 
@@ -675,12 +705,9 @@
     }
 
     // ---------- day page ----------
-    function initDay() {
-        addWarmups();
-        addRepFields();
-        addDayActions();
-        var els = document.querySelectorAll(".lift select, .lift input[id]");
-        els.forEach(function (el) {
+    // Loads what's saved into the fields, and gives the RPE boxes their pop-up.
+    function bindFields(root) {
+        root.querySelectorAll(".lift select, .lift input[id], .set input[id]").forEach(function (el) {
             var saved = store.get(el.id);
             if (saved !== null) {
                 if (el.type === "checkbox") { el.checked = saved === "true"; } else { el.value = saved; }
@@ -694,6 +721,12 @@
                 });
             }
         });
+    }
+    function initDay() {
+        addWarmups();
+        addRepFields();
+        addDayActions();
+        bindFields(document);
         if (!WK.workout(WORKOUT)) {
             document.querySelectorAll(".work-checkbox").forEach(function (b) { if (b.checked) { before[b.id] = true; } });
         }
@@ -736,15 +769,16 @@
     // ---------- menu pages: progress on tiles ----------
     function daysDone(day) {
         var done = 0;
-        for (var i = 0; i < day.ids.length; i++) { if (store.get(day.ids[i]) === "true") { done++; } }
-        return { done: done, total: day.ids.length };
+        var off = 0;
+        for (var i = 0; i < day.ids.length; i++) { if (store.get(day.ids[i]) === "true") { done++; } else if (store.get(day.ids[i].replace(/done$/, "off")) === "true") { off++; } }
+        return { done: done, total: day.ids.length - off };
     }
     function weekStats(week) {
         var s = { done: 0, total: 0, daysDone: 0, days: week.days.length };
         week.days.forEach(function (d) {
             var r = daysDone(d);
             s.done += r.done; s.total += r.total;
-            if (r.total && r.done === r.total) { s.daysDone++; }
+            if (r.done === r.total) { s.daysDone++; }
         });
         return s;
     }
@@ -774,7 +808,6 @@
         tile.classList.toggle("is-done", total > 0 && done === total);
     }
     function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
-    var BACKUP_EVERY = 14;   // days before the home page reminds you to back up again
     function hasLogs() {
         try {
             for (var i = 0; i < localStorage.length; i++) { if (/^hist:|^custom:program$/.test(localStorage.key(i))) { return true; } }
@@ -827,7 +860,7 @@
                 setTile(tile, 0, 0, WK.workouts().length ? "Charts, calendar and sets per muscle" : "Charts show up after your first workout");
             } else if (scope === "backup") {
                 var lastB = parseInt(store.get("backup:last"), 10), days = lastB ? Math.floor((Date.now() - lastB) / 864e5) : 0;
-                var due = hasLogs() && (!lastB || days >= BACKUP_EVERY);
+                var due = hasLogs() && WK.backupDue();
                 setTile(tile, 0, 0, lastB ? "Last backup " + (days < 1 ? "in the past day" : plural(days, "day") + " ago") : "Keep a copy of your workouts");
                 var flag = tile.querySelector("[data-backup-due]");
                 if (flag) { flag.hidden = !due; }
@@ -933,6 +966,20 @@
         if (store.get("backup:restored") !== restoredAt) { location.reload(); return; }
         if (!document.querySelector(".lift")) { initMenu(); }
         if (!restoreRest()) { stopRest(); }   // it may have been changed or skipped on another page
+    });
+
+    // ---------- quicker typing ----------
+    // Tapping a number box selects what's in it, so typing replaces it. Enter goes to the next box.
+    document.addEventListener("focusin", function (e) {
+        var el = e.target;
+        if (el.matches && el.matches("input[type=number]:not([readonly])")) { setTimeout(function () { if (document.activeElement === el) { try { el.select(); } catch (x) { /* ignore */ } } }, 0); }
+    });
+    document.addEventListener("keydown", function (e) {
+        var el = e.target;
+        if (e.key !== "Enter" || !el.matches || !el.matches(".lift .weight-input, .lift .reps-field")) { return; }
+        var all = [].filter.call(document.querySelectorAll(".lift .weight-input, .lift .reps-field"), function (f) { return f === el || f.offsetParent; }), to = all[all.indexOf(el) + 1];
+        e.preventDefault();
+        if (to) { to.focus(); } else { el.blur(); }
     });
 
     // ---------- installable app: offline support ----------

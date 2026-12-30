@@ -28,7 +28,7 @@
             dayOf(p, w, i + 1).ex.forEach(function (ex, x) {
                 rows(base(p, w, i + 1), x, ex).forEach(function (r) {
                     var did = WK.get(r[0] + "-done") === "true";
-                    if (r[1][0] === "warm" || (OPTIONAL.test(r[1][2]) && !did)) { return; }
+                    if (r[1][0] === "warm" || !did && (OPTIONAL.test(r[1][2]) || WK.get(r[0] + "-off") === "true")) { return; }
                     out.total++;
                     if (did) { out.done++; }
                 });

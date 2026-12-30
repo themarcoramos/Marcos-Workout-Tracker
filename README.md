@@ -66,7 +66,7 @@ Videos open on YouTube and belong to the people who made them, including Jeff Ni
 - `custom.html`, `custom-edit.html`, `custom-day.html` and `custom.js`: the Design your own program pages (your days, the day editor with the exercise picker, and the workout page). Your program is saved in the browser under `custom:*` keys, so it stays on that device.
 - `data.js`: everything about saved data, loaded by every page: workout history, records, totals, resets and undo. It lists which saved keys belong to the app (`isOurs`); if you start saving a new kind of key, add it there or it won't be backed up.
 - `lift.js`: the training math (next weight, warm-ups, plates, estimated max, weekly totals). No page code.
-- `gym.js`: the tools on every workout page that use it, plus notes and keeping the screen on.
+- `gym.js`: the tools on every workout page that use it, plus notes, keeping the screen on, adding and skipping sets, folding finished lifts and stuck-lift alerts.
 - `progress.html` and `progress.js`, `library.html` and `library.js`, `settings.html` and `settings.js`: those pages.
 - `programs.js`: the ready-made programs.
 - `meals.html` and `meals.js`: the Meal plan page and grocery list. `planner.js` picks the foods and works out the amounts.
@@ -79,6 +79,7 @@ Videos open on YouTube and belong to the people who made them, including Jeff Ni
 - `build.html` and `build.js`: the Build a program page. `builder.js` chooses the exercises, sets and reps. `my-plans.js` turns saved programs into ones `plan.js` can run. `ppl.js`: the Ultimate PPL days as data, generated from its pages.
 - `plan.js`, `plan.html` and `plan-day.html`: show the programs in `plans.js`, `upper-lower.js` and `dan-green.js`.
 - `records.html` and `records.js`: the Records page.
+- `history.js`: looking back at a finished workout and correcting it, for Progress and Records.
 - `backup.html` and `backup.js`: backup and restore.
 - `exercises.js`: the exercise library the picker uses (name, muscle group, form video, starting sets/reps/RPE/rest). Add or edit entries to change what people can pick from.
 - `manifest.webmanifest`, `sw.js`, `icons/`: what makes it installable and offline-capable. `sw.js` caches every page; if you add a new page, add it to the `PRECACHE` list (it also gets cached the first time it's visited).

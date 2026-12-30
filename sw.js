@@ -5,7 +5,7 @@
    - YouTube videos still need a connection.
    Bump CACHE_VERSION only if you change this file's strategy or want to force a full reset.
    Workout data is stored in localStorage, which this file never touches. */
-var CACHE_VERSION = "v20";
+var CACHE_VERSION = "v21";
 var PAGES = "workouts-" + CACHE_VERSION;
 
 var PRECACHE = [
@@ -21,6 +21,7 @@ var PRECACHE = [
     "data.js",
     "records.html",
     "records.js",
+    "history.js",
     "exercises.js",
     "programs.js",
     "nutrition.html",

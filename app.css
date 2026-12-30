@@ -785,3 +785,49 @@ a.mini-btn { display: inline-flex; align-items: center; justify-content: center;
 .deal .pair-in { margin-top: 14px; text-align: left; }
 .card-page .log-list select { width: auto; max-width: 78%; }
 .suit-head { margin-top: 16px; font-size: 18px; }
+
+/* ---------- muscles ---------- */
+.body-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 14px; padding: 14px 8px 10px; border-radius: var(--radius); background: var(--card); cursor: pointer; }
+.body-pair figure { margin: 0; min-width: 0; }
+.body-pair figcaption { color: var(--muted); font-size: 13px; text-align: center; }
+.body-map { display: block; width: 100%; height: auto; max-height: 560px; }
+.body-map path { stroke: var(--card); stroke-width: 2; }
+.body-map .b-rest { fill: #2a2e34; }
+.body-map .b-hair { fill: #1f2226; }
+.body-map .lv0 { fill: #4a5058; }
+.body-map .lv1 { fill: #23823f; }
+.body-map .lv2 { fill: var(--green); }
+.body-map .is-it { fill: var(--accent); }
+.body-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin-top: 10px; color: var(--muted); font-size: 13px; }
+.body-key span::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; background: #4a5058; }
+.body-key .k1::before { background: #23823f; }
+.body-key .k2::before { background: var(--green); }
+.goal-track { position: relative; display: block; height: 8px; border-radius: 4px; background: var(--fill-up); overflow: hidden; }
+.goal-track b { position: absolute; inset: 0 auto 0 0; min-width: 4px; border-radius: 0 4px 4px 0; background: #23823f; }
+.goal-track b.is-in { background: var(--green); }
+.goal-track i { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--muted); z-index: 1; }
+.log-list.muscle-rows > li { display: block; padding: 0; }
+.muscle-rows a { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 7px 12px; align-items: baseline; align-content: center; min-height: 60px; padding: 11px 40px 12px 16px; text-decoration: none; }
+.muscle-rows a:active { background: var(--fill); }
+.muscle-rows a::after { content: ""; position: absolute; right: 18px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-right: 2px solid var(--faint); border-top: 2px solid var(--faint); transform: rotate(45deg); }
+.muscle-name { font-weight: 500; }
+.muscle-count { color: var(--muted); font-size: 15px; font-variant-numeric: tabular-nums; }
+.muscle-count strong { color: var(--text); font-weight: 600; }
+.muscle-rows .goal-track { grid-column: 1 / -1; }
+.body-zoom { display: grid; gap: 4px; margin-top: 14px; overflow: hidden; border-radius: var(--radius); background: var(--card); }
+.body-zoom.two { grid-template-columns: 1fr 1fr; }
+.muscle-does { margin-top: 16px; font-size: 20px; line-height: 1.35; }
+.muscle-week { margin-top: 12px; padding: 14px 16px; border-radius: var(--radius); background: var(--card); }
+.muscle-week p strong { font-family: var(--font-num); font-size: 34px; font-weight: 700; line-height: 1.1; }
+.muscle-week .goal-track { margin-top: 10px; }
+.muscle-week ul { list-style: none; margin-top: 10px; display: grid; gap: 3px; color: var(--muted); font-size: 15px; }
+.log-list.muscle-parts > li, .log-list.muscle-tips > li { display: grid; justify-content: stretch; gap: 3px; padding: 13px 16px; line-height: 1.4; }
+.muscle-parts strong { font-weight: 600; }
+.muscle-parts span { color: var(--muted); font-size: 15px; }
+.muscle-parts .how { color: var(--text); }
+.muscle-tips small { color: var(--muted); font-size: 13px; }
+.bars.plan-bars { background: none; padding: 0; box-shadow: none; }
+.bars.plan-bars li { grid-template-columns: minmax(0, 1.4fr) 1fr 28px; min-height: 40px; }
+.plan-box { padding: 0 16px 16px; }
+#moves + .guide { margin-top: 24px; }
+.plan-bars small { display: block; color: var(--muted); font-size: 13px; }

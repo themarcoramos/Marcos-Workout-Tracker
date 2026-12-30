@@ -196,7 +196,7 @@
     function pplId(page) { var r = run(); return page + (r ? "#r" + r : ""); }
     function planRun(id) { return parseInt(get("pl:run:" + id), 10) || 0; }
     // Drop sets, rest-pause sets and back-off sets are lighter or shorter on purpose, so they count toward what you
-    // lifted but not toward "Last time", the next weight, or sets per muscle.
+    // lifted but not toward "Last time" or the next weight. A back-off set is still a full, hard set, so it counts in sets per muscle.
     function wholeSet(s) { return !/-more\d+-done$/.test(s.i); }   // false for drop, rest-pause, split and partial sets
     function mainSet(s) { return !/-(?:more|back)\d+-done$/.test(s.i); }
 

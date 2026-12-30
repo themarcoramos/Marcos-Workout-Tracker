@@ -154,7 +154,12 @@
         }
         return null;
     }
-    window.PLAN = { stats: stats, week: week, has: has, next: next, here: here };
+    // The exercises in each workout of a week, without the optional day. For counting sets on the Muscles page.
+    function days(id, w) {
+        var p = find(id), f = p && phaseOf(p, w);
+        return !f ? [] : f.days.map(function (k, i) { return f.opt === i + 1 ? null : dayOf(p, w, i + 1).ex; }).filter(Boolean);
+    }
+    window.PLAN = { days: days, stats: stats, week: week, has: has, next: next, here: here };
 
     function tile(link, attrs, title, sub) {
         return '<a class="tile" href="' + esc(link) + '" ' + attrs + '><span class="tile-check">' + CHECK + '</span><span class="tile-title">' + esc(title) + '</span>' +

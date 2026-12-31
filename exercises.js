@@ -64,6 +64,7 @@ window.EXERCISE_LIBRARY = [
     {"id":"1-arm-lat-pull-in","n":"1-Arm Lat Pull-In","g":"Back","u":"https://youtu.be/f2JDJV0AnyY?t=36","s":3,"r":"10-15","p":"9-10","t":90,"q":"mach"},
     {"id":"alternating-superman","n":"Alternating Superman","g":"Back","u":"https://youtu.be/Gui5TqiKjZI","s":3,"r":"10-15","p":"","t":60,"q":"body"},
     {"id":"barbell-row","n":"Barbell Row","g":"Back","u":"https://youtu.be/9efgcAjQe7E","s":3,"r":"8-12","p":"8-9","t":120,"q":"bar"},
+    {"id":"wide-grip-barbell-shrug","n":"Wide-Grip Barbell Shrug","g":"Back","u":"https://youtu.be/G0-PCUYRmgE","s":3,"r":"10-15","p":"9-10","t":90,"q":"bar"},
     {"id":"barbell-shrug","n":"Barbell Shrug","g":"Back","u":"https://youtu.be/jTVbilkxSAk","s":3,"r":"10-15","p":"9-10","t":90,"q":"bar"},
     {"id":"db-lat-pullover","n":"DB Lat Pullover","g":"Back","u":"https://youtu.be/k5R9OB6q2So","s":3,"r":"10-15","p":"9-10","t":90,"q":"db"},
     {"id":"bottom-half-db-lat-pullover","n":"Bottom-Half DB Lat Pullover","g":"Back","u":"https://youtu.be/blJj6xxOJQs","s":3,"r":"10-15","p":"9-10","t":90,"q":"db"},

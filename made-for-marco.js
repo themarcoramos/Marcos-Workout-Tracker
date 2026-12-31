@@ -13,7 +13,7 @@
         lunge: ["Walking Lunge", ["DB Reverse Lunge", "Bulgarian Split Squat"], "Long steps, and push through your front heel. Reps are for each leg.", 1, 120, "2"],
         legcurl: ["Seated Leg Curl", ["Lying Leg Curl"], "Lean forward for more stretch, and take 2 to 3 seconds on the way back.", 1, 90, "1–2"],
         abduct: ["Machine Hip Abduction", ["Cable Hip Abduction"], "Lean forward and push your knees out wide. This is the upper, outer part of your glutes.", 0, 75, "1–2"],
-        calf: ["Standing Calf Raise", ["Leg Press Toe Press", "Seated Calf Raise"], "Pause at the bottom, then all the way up.", 0, 75, "1–2"],
+        calf: ["Standing Calf Raise", ["Leg Press Toe Press", "Seated Calf Raise"], "Pause at the bottom, in the stretch. That part matters most.", 0, 75, "1–2"],
         rdl: ["Barbell RDL", ["DB RDL", "Trap Bar RDL"], "Push your hips straight back, bar close to your legs, back flat. Stop when your hips can't go back any more.", 2, 180, "2–3"],
         dead: ["Deadlift", ["Trap Bar Deadlift", "Sumo Deadlift"], "Take the slack out first, then push the floor away. Stop the set if your back starts to round.", 3, 210, "3–4"],
         banded: ["Knee-Banded Hip Thrust", ["Machine Hip Thrust", "Barbell Hip Thrust"], "Lighter than your other hip thrust day. Push your knees out against the band the whole time.", 1, 120, "2"],
@@ -25,18 +25,18 @@
         // optional extras at the end of the two glute days, so a workout you already finished stays finished
         plank: ["Plank", ["Side Plank", "LLPT Plank"], "Squeeze your glutes and keep your hips low. Put your seconds in the Reps box.", 0, 60, "1"],
         bike: ["Bicycle Crunch", ["Crunch", "Cable Crunch"], "Curl and twist, elbow to the opposite knee. Slow is harder. Leave the weight blank.", 0, 60, "1"],
-        scalf: ["Seated Calf Raise", ["Standing Calf Raise", "Leg Press Toe Press"], "Bent knees work the deeper calf muscle. Pause at the bottom, no bouncing.", 0, 60, "1"],
+        toe: ["Leg Press Toe Press", ["Standing Calf Raise", "Seated Calf Raise"], "Legs straight, long pause in the stretch. You can do these while you're still on the leg press.", 0, 60, "1"],
         legraise: ["Hanging Leg Raise", ["Hanging Knee Raise", "Cable Crunch"], "Curl your hips up at the top, no swinging. It works your grip too.", 0, 90, "1–2"],
         bench: ["Bench Press", ["DB Bench Press", "Machine Chest Press"], "Shoulder blades pinned back, feet planted. Use a spotter or safeties.", 3, 180, "2–4"],
         chin: ["Chin-Up", ["Weighted Chin-Up", "Underhand Lat Pulldown"], "Palms facing you, all the way down. A back exercise that also hits your biceps hard.", 1, 150, "2–3"],
         wchin: ["Weighted Chin-Up", ["Chin-Up", "Underhand Lat Pulldown"], "Palms facing you, all the way down. Log only the weight you add. Can't add any yet? Swap to regular chin-ups.", 1, 150, "2–3"],
         row: ["Chest-Supported T-Bar Row", ["Chest-Supported Machine Row", "Incline Chest-Supported DB Row"], "Chest stays on the pad, so your lower back gets a break.", 1, 120, "2"],
         lateral: ["DB Lateral Raise", ["Cable Lateral Raise", "Machine Lateral Raise"], "Lead with your elbows. Wider shoulders make your arms look bigger.", 0, 75, "1–2"],
-        clateral: ["Cable Lateral Raise", ["DB Lateral Raise", "Machine Lateral Raise"], "Set the cable at hand height and raise out wide.", 0, 75, "1–2"],
+        clateral: ["Cable Lateral Raise", ["DB Lateral Raise", "Machine Lateral Raise"], "Cable level with your hand, and raise out wide. Forearm giving out first? Use a wrist cuff. Reps are for each arm.", 0, 75, "1–2"],
         preach: ["EZ-Bar Preacher Curl", ["Machine Preacher Curl", "DB Preacher Curl", "Strict Curl"], "Upper arms glued to the pad. Go almost all the way down, slowly.", 1, 90, "1–2"],
         hammer: ["Hammer Curl", ["Rope Hammer Curl", "Preacher Hammer Curl"], "Thumbs up, no swinging. This fills in the side of your arm and the top of your forearm.", 0, 90, "1–2"],
         phammer: ["Preacher Hammer Curl", ["Hammer Curl", "Rope Hammer Curl"], "Thumbs up, one arm at a time over the pad. Reps are for each arm.", 0, 90, "1–2"],
-        wcurl: ["DB Wrist Curl", ["Cable Wrist Curl"], "Forearms on the bench, let the weight roll to your fingertips, then curl it up.", 0, 60, "1–2"],
+        wcurl: ["DB Wrist Curl", ["Cable Wrist Curl", "Wrist Roller"], "Forearms on the bench, let the weight roll to your fingertips, then curl it up.", 0, 60, "1–2"],
         wext: ["DB Wrist Extension", ["Cable Wrist Extension"], "Much lighter than wrist curls. Slow on the way down.", 0, 60, "1–2"],
         ohp: ["Overhead Press", ["Seated DB Shoulder Press", "Machine Shoulder Press"], "Glutes tight, ribs down, no push from your legs.", 2, 180, "2–3"],
         pull: ["Neutral-Grip Lat Pulldown", ["Lat Pulldown", "Neutral-Grip Pull-Up"], "Drive your elbows down to your sides.", 1, 120, "2"],
@@ -48,7 +48,7 @@
         hang: ["Dead Hang", [], "Put your seconds in the Reps box, and try to beat them next week.", 0, 90, "1–2"],
         through: ["Cable Pull-Through", ["45° Hyperextension", "Glute Bridge"], "Hips back, then squeeze through. Keep it light, you've already gone heavy this week.", 0, 90, "1–2"],
         cabduct: ["Cable Hip Abduction", ["Machine Hip Abduction"], "Stand tall and move only your leg. Reps are for each leg.", 0, 60, "1–2"],
-        bayes: ["Bayesian Curl", ["Cable Curl", "Incline DB Curl"], "Face away from the cable, with your arm behind you at the start. Reps are for each arm.", 0, 75, "1–2"],
+        bayes: ["Bayesian Curl", ["Cable Curl", "Incline DB Curl"], "Cable at wrist height, then two steps out so your arm starts a little behind you. Weaker arm first, then match it with the other.", 0, 75, "1–2"],
         push: ["Rope Pushdown", ["Triceps Pressdown"], "Lock out and pull the rope apart. Enough to keep your triceps where they are.", 0, 75, "1–2"],
         zott: ["Zottman Curl", ["Modified Zottman Curl", "Hammer Curl"], "Palms up on the way up, palms down on the way down. Biceps and forearms in one.", 0, 75, "1–2"],
         s21: ["EZ-Bar Curl 21's", ["Cable Curl 21's", "DB Curl 21's"], "7 in the bottom half, 7 in the top half, then 7 full reps. Go about half as heavy as normal curls.", 0, 90, "1–2"],
@@ -75,14 +75,14 @@
         d2: ["Bench, back and biceps", [
             ["bench|main|6–8", "chin|keep|6–10", "row|keep|8–10", "lateral|keep|12–15", "preach|arm|8–10", "hammer|arm|10–12", "wcurl|keep|12–15+", "wext|keep|12–15"],
             ["bench|main|4–6", "wchin|keep|5–8", "row|keep|8–10", "clateral|keep|12–15", "preach|arm|6–8", "phammer|arm|8–10", "wcurl|keep|10–12+", "wext|keep|12–15"],
-            ["bench|main|3–5", "wchin|keep|6–8", "row|keep|10–12", "lateral|keep|15–20", "preach|arm|10–12", "hammer|arm|8–10", "wcurl|keep|15–20+", "wext|keep|15–20"]]],
+            ["bench|main|3–5", "wchin|keep|6–8", "row|keep|10–12", "clateral|keep|15–20", "preach|arm|10–12", "hammer|arm|8–10", "wcurl|keep|15–20+", "wext|keep|15–20"]]],
         d3: ["Glutes and hinge", [
-            ["rdl|main|6–8", "banded|pri|12–15", "press|keep|10–12", "hyper|pri|12–15", "kick|pri|12–15", "crunch|keep|10–12", "pullups|skill|+", "pushups|skill|", "scalf|extra|10–12"],
-            ["dead|main|4–6", "mthrust|pri|10–12", "press|keep|8–10", "hyper|pri|10–12", "kick|pri|10–12", "legraise|keep|8–12", "pullups|skill|+", "pushups|skill|", "scalf|extra|8–10"],
-            ["dead|main|3–5", "banded|pri|15–20", "press|keep|12–15", "hyper|pri|12–15", "kick|pri|15–20", "crunch|keep|12–15", "pullups|skill|+", "pushups|skill|", "scalf|extra|12–15"]]],
+            ["rdl|main|6–8", "banded|pri|12–15", "press|keep|10–12", "hyper|pri|12–15", "kick|pri|12–15", "crunch|keep|10–12", "pullups|skill|+", "pushups|skill|", "toe|extra|10–12"],
+            ["dead|main|4–6", "mthrust|pri|10–12", "press|keep|8–10", "hyper|pri|10–12", "kick|pri|10–12", "legraise|keep|8–12", "pullups|skill|+", "pushups|skill|", "toe|extra|8–10"],
+            ["dead|main|3–5", "banded|pri|15–20", "press|keep|12–15", "hyper|pri|12–15", "kick|pri|15–20", "crunch|keep|12–15", "pullups|skill|+", "pushups|skill|", "toe|extra|12–15"]]],
         d4: ["Press, pull and arms", [
             ["ohp|main|6–8", "pull|keep|8–10", "incline|keep|8–10", "face|keep|12–15", "inccurl|arm|10–12", "over|keep|10–12", "rcurl|arm|10–12", "hang|hang|Max seconds"],
-            ["ohp|main|4–6", "pull|keep|8–10", "incline|keep|8–10", "face|keep|12–15", "inccurl|arm|8–10", "over|keep|10–12", "rcurl|arm|8–10", "hang|hang|Max seconds"],
+            ["ohp|main|4–6", "pull|keep|8–10", "incline|keep|8–10", "face|keep|12–15", "bayes|arm|8–10", "over|keep|10–12", "rcurl|arm|8–10", "hang|hang|Max seconds"],
             ["ohp|main|4–6", "pull|keep|10–12", "incline|keep|10–12", "face|keep|15–20", "inccurl|arm|10–12", "over|keep|12–15", "rcurl|arm|12–15", "hang|hang|Max seconds"]]],
         d5: ["Extra arms and glutes", [
             ["through|keep|12–15", "cabduct|keep|12–15", "bayes|keep|10–12+", "push|keep|10–12", "zott|keep|10–12", "farmer|walk|30–60 sec"],
@@ -101,7 +101,7 @@
         partial: ["Stretched half reps", "The Min-Max Program", "When you can't do another full rep on your last set, keep going with short reps in the stretched half."]
     };
     var EXTRA = { hold: ["hold", "30s hold", "Stretch", 30], drop: ["drop", "", "", undefined, 0.75], pause: ["pause"], myo: ["myo"], partial: ["partial"] };
-    var ON = { d1: ["legcurl", "abduct"], d2: ["preach", "hammer", "phammer"], d3: ["kick"], d4: ["inccurl", "rcurl"], d5: ["cabduct", "zott"] };
+    var ON = { d1: ["legcurl", "abduct"], d2: ["preach", "hammer", "phammer"], d3: ["kick"], d4: ["inccurl", "bayes", "rcurl"], d5: ["cabduct", "zott"] };
     /* Pull-up and push-up practice, on the two glute days. Weeks 1, 4, 8 and 12 start with a test: one set, as many as you can.
        The other sets are an easy share of your last test, so they never get near failure. [ sets, share of your best ] by week. */
     var TESTS = [1, 4, 8, 12], PRACTICE = [[3, 50], [4, 50], [4, 60], [2, 50], [4, 55], [5, 55], [5, 60], [2, 50], [4, 60], [5, 60], [5, 65], [2, 50]];
@@ -180,17 +180,18 @@
         ],
         guide: [
             ["Your week", ["Monday: glutes and squat.", "Tuesday: bench, back and biceps, then walk and jog.", "Wednesday: easy cardio, or rest.", "Thursday: glutes and hinge.", "Friday: press, pull and arms, then walk and jog.", "Saturday: the optional day. Skip it whenever you want, and your week still counts as done.", "Sunday: rest."]],
-            ["Before week 1", ["Just finished a hard program? Take 4 to 7 easy days first. Walk, stretch, and let your joints catch up.", "Your first weights come from the workouts you've already logged. If one feels too heavy, go lighter. Week 1 should feel easy."]],
+            ["Before week 1", ["Just finished a hard program? Take 4 to 7 easy days first. Walk, stretch, and let your joints catch up.", "Rather keep lifting that week? Cut your sets by 25 to 50% and stop each one a rep or two earlier.", "Your first weights come from the workouts you've already logged. If one feels too heavy, go lighter. Week 1 should feel easy."]],
             ["Strength that lasts", ["The big lifts stop 2 or 3 reps short of your limit. That builds plenty of strength and is easier on your joints.", "Add weight only when you hit the top of the rep range with good form.", "Never grind out an ugly squat or deadlift rep. End the set instead.", "On the big lifts, think about doing the whole lift well. On the small ones, think about squeezing the muscle you're working."]],
             ["Good days and bad days", ["Decide while you warm up. If the weight moves fast, go for the top of the rep range.", "If it feels heavy, or you slept badly or you're stressed, stay at the bottom of the range. That's still a good workout.", "Getting weaker, sleeping badly and achy? Take an extra day off. It won't set you back.", "Just sore? Warm up a bit longer. If you can't move through the full range, skip that exercise today."]],
             ["Glutes", ["You'll hit them hard twice a week, and three times if you do the extra day.", "One lower day is heavy hip thrusts, the other is lighter with more reps. Squats, split squats and hinges work them in the stretch.", "Feel it in your lower back? Tuck your chin, keep your ribs down and use less weight."]],
-            ["Biceps and forearms", ["Curls start stretched one day and squeezed the next. Hammer and reverse curls build the forearm and the side of your arm.", "Forearms are small and work on every pull, so keep wrist work light and controlled. If your elbows get sore, drop the reverse curls and wrist curls for a week.", "Chest and triceps get enough to hold what you've built."]],
-            ["Abs and calves", ["Each glute day ends with a few optional sets: abs on the first, calves on the second.", "They take about 5 minutes and get both muscles worked twice a week. Short on time? Leave them out, and your workout still counts as done."]],
+            ["Biceps and forearms", ["Curls start stretched one day and squeezed the next. Hammer and reverse curls build the forearm and the side of your arm.", "Forearms are small and work on every pull, so keep wrist work light and controlled. If your elbows get sore, drop the reverse curls and wrist curls for a week.", "Do at least one hard deadlift or RDL set a week without straps, and never use them to warm up. That's free grip and forearm work.", "Chest and triceps get enough to hold what you've built."]],
+            ["Abs and calves", ["Each glute day ends with a few optional sets: abs on the first, calves on the second.", "They take about 5 minutes and get both muscles worked twice a week. Short on time? Leave them out, and your workout still counts as done.", "Both calf exercises are done with straight legs. In a 2023 study, standing raises grew calves far more than seated ones.", "Calves not growing? Try a month or two of only the bottom half of each rep."]],
+            ["Gear that helps", ["You don't need any of it. Training and food matter far more.", "Chalk, or liquid chalk, stops the bar slipping. It makes the biggest difference on deadlifts.", "Deadlift in flat, hard shoes, not running shoes. For squats, a raised heel helps if you have trouble getting deep.", "A belt is for your hard sets on squats, deadlifts and overhead presses. Leave it off for light warm-ups.", "Knee sleeves can make squats feel steadier. Wrist wraps help if your wrists bend back when you bench."]],
             ["Pull-ups and push-ups", ["You practice both on the two glute days, when your upper body is fresh.", "Weeks 1, 4, 8 and 12 start with a test. The app works out your practice reps from it, at about half to two thirds of your best.", "The practice sets should feel easy. Lots of clean reps build your numbers better than grinding to failure.", "Chin-ups on day 2 and pulldowns on day 4 help too.", "Can't get to the gym? The C.A.R.D. Workout is all bodyweight and dumbbells. Use it in place of a day, not on top of one."]],
             ["Cardio", ["Jog slowly enough to say a full sentence. If you can't, slow down or walk.", "If a week feels too hard, repeat it before moving on. There's no rush.", "Lift first, then jog. Or do it at another time of day.", "Knees or shins hurt? Do the same minutes on a bike instead.", "Stop and get help right away if you have chest pain, feel faint or can't catch your breath."]],
             ["Eating for it", ["Muscle needs food. Eat a little above maintenance, with 0.7 to 1 gram of protein per pound of body weight each day.", "Set your goal on the Nutrition page to get your numbers."]],
             ["Is it working?", ["Getting stronger is the best sign. If your lifts are going up, you're on track.", "Take a photo every 4 to 6 weeks, in the same light and pose. It shows changes the mirror hides.", "Measure your arms, hips and waist on the same day. Arms and hips up with your waist about the same is mostly muscle."]],
-            ["What it borrows", Object.keys(SAY).map(function (k) { return SAY[k][0] + ", from " + SAY[k][1] + ". " + SAY[k][2]; }).concat("Hip thrusts more than once a week, some with a band, from Women's Foundations.", "One heavy set, then lighter ones, from Ultimate PPL.", "Abs and calves on two days a week, from the Fundamentals Program.", "Strict curls, a new swap for preacher curls, and going by how the day feels, from Powerbuilding 3.0.")]
+            ["What it borrows", Object.keys(SAY).map(function (k) { return SAY[k][0] + ", from " + SAY[k][1] + ". " + SAY[k][2]; }).concat("Hip thrusts more than once a week, some with a band, from Women's Foundations.", "One heavy set, then lighter ones, from Ultimate PPL.", "Abs and calves on two days a week, from the Fundamentals Program.", "Bayesian curls, cable lateral raises and straight-leg calf work, from Jeff Nippard's list of favorite exercises.", "The gear and strap advice, from the Get Ready Manual that goes with his powerbuilding program.", "Strict curls, a new swap for preacher curls, and going by how the day feels, from Powerbuilding 3.0.")]
         ]
     });
 })();

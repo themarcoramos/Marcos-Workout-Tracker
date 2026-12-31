@@ -93,7 +93,7 @@
         "upperback 0 lats biceps lowerback": "Smith Machine Deficit Row;Deficit Pendlay Row;Backpack Row;Band Row;Barbell Row;DB Bent-Over Row;Pendlay Row;Pendlay Row + Barbell Row;Smith Machine Row;T-Bar Row;Underhand Barbell Row;Wide-Grip T-Bar Row",
         "upperback 0 shoulders": "Back Widow;Prone Y Raise;Reverse Snow Angel",
         "upperback 0": "Incline DB Kelso Shrug;Kelso Shrug;Seated Cable Kelso Shrug",
-        "upperback 1": "Seated DB Shrug;Trap Bar Shrug;Barbell Shrug;Cable Shrug-In;DB Shrug;Machine Shrug;Plate Shrug;Smith Machine Shrug",
+        "upperback 1": "Wide-Grip Barbell Shrug;Seated DB Shrug;Trap Bar Shrug;Barbell Shrug;Cable Shrug-In;DB Shrug;Machine Shrug;Plate Shrug;Smith Machine Shrug",
         "upperback 2": "Head Harness Neck Curl;Head Harness Neck Extension;Plate Neck Extension;Plate Neck Curl;Side Neck Raise",
         "lowerback 0 glutes upperback": "Rack Pull",
         "lowerback 0 glutes": "Alternating Superman",

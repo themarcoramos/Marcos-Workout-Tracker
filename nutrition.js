@@ -22,7 +22,7 @@
             field("f-job", "Your day, outside the gym", '<select class="in left" id="f-job">' + Object.keys(F.JOBS).map(function (j) { return '<option value="' + j + '">' + F.JOBS[j][0] + '</option>'; }).join("") + '</select>') +
             field("f-wk", "Workouts a week", '<select class="in left" id="f-wk">' + F.WORKOUTS.map(function (w) { return '<option value="' + w[0] + '">' + w[1] + '</option>'; }).join("") + '</select>') +
             '<p class="section-note">Count what you do in a normal week, not what you plan to do.</p>' +
-            field("f-goal", "Goal", '<select class="in left" id="f-goal">' + Object.keys(F.GOALS).map(function (g) { return '<option value="' + g + '">' + F.GOALS[g][0] + '</option>'; }).join("") + '</select>') +
+            field("f-goal", "Goal", '<select class="in left" id="f-goal">' + Object.keys(F.GOALS).map(function (g) { return '<option value="' + g + '">' + F.GOALS[g][0] + '</option>'; }).join("") + '</select>') + '<p class="section-note" id="goal-say" role="status"></p>' +
             field("f-guide", "Guide to follow", '<select class="in left" id="f-guide">' + window.DIETS.map(function (g) { return '<option value="' + g.id + '">' + esc(g.n) + '</option>'; }).join("") + '</select>') +
             '<label class="switch-row"><span class="row-main"><span>Protein and water only</span><span class="row-sub">Hides calories, carbs and fat</span></span><input type="checkbox" role="switch" id="f-plain"></label>' +
             '<details class="own"><summary>Set my own numbers</summary><div class="nu-grid pad">' + field("f-k", "Calories a day", '<input class="in" id="f-k" type="number" inputmode="numeric" placeholder="auto">') + field("f-p", "Protein (g)", '<input class="in" id="f-p" type="number" inputmode="numeric" placeholder="auto">') +
@@ -33,12 +33,17 @@
         var v = { "f-sex": p.sex || "", "f-age": p.age || "", "f-ft": h ? Math.floor(h / 12) : "", "f-in": h ? h % 12 : "", "f-lb": w, "f-job": was.job, "f-wk": was.wk, "f-goal": p.goal || "maintain", "f-guide": guide(p.guide).id, "f-k": p.kcal || "", "f-p": p.protein || "", "f-c": p.carbs || p.carbs === 0 ? p.carbs : "", "f-f": p.fat || "" };
         Object.keys(v).forEach(function (k) { $(k).value = v[k]; });
         $("f-plain").checked = !!p.plain;
+        function say() { $("goal-say").textContent = F.SAY[$("f-goal").value] || ""; }
+        $("f-goal").addEventListener("change", say); say();
         $("nu-form").addEventListener("submit", function (e) {
             e.preventDefault();
             var ft = parseFloat($("f-ft").value), raw = {
                 sex: $("f-sex").value, age: $("f-age").value, inches: ft * 12 + (parseFloat($("f-in").value) || 0), lb: $("f-lb").value, job: $("f-job").value, wk: $("f-wk").value, goal: $("f-goal").value,
                 guide: $("f-guide").value, plain: $("f-plain").checked, kcal: $("f-k").value, protein: $("f-p").value, carbs: $("f-c").value, fat: $("f-f").value
-            }, c = F.clean(raw), err = $("nu-error");
+            };
+            // What you measured stands until your days change, because then you burn something else.
+            if (p.maint && +raw.wk === was.wk && raw.job === was.job) { raw.maint = p.maint; raw.mAt = p.mAt; }
+            var c = F.clean(raw), err = $("nu-error");
             if (!c) { err.textContent = "Fill in your sex, age, height and weight."; return; }
             if (raw.kcal && !c.kcal) { err.textContent = "Enter calories between 800 and 8,000, or leave it blank."; return; }
             if (raw.protein && !c.protein) { err.textContent = "Enter protein between 30 and 400 g, or leave it blank."; return; }
@@ -65,6 +70,35 @@
             e.preventDefault(); var n = e.target.elements.n.value.trim() || "Usual " + name.toLowerCase();
             if (NU.keepMeal(n, items)) { d.close(); }
         });
+    }
+    function weights() { var l = WK.readJSON("body:log"); return (Array.isArray(l) ? l : []).filter(function (e) { return e && e.w > 0 && e.t > 0; }); }
+    // This week's average weight next to last week's. One morning can be off by a few pounds, an average much less.
+    function weekWeight() {
+        var t = Date.now(), avg = [0, 1].map(function (ago) {
+            var l = weights().filter(function (e) { return e.t <= t - ago * 7 * 864e5 && e.t > t - (ago + 1) * 7 * 864e5; });
+            return l.length > 1 ? Math.round(l.reduce(function (n, e) { return n + e.w; }, 0) / l.length * 10) / 10 : 0;
+        }), d = Math.round((avg[0] - avg[1]) * 10) / 10;
+        return !avg[0] ? "" : "Your average weight this week is " + avg[0] + " lb" + (!avg[1] ? "." : !d ? ", the same as last week." : ", " + (d > 0 ? "up " : "down ") + Math.abs(d) + " from last week.");
+    }
+    // ---------- what you really burn ----------
+    var found = null;
+    function renderBurn(p, t) {
+        $("burn").hidden = p.plain; if (p.plain) { return; }
+        var food = [], i, e, b, html, own = p.kcal || p.protein && p.carbs !== null && p.fat;
+        for (i = 1; i <= 28; i++) { e = NU.dayAt(now.getTime() - i * 864e5); if (e.items.length) { food.push({ t: now.getTime() - i * 864e5, k: F.total(e.items).k }); } }
+        b = found = F.burn(food, weights(), t.guess, Date.now());
+        function note(x) { return '<p class="section-note">' + esc(x) + '</p>'; }
+        function btn(act, text, plain) { return '<div class="day-actions"><button type="button" class="btn' + (plain ? " secondary" : "") + '" data-burn="' + act + '">' + text + '</button></div>'; }
+        html = p.maint ? '<p class="burn-now"><strong>' + n0(p.maint) + '</strong> calories a day</p>' + note("Measured from your own food and weight" + (p.mAt ? " on " + new Date(p.mAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "") + ". Your targets are built on it. The formula's guess was " + n0(t.guess) + ".") : '<p class="burn-now"><strong>' + n0(t.guess) + '</strong> calories a day</p>' + note("That's a formula's guess, and it can be off by a few hundred. Your own food and weigh-ins give a better answer.");
+        if (b.ready && b.odd) { html += note("Your logs point to " + n0(b.k) + ", which doesn't look right for someone your size. That usually means some food isn't getting logged."); }
+        else if (b.ready && Math.abs(b.k - (p.maint || t.guess)) < 50) { html += note("Your latest logs agree with this."); }
+        else if (b.ready) {
+            html += '<p class="notice">' + esc((p.maint ? "Your latest logs say " : "Your logs say you burn about ") + n0(b.k) + ", give or take " + b.give + ". You ate about " + n0(b.ate) + " a day over " + b.days + " days, and your weight " + (Math.abs(b.pace) < 0.1 ? "held steady." : "went " + (b.pace > 0 ? "up" : "down") + " about " + Math.abs(b.pace) + " lb a week.")) + '</p>' + btn("use", "Use " + n0(b.k));
+        } else {
+            html += note(b.give ? "You've logged enough, but your weight is still jumping around too much to be sure. Keep going for another week." : "Log everything you eat most days, and weigh in 3 or more mornings a week, for at least 2 weeks. So far, in the last 4 weeks: " + b.days + (b.days === 1 ? " full day" : " full days") + " of food (you need " + F.NEED.days + ") and " + b.weighs + (b.weighs === 1 ? " weigh-in" : " weigh-ins") + " (you need " + F.NEED.weighs + ").");
+        }
+        if (own && (p.maint || b.ready && !b.odd)) { html += note("You've set your own numbers, so your targets won't change until you clear them in Change my targets."); }
+        $("burn-body").innerHTML = html + (p.maint ? btn("drop", "Go back to the formula", true) : "");
     }
     function render() {
         var p = NU.profile(), G = NU.goalFor(shown), k = F.key(shown);
@@ -96,16 +130,20 @@
         }).join("");
         var w = weightNow(), off = w && Math.abs(w - p.lb) >= 5;
         $("notes").innerHTML = t.notes.concat(off ? ["You've logged a new weight since setting these. Open Change my targets to update them."] : []).map(function (x) { return '<p class="notice">' + esc(x) + '</p>'; }).join("");
+        $("more").innerHTML = window.DIET_MORE.map(function (m) { return '<details class="own"><summary>' + esc(m[0]) + '</summary><ul class="nu-tips">' + m[1].map(function (x) { return '<li><strong>' + esc(x[0]) + '.</strong> ' + esc(x[1]) + '</li>'; }).join("") + '</ul><p class="section-note">' + esc(m[2]) + '</p></details>'; }).join("");
         $("around-title").textContent = g.big ? "Around your " + g.big.label.toLowerCase() + " workout" : "Around your workout";
         $("around").innerHTML = g.around.map(function (a) { return '<li><span class="row-main"><span class="row-sub">' + esc(a[0]) + '</span><span class="log-name">' + esc(a[1]) + '</span><span class="row-sub">' + esc(a[2]) + '</span></span></li>'; }).join("");
         $("tips").innerHTML = g.tips.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("");
         $("guide-by").textContent = "Guide: " + g.n + ". " + g.by + ".";
         $("changed").hidden = !g.changed.length;
         $("changed-list").innerHTML = g.changed.map(function (c) { return '<p><strong>' + esc(c[0]) + '.</strong> ' + esc(c[1]) + '</p>'; }).join("");
+        renderBurn(p, t);
         // averages over the days you logged in the past week
         var days = [], i;
         for (i = 0; i < 7; i++) { var x = NU.dayAt(now.getTime() - i * 864e5); if (x.items.length) { days.push(F.total(x.items)); } }
-        $("week").hidden = days.length < 2;
+        var scale = weekWeight();
+        $("week").hidden = days.length < 2 && !scale; $("week-text").hidden = days.length < 2;
+        $("week-weight").hidden = !scale; $("week-weight").textContent = scale;
         if (days.length > 1) {
             var avg = function (m) { return n0(days.reduce(function (a, b) { return a + b[m]; }, 0) / days.length); };
             $("week-text").textContent = "Over the " + days.length + " days you logged: " + (p.plain ? avg("p") + " g of protein a day." : avg("k") + " calories a day, with " + avg("p") + " g protein, " + avg("c") + " g carbs and " + avg("f") + " g fat.");
@@ -113,6 +151,11 @@
     }
     $("setup-btn").addEventListener("click", setup);
     $("edit-btn").addEventListener("click", setup);
+    $("burn-body").addEventListener("click", function (e) {
+        var b = e.target.closest("[data-burn]"), p = NU.profile(); if (!b || !p) { return; }
+        if (b.getAttribute("data-burn") === "use" && found && found.ready && !found.odd) { p.maint = found.k; p.mAt = Date.now(); } else { delete p.maint; delete p.mAt; }
+        if (save("nu:profile", p)) { render(); }
+    });
     $("add-food").addEventListener("click", function () { food(); });
     $("scan-food").addEventListener("click", scan);
     $("day-prev").addEventListener("click", function () { shown -= 864e5; render(); });

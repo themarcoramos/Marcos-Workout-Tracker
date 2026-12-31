@@ -76,7 +76,7 @@ Videos open on YouTube and belong to the people who made them, including Jeff Ni
 - `programs.js`: the ready-made programs.
 - `meals.html` and `meals.js`: the Meal plan page and grocery list. `planner.js` picks the foods and works out the amounts.
 - `nutri-core.js`: the food picker, portions, saved meals and Open Food Facts lookups, shared by both food pages. `scan.js`: the barcode scanner, using zxing-wasm (MIT) in `vendor/zxing/`.
-- `nutrition.html` and `nutrition.js`: the Nutrition page. `fuel.js` has the math, `foods.js` the foods (USDA Standard Reference, release 28) and `diets.js` the guides. Add a guide there and it becomes a choice.
+- `nutrition.html` and `nutrition.js`: the Nutrition page. `fuel.js` has the math, including what you really burn once you have about 2 weeks of food and weigh-ins, `foods.js` the foods (USDA Standard Reference, release 28) and `diets.js` the guides. Add a guide there and it becomes a choice.
 - `plans.js`: programs with a week-by-week schedule. Add one there and it gets its own pages.
 - `upper-lower.js`: the two Upper Lower programs, written more compactly because every week differs.
 - `dan-green.js`: Dan Green's 10-week strength program, written as percentages.

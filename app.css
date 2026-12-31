@@ -836,3 +836,9 @@ a.mini-btn { display: inline-flex; align-items: center; justify-content: center;
 #gear details { padding-bottom: 2px; }
 #gear details[open] { padding-bottom: 16px; }
 .gear-line { margin: 0 0 12px; }
+.burn-card { margin-top: 12px; padding: 14px 16px 16px; border-radius: var(--radius); background: var(--card); }
+.burn-now strong { font-family: var(--font-num); font-size: 34px; font-weight: 700; line-height: 1.1; }
+.burn-card .notice { margin-top: 12px; background: var(--fill); color: var(--text); }
+.burn-card .day-actions { margin-top: 12px; }
+#more { margin-top: 12px; }
+#more .section-note { margin: 0; padding: 0 16px 16px; }

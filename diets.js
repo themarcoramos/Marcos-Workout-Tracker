@@ -2,6 +2,7 @@
    Written for this app from each source's targets, not copied from it.
      big      the days that get extra food: { label, groups (muscles whose workouts turn it on), boost (0.15 = 15% more calories) }
      build    calories for the "Build muscle" goal, as a share of maintenance (1.1 when left out)
+     lose     the same for "Lose fat" (0.85 when left out)
      plus     or a set number of calories above maintenance for that goal
      protein  grams per kg of body weight: [ building or maintaining, losing fat ] ([ 1.8, 2 ] when left out)
      water    ounces a day; { m, f } when it depends on sex
@@ -26,6 +27,29 @@ window.DIETS = [
             ["Calories", "The book suggests eating 10 to 20% above maintenance, and 10 to 15% if you're experienced. For Build muscle, this uses 12.5%."],
             ["Protein", "The book gives 0.8 to 1 gram per pound. This uses about 0.9, or 1 if you're losing fat. At higher body weights it goes by a leaner weight, so it doesn't overshoot."],
             ["Meals and water", "The book doesn't cover meal timing or water, so those parts follow general guidelines."]
+        ]
+    },
+    {
+        id: "purebb", n: "Pure Bodybuilding", by: "Based on Jeff Nippard's Pure Bodybuilding nutrition booklet",
+        big: null, build: 1.1, lose: 0.9, protein: [1.9, 2.2], water: { m: 104, f: 72 },
+        around: [
+            ["Before", "A normal meal 1 to 3 hours ahead", "Include some protein and carbs."],
+            ["After", "20–40 g protein", "At your next meal is fine."]
+        ],
+        tips: [
+            "Go by your average weight for the week, not one morning on the scale.",
+            "Calories and protein matter most. Carbs and fat can move around, as long as neither gets very low.",
+            "Eat 3 to 5 real meals instead of picking all day, and keep them about the same from day to day.",
+            "Put lean protein and vegetables in each meal. They fill you up.",
+            "Not gaining? Eat more calorie-dense foods, like rice, nuts and olive oil. Gaining too fast? Swap some out for lighter ones.",
+            "Skip crash diets. Losing fast costs you muscle and strength, and the weight tends to come back."
+        ],
+        changed: [
+            ["Calories", "The booklet says 5 to 15% above what you burn to build, and 5 to 15% below to lose fat. This uses 10% for both. The other guides here go 15% below."],
+            ["What you burn", "The booklet multiplies your weight by 14 to 18. The app uses a formula with your age, height and activity, then lets you replace it with your real number once you've logged enough."],
+            ["Protein", "The booklet gives 0.7 to 1 gram per pound, or 0.8 to 1.2 while losing fat. This uses about 0.85, or 1 while losing fat. At higher body weights it goes by a leaner weight, so it doesn't overshoot."],
+            ["Meals and water", "The booklet doesn't cover food around a workout or water, so those parts follow general guidelines."],
+            ["The app it recommends", "Left out. The author is a part owner of it."]
         ]
     },
     {
@@ -132,4 +156,20 @@ window.DIETS = [
         tips: ["Spread protein over 3 to 5 meals.", "Fill about half your plate with vegetables and fruit.", "Keep added sugar low, and sodium under 2,300 mg a day."],
         changed: []
     }
+];
+// Shown on the nutrition page with every guide: [ heading, [ [ name, details ], ... ], closing note ]
+window.DIET_MORE = [
+    ["If you'd rather not count", [
+        ["Weigh in a few times a week", "Compare this week's average with last week's. That tells you if you're eating the right amount."],
+        ["Adjust by feel", "Moving the wrong way for 2 or 3 weeks? Make your portions a little bigger or smaller."],
+        ["Keep it regular", "3 to 5 meals at about the same times, with lean protein and vegetables in each."],
+        ["Read labels anyway", "Knowing roughly what's in your usual foods is most of the benefit."]
+    ], "You can also turn on Protein and water only in Change my targets."],
+    ["Supplements", [
+        ["Creatine monohydrate", "5 grams a day, at any time. It has the best evidence for strength and muscle. The scale may go up a little at first, and that's water."],
+        ["Protein powder", "Only if you can't reach your protein with food."],
+        ["Caffeine", "Optional: 150 to 250 mg, 30 to 60 minutes before you train. Most adults should stay under 400 mg a day, counting coffee. Skip it late in the day so you can sleep."],
+        ["Multivitamin", "Optional. It won't help your training if you already eat well."],
+        ["Skip these", "Test boosters, fat burners and BCAAs. The evidence for them is weak."]
+    ], "You don't need any of these. Doses are from the Pure Bodybuilding booklet, and the caffeine limit is from the FDA. If you have kidney disease, high blood pressure or a heart condition, take medicine, or are pregnant, ask your doctor first."]
 ];

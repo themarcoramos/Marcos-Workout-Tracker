@@ -10,12 +10,18 @@
     function activity(job, wk) { return Math.round((JOBS[job][1] + wk * 0.05) * 1000) / 1000; }
     // Targets saved before there were two questions have only the number. This finds the closest answers to start from.
     function answers(p) { return p.job ? { job: p.job, wk: p.wk } : p.act >= 1.7 ? { job: "hard", wk: 2 } : { job: "desk", wk: p.act >= 1.5 ? 5 : p.act >= 1.3 ? 2 : 0 }; }
-    var GOALS = { build: ["Build muscle", 1.1, 1.8], maintain: ["Stay about the same", 1, 1.8], lose: ["Lose fat slowly", 0.85, 2] };
+    var GOALS = { build: ["Build muscle", 1.1, 1.8], maintain: ["Same weight: build muscle, lose fat", 1, 1.8], lose: ["Lose fat slowly", 0.85, 2] };
+    var SAY = {
+        build: "Eat a little more than you burn. It's the best way to add muscle, and it comes with a little fat.",
+        maintain: "Eat what you burn. The scale stays about the same while you slowly trade fat for muscle. It works best if you're new, coming back after a break, or have some fat to lose.",
+        lose: "Eat a little less than you burn. Going slowly is what protects your muscle."
+    };
     function round(x, to) { return Math.round(x / to) * to; }
     function clean(p) {
         if (!p || typeof p !== "object") { return null; }
         var n = function (v, lo, hi) { v = parseFloat(v); return v >= lo && v <= hi ? v : null; };
-        var out = { sex: p.sex === "f" ? "f" : p.sex === "m" ? "m" : null, age: n(p.age, 1, 110), inches: n(p.inches, 48, 90), lb: n(p.lb, 70, 700), act: n(p.act, 1.2, 1.9), goal: GOALS[p.goal] ? p.goal : null, guide: String(p.guide || ""), plain: !!p.plain, kcal: n(p.kcal, 800, 8000), protein: n(p.protein, 30, 400), carbs: n(p.carbs, 0, 1200), fat: n(p.fat, 20, 400) };
+        var out = { sex: p.sex === "f" ? "f" : p.sex === "m" ? "m" : null, age: n(p.age, 1, 110), inches: n(p.inches, 48, 90), lb: n(p.lb, 70, 700), act: n(p.act, 1.2, 1.9), goal: GOALS[p.goal] ? p.goal : null, guide: String(p.guide || ""), plain: !!p.plain, kcal: n(p.kcal, 800, 8000), protein: n(p.protein, 30, 400), carbs: n(p.carbs, 0, 1200), fat: n(p.fat, 20, 400), maint: n(p.maint, 1000, 7000) };
+        if (out.maint) { out.mAt = n(p.mAt, 1, 1e14) || 0; } else { delete out.maint; }
         if (Object.prototype.hasOwnProperty.call(JOBS, p.job) && n(p.wk, 0, 7) !== null) { out.job = p.job; out.wk = n(p.wk, 0, 7); out.act = activity(out.job, out.wk); }
         return out.sex && out.age && out.inches && out.lb && out.act && out.goal ? out : null;
     }
@@ -29,7 +35,8 @@
             notes.push("At your height and weight, losing more could work against you, so these targets keep you where you are. A doctor or dietitian can help if you want to change that.");
         }
         if (bmi < 18.5) { notes.push("Your weight is low for your height. It's worth talking to a doctor or dietitian."); }
-        var k = Math.max(rest, goal === "build" && guide.plus ? rest * p.act + guide.plus : rest * p.act * (goal === "build" && guide.build || GOALS[goal][1]));
+        var base = p.maint || rest * p.act;   // what you burn in a day: measured from your own logs, or the formula's guess
+        var k = Math.max(rest, goal === "build" && guide.plus ? base + guide.plus : base * (goal === "build" && guide.build || goal === "lose" && guide.lose || GOALS[goal][1]));
         if (p.kcal) { if (p.kcal >= rest) { k = p.kcal; } else { notes.push("The calorie target you set is less than your body uses at rest, so the app is using its own. Eating that little needs a doctor or dietitian's help."); } }
         // Your own protein, carbs and fat together set the calories, as long as that's enough to live on.
         if (p.protein && p.carbs !== null && p.fat && !p.kcal) {
@@ -47,7 +54,35 @@
         var c = Math.max(0, round((k - pr * 4 - f * 9) / 4, 5));
         var day = { k: k, p: pr, c: c, f: f }, big = null;
         if (guide.big) { var bk = round(k * (1 + guide.big.boost), 10); big = { k: bk, p: pr, c: c + round((bk - k) / 4, 5), f: f }; }   // the extra is carbs
-        return { ok: true, rest: day, big: big, water: typeof guide.water === "number" ? guide.water : guide.water[p.sex], notes: notes };
+        return { ok: true, burn: round(base, 10), guess: round(rest * p.act, 10), rest: day, big: big, water: typeof guide.water === "number" ? guide.water : guide.water[p.sex], notes: notes };
+    }
+    /* What you really burn, from what you ate and what your weight did. A pound is about 3,500 calories, so if you ate 2,500 a day
+       and lost half a pound a week, you burn about 2,750.
+         food     [ { t, k } ] one entry for each past day with food logged (not today, which isn't finished)
+         weights  [ { t, w } ]
+         guess    the formula's number, to spot days or results that can't be right
+       Looks at the last 4 weeks. Your weight is a straight line fitted through every weigh-in, so one odd morning doesn't decide it.
+       Returns { ready, days, weighs, span } and, once ready, { k, give, ate, pace, odd }: calories, give or take, average eaten,
+       pounds a week, and true when the answer can't be right. */
+    var NEED = { days: 10, weighs: 6, span: 13 }, DAY = 864e5;
+    function burn(food, weights, guess, now) {
+        var from = now - 28 * DAY, ate = food.filter(function (d) { return d.t >= from && d.k >= Math.max(800, guess * 0.4); }).sort(function (a, b) { return a.t - b.t; });
+        var w = weights.filter(function (e) { return e && e.w > 0 && e.t >= from && e.t <= now && ate.length && e.t >= ate[0].t - DAY; }).sort(function (a, b) { return a.t - b.t; });
+        var span = w.length ? (w[w.length - 1].t - w[0].t) / DAY : 0;
+        if (w.length) { ate = ate.filter(function (d) { return d.t >= w[0].t - DAY && d.t <= w[w.length - 1].t + DAY; }); }
+        var out = { ready: false, days: ate.length, weighs: w.length, span: Math.round(span) };
+        if (ate.length < NEED.days || w.length < NEED.weighs || span < NEED.span || ate.length < span * 0.6) { return out; }
+        var mt = 0, mw = 0, st = 0, sw = 0, miss = 0;
+        w.forEach(function (e) { mt += e.t / DAY / w.length; mw += e.w / w.length; });
+        w.forEach(function (e) { var x = e.t / DAY - mt; st += x * x; sw += x * (e.w - mw); });
+        var slope = sw / st;
+        w.forEach(function (e) { var r = e.w - mw - slope * (e.t / DAY - mt); miss += r * r; });
+        var avg = ate.reduce(function (n, d) { return n + d.k; }, 0) / ate.length;
+        out.give = Math.max(100, round(Math.sqrt(miss / (w.length - 2) / st) * 3500 * 1.5, 50));   // right about 5 times in 6
+        out.k = round(avg - slope * 3500, 10); out.ate = round(avg, 10); out.pace = Math.round(slope * 70) / 10;
+        out.odd = out.k < guess * 0.7 || out.k > guess * 1.4;
+        out.ready = out.give <= 400;   // until then the scale is bouncing around too much to say
+        return out;
     }
     function total(items) {
         return items.reduce(function (t, i) { t.k += i.k * i.q; t.p += i.p * i.q; t.c += i.c * i.q; t.f += i.f * i.q; return t; }, { k: 0, p: 0, c: 0, f: 0 });
@@ -72,5 +107,5 @@
         }) };
     }
     function key(t) { var d = new Date(t); return "nu:day:" + d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
-    window.FUEL = { JOBS: JOBS, WORKOUTS: WORKOUTS, answers: answers, GOALS: GOALS, clean: clean, targets: targets, total: total, day: day, plan: plan, key: key };
+    window.FUEL = { SAY: SAY, NEED: NEED, burn: burn, JOBS: JOBS, WORKOUTS: WORKOUTS, answers: answers, GOALS: GOALS, clean: clean, targets: targets, total: total, day: day, plan: plan, key: key };
 })();

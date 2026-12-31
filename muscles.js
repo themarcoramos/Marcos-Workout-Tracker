@@ -4,7 +4,7 @@
    all: true counts sets that work the muscle as a helper, like squats for glutes. Without it, only its own exercises count. */
 (function () {
     "use strict";
-    var LADDER = "The Muscle Ladder", BTS = "Bodybuilding Transformation System", CHEST = "Chris Bumstead's chest guide", POWER = "Powerbuilding 3.0", ESS = "The Essentials Program";
+    var LADDER = "The Muscle Ladder", BTS = "Bodybuilding Transformation System", CHEST = "Chris Bumstead's chest guide", POWER = "Powerbuilding 3.0", ESS = "The Essentials Program", FUND = "The Fundamentals Program";
     var LIST = [
         { id: "chest", n: "Chest", goal: [8, 15], all: true, does: "Brings your arms forward and across your body, like pushing a door or giving a hug.",
           parts: [["Upper chest", "The part that starts at your collarbone.", "Incline presses and low-to-high flyes."],
@@ -31,7 +31,7 @@
           parts: [["Crunching down", "Your ribs move toward your hips, which works the upper part a little more.", "Cable, machine and weighted crunches."],
                   ["Curling up", "Your hips move toward your ribs, which works the lower part a little more.", "Leg raises and reverse crunches."],
                   ["Sides and bracing", "The obliques on your sides, and the deep layer that holds you still.", "Planks, side planks, wood choppers and Pallof presses."]],
-          tips: [["Squats and deadlifts barely work them, so train them on their own.", LADDER], ["Do one of each: a weighted crunch and a leg raise.", LADDER], ["Whether they show depends mostly on body fat and genetics.", LADDER]] },
+          tips: [["Squats and deadlifts barely work them, so train them on their own.", LADDER], ["Do one of each: a weighted crunch and a leg raise.", LADDER], ["Split them over two days: crunches on one, a plank or leg raise on the other.", FUND], ["Whether they show depends mostly on body fat and genetics.", LADDER]] },
         { id: "lats", n: "Lats", goal: [10, 20], all: true, does: "Pulls your arms down and back, like climbing or starting a lawn mower.",
           parts: [["With your arms bent", "Your elbows drive down to your sides. Your biceps and upper back help.", "Pull-ups, chin-ups and pulldowns."],
                   ["With your arms straight", "Takes your biceps out of it.", "Pullovers and straight-arm pulldowns."]],
@@ -66,7 +66,7 @@
     var MAP = {
         "chest 0 shoulders triceps": "Bottom-Half Low Incline DB Press;Bottom-Half Low Incline Smith Machine Press;Bottom-Half Low Incline Barbell Press;Close-Grip Barbell Incline Press;Close-Grip DB Incline Press;High-Incline Smith Machine Press;Incline Barbell Bench Press;Incline DB Press;Incline Hammer Strength Press;Incline Machine Press;Incline Smith Machine Press;Landmine Chest Press;Low Incline DB Press;Low Incline Machine Press;Low Incline Smith Machine Press;Upper-Chest Cable Press;Decline Push-Up",
         "chest 0": "Incline Cable Fly;Incline DB Flye;Low-to-High Cable Fly;Flat-To-Incline DB Flye",
-        "chest 1 shoulders triceps": "Hindu Push-Up;Barbell Pin Bench Press;Barbell Floor Press;Bench Press;Close-Grip Machine Press;Close-Grip Push-Up;DB Bench Press;DB Bench Press (No Leg Drive);DB Floor Press;Decline Hammer Strength Press;Deficit Push-Up;Diamond Push-Up;Dip;Hex Press;Incline Push-Up;Kneeling Modified Push-Up;Larsen Press;Machine Chest Press;Machine Chest Press (No Leg Drive);Med-Ball Close Grip Push-Up;Mid-Chest Cable Press;Push-Up;Spoto Press;Smith Machine Bench Press;Weighted Dip;Paused Bench Press;Speed Bench Press;Paused Wide-Grip Bench Press",
+        "chest 1 shoulders triceps": "Hindu Push-Up;Barbell Pin Bench Press;Barbell Floor Press;Bench Press;Close-Grip Machine Press;Close-Grip Push-Up;DB Bench Press;DB Bench Press (No Leg Drive);DB Floor Press;Decline Barbell Press;Decline DB Press;Decline Hammer Strength Press;Deficit Push-Up;Diamond Push-Up;Dip;Hex Press;Incline Push-Up;Kneeling Modified Push-Up;Larsen Press;Machine Chest Press;Machine Chest Press (No Leg Drive);Med-Ball Close Grip Push-Up;Mid-Chest Cable Press;Push-Up;Spoto Press;Smith Machine Bench Press;Weighted Dip;Paused Bench Press;Speed Bench Press;Paused Wide-Grip Bench Press",
         "chest 1": "Bottom-Half Seated Cable Fly;Bottom-Half DB Flye;Bottom-Half Pec Deck;Cable Crossover;Cable Crossover Ladder;Cable Fly 21's;DB Flye;High-to-Low Cable Fly;Mid Cable Fly;Pec Deck;Press-Around",
         "chest 1 lats": "DB Pullover",
         "shoulders 0 triceps": "Seated Smith Machine Shoulder Press;Cable Shoulder Press;Machine Shoulder Press;Overhead Press;Push Press;Seated Barbell Shoulder Press;Seated DB Shoulder Press;Standing DB Arnold Press;Pike Push-Up;Standing DB Shoulder Press",
@@ -97,7 +97,7 @@
         "upperback 2": "Head Harness Neck Curl;Head Harness Neck Extension;Plate Neck Extension;Plate Neck Curl;Side Neck Raise",
         "lowerback 0 glutes upperback": "Rack Pull",
         "lowerback 0 glutes": "Alternating Superman",
-        "glutes 0": "Single-Leg Glute Bridge;Barbell Glute Bridge;Barbell Hip Thrust;Knee-Banded Hip Thrust;Cable Glute Kickback;Glute Bridge;Machine Glute Kickback;Machine Hip Thrust;Single-Leg Hip Thrust",
+        "glutes 0": "Single-Leg Glute Bridge;Barbell Glute Bridge;Barbell Hip Thrust;Knee-Banded Hip Thrust;Cable Glute Kickback;Glute Bridge;Machine Glute Kickback;Machine Hip Thrust;Leg Extension Machine Hip Thrust;Single-Leg Hip Thrust",
         "glutes 0 hams": "Cable Pull-Through",
         "glutes 0 hams lowerback": "45° Hyperextension;Reverse Hyper;Seated Cable Deadlift",
         "glutes 0 hams lowerback upperback": "Deadlift;Deficit Deadlift;Pause Deadlift;Touch-and-Go Deadlift",
@@ -109,9 +109,9 @@
         "quads 0": "Wall Sit",
         "quads 1": "Banded Leg Extension;Cable Leg Extension;Leg Extension;Reverse Nordic;Single-Leg Leg Extension;Sissy Squat",
         "hams 0 glutes": "Glute Bridge Walkout",
-        "hams 0": "Standing Cable Leg Curl;DB Hamstring Curl;Exercise Ball Leg Curl;Glute-Ham Raise;Lying Leg Curl;Nordic Ham Curl;Seated Leg Curl;Single-Leg Seated Leg Curl;Single-Leg Exercise Ball Curl;Sliding Leg Curl;SLOW Seated Leg Curl (3 up, 3 down)",
+        "hams 0": "Standing Cable Leg Curl;DB Hamstring Curl;Exercise Ball Leg Curl;Glute-Ham Raise;Lying Leg Curl;Nordic Ham Curl;Seated Leg Curl;Single-Leg Seated Leg Curl;Single-Leg Lying Leg Curl;Single-Leg Exercise Ball Curl;Sliding Leg Curl;SLOW Seated Leg Curl (3 up, 3 down)",
         "hams 1 glutes lowerback": "Bodyweight Single-Leg RDL;Barbell RDL;DB RDL;Good Morning;Single-Leg DB RDL;Pin Good Morning;Stiff-Leg Deadlift;Trap Bar RDL",
-        "calves 0": "Bottom-Half Standing Calf Raise;Single-Leg DB Calf Raise;Calf Raise Machine;Donkey Calf Raise;Leg Press Toe Press;Standing Barbell Calf Raise;Standing Calf Raise",
+        "calves 0": "Bottom-Half Standing Calf Raise;Single-Leg DB Calf Raise;DB Standing Calf Raise;Calf Raise Machine;Donkey Calf Raise;Leg Press Toe Press;Standing Barbell Calf Raise;Standing Calf Raise",
         "calves 1": "Seated Calf Raise",
         "none 0": "Bear Crawl;Box Jump;Burpee", "none 0 abs": "Mountain Climber", "none 0 forearms upperback": "Farmer's Walk", "none 0 glutes hams": "Kettlebell Swing", "none 0 quads glutes": "Squat Jump"
     };

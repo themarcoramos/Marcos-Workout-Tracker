@@ -14,7 +14,7 @@
     function field(id, label, html) { return '<label class="nu-field" for="' + id + '"><span>' + label + '</span>' + html + '</label>'; }
     function options(list) { return Object.keys(list).map(function (k) { return '<option value="' + k + '">' + list[k][0] + '</option>'; }).join(""); }
     function setup() {
-        var p = WK.readJSON("nu:profile") || {}, w = weightNow() || p.lb || "", h = p.inches || 0;
+        var p = WK.readJSON("nu:profile") || {}, w = weightNow() || p.lb || "", h = p.inches || 0, on = NU.match();
         var d = sheet("Your targets", '<form id="nu-form" novalidate><p class="sheet-sub">Used to estimate what you need. Only saved on this device.</p><div class="nu-grid">' +
             field("f-sex", "Sex, for the calorie formula", '<select class="in" id="f-sex"><option value="">Choose</option><option value="m">Male</option><option value="f">Female</option></select>') +
             field("f-age", "Age", '<input class="in" id="f-age" type="number" inputmode="numeric" min="18" max="110">') +
@@ -26,14 +26,15 @@
             field("f-wk", "Workouts a week", '<select class="in left" id="f-wk">' + F.WORKOUTS.map(function (w) { return '<option value="' + w[0] + '">' + w[1] + '</option>'; }).join("") + '</select>') +
             '<p class="section-note">Count what you do in a normal week, not what you plan to do.</p>' +
             field("f-goal", "Goal", '<select class="in left" id="f-goal">' + Object.keys(F.GOALS).map(function (g) { return '<option value="' + g + '">' + F.GOALS[g][0] + '</option>'; }).join("") + '</select>') + '<p class="section-note" id="goal-say" role="status"></p>' +
-            field("f-guide", "Guide to follow", '<select class="in left" id="f-guide">' + window.DIETS.map(function (g) { return '<option value="' + g.id + '">' + esc(g.n) + '</option>'; }).join("") + '</select>') +
+            field("f-guide", "Food advice", '<select class="in left" id="f-guide"><option value="auto">Match my program' + (on.p && on.p.id !== "own" ? " (" + esc(on.p.n.replace(/^the /, "")) + ")" : "") + '</option><optgroup label="Or always use one of these">' + window.DIETS.map(function (g) { return '<option value="' + g.id + '">' + esc(g.n) + '</option>'; }).join("") + '</optgroup></select>') +
+            '<p class="section-note" id="guide-say"></p><p class="nu-preview" id="preview" hidden></p>' +
             '<label class="switch-row"><span class="row-main"><span>Protein and water only</span><span class="row-sub">Hides calories, carbs and fat</span></span><input type="checkbox" role="switch" id="f-plain"></label>' +
             '<details class="own"><summary>Set my own numbers</summary><div class="nu-grid pad">' + field("f-k", "Calories a day", '<input class="in" id="f-k" type="number" inputmode="numeric" placeholder="auto">') + field("f-p", "Protein (g)", '<input class="in" id="f-p" type="number" inputmode="numeric" placeholder="auto">') +
             field("f-c", "Carbs (g)", '<input class="in" id="f-c" type="number" inputmode="numeric" placeholder="auto">') + field("f-f", "Fat (g)", '<input class="in" id="f-f" type="number" inputmode="numeric" placeholder="auto">') + '</div><p class="section-note pad-note">Leave any of these blank and the app works it out. Set just carbs or just fat, and the other takes what\'s left.</p></details>' +
             '<p class="form-error" id="nu-error" role="alert"></p><div class="day-actions"><button type="submit" class="btn">Save</button></div>' +
             '<p class="section-note">These are estimates for healthy adults. If you\'re pregnant, or have kidney disease, diabetes, a history of an eating disorder or any condition that affects what you eat, get your targets from a doctor or dietitian.</p></form>', "Cancel");
         var was = p.act ? F.answers(p) : { job: "desk", wk: 5 };
-        var v = { "f-sex": p.sex || "", "f-age": p.age || "", "f-ft": h ? Math.floor(h / 12) : "", "f-in": h ? h % 12 : "", "f-lb": w, "f-job": F.STEPS[was.job] ? "desk" : was.job, "f-steps": F.STEPS[was.job] ? was.job : "", "f-wk": was.wk, "f-goal": p.goal || "maintain", "f-guide": guide(p.guide).id, "f-k": p.kcal || "", "f-p": p.protein || "", "f-c": p.carbs || p.carbs === 0 ? p.carbs : "", "f-f": p.fat || "" };
+        var v = { "f-sex": p.sex || "", "f-age": p.age || "", "f-ft": h ? Math.floor(h / 12) : "", "f-in": h ? h % 12 : "", "f-lb": w, "f-job": F.STEPS[was.job] ? "desk" : was.job, "f-steps": F.STEPS[was.job] ? was.job : "", "f-wk": was.wk, "f-goal": p.goal || "maintain", "f-guide": p.guide && p.guide !== "auto" ? guide(p.guide).id : "auto", "f-k": p.kcal || "", "f-p": p.protein || "", "f-c": p.carbs || p.carbs === 0 ? p.carbs : "", "f-f": p.fat || "" };
         Object.keys(v).forEach(function (k) { $(k).value = v[k]; });
         $("f-plain").checked = !!p.plain;
         var steps = !!F.STEPS[was.job];
@@ -42,18 +43,29 @@
             d.querySelector('label[for="f-wk"] > span').textContent = steps ? "Lifting workouts a week" : "Workouts a week";
             d.querySelectorAll("[data-by]").forEach(function (b) { b.setAttribute("aria-pressed", String((b.getAttribute("data-by") === "steps") === steps)); });
         }
-        d.querySelectorAll("[data-by]").forEach(function (b) { b.addEventListener("click", function () { steps = b.getAttribute("data-by") === "steps"; by(); }); }); by();
+        d.querySelectorAll("[data-by]").forEach(function (b) { b.addEventListener("click", function () { steps = b.getAttribute("data-by") === "steps"; by(); preview(); }); }); by();
         function say() { $("goal-say").textContent = F.SAY[$("f-goal").value] || ""; }
         $("f-goal").addEventListener("change", say); say();
-        $("nu-form").addEventListener("submit", function (e) {
-            e.preventDefault();
+        function read() {
             var ft = parseFloat($("f-ft").value), raw = {
                 sex: $("f-sex").value, age: $("f-age").value, inches: ft * 12 + (parseFloat($("f-in").value) || 0), lb: $("f-lb").value, job: $(steps ? "f-steps" : "f-job").value, wk: $("f-wk").value, goal: $("f-goal").value,
                 guide: $("f-guide").value, plain: $("f-plain").checked, kcal: $("f-k").value, protein: $("f-p").value, carbs: $("f-c").value, fat: $("f-f").value
             };
             // What you measured stands until your days change, because then you burn something else. Going from words to steps isn't a change.
             if (p.maint && +raw.wk === was.wk && (raw.job === was.job || steps === !F.STEPS[was.job])) { raw.maint = p.maint; raw.mAt = p.mAt; }
-            var c = F.clean(raw), err = $("nu-error");
+            return raw;
+        }
+        // What your answers come to, before you save.
+        function preview() {
+            var auto = $("f-guide").value === "auto", raw = read(), c = (!steps || raw.job) && F.clean(raw), t = c && F.targets(c, guide(c.guide)), r = t && t.ok && t.rest;
+            $("guide-say").textContent = (auto ? (on.p ? "Follows whatever program you're on, so you never have to change this. " + (on.near ? "Yours has no food advice of its own, so you get " + (on.g.id === "everyday" ? "general advice." : "the closest match: " + on.g.n + ".") : "") : "You haven't logged a workout yet, so you get everyday advice for now. It switches once you start a program.") : "Stays on this one, even if you change programs.").trim() + " It changes the tips, and nudges your calories, protein and water.";
+            $("preview").hidden = !r;
+            if (r) { $("preview").innerHTML = "Your day would be " + (c.plain ? "" : "<strong>" + n0(r.k) + "</strong> calories and ") + "<strong>" + r.p + " g</strong> of protein."; }
+        }
+        $("nu-form").addEventListener("input", preview); $("nu-form").addEventListener("change", preview); preview();
+        $("nu-form").addEventListener("submit", function (e) {
+            e.preventDefault();
+            var raw = read(), c = F.clean(raw), err = $("nu-error");
             if (steps && !raw.job) { err.textContent = "Choose your steps a day, or describe your day instead."; return; }
             if (!c) { err.textContent = "Fill in your sex, age, height and weight."; return; }
             if (raw.kcal && !c.kcal) { err.textContent = "Enter calories between 800 and 8,000, or leave it blank."; return; }
@@ -145,7 +157,10 @@
         $("around-title").textContent = g.big ? "Around your " + g.big.label.toLowerCase() + " workout" : "Around your workout";
         $("around").innerHTML = g.around.map(function (a) { return '<li><span class="row-main"><span class="row-sub">' + esc(a[0]) + '</span><span class="log-name">' + esc(a[1]) + '</span><span class="row-sub">' + esc(a[2]) + '</span></span></li>'; }).join("");
         $("tips").innerHTML = g.tips.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("");
-        $("guide-by").textContent = "Guide: " + g.n + ". " + g.by + ".";
+        var on = NU.match(), auto = p.guide === "auto", differs = !auto && on.p && on.p.id !== "own" && on.g.id !== g.id;
+        $("guide-by").textContent = g.n + ". " + g.by + "." + (auto && on.p && on.near ? (g.id === "everyday" ? on.p.id === "own" ? "" : " You get this because " + on.p.n + " has no food advice of its own." : " It's the closest match for " + on.p.n + ".") : auto && on.p ? " It matches the program you're on." : differs ? " Your latest workout is from " + on.p.n + "." : "");
+        $("guide-row").hidden = !differs;
+        $("changed").querySelector("summary").textContent = g.why || "What's different from the book";
         $("changed").hidden = !g.changed.length;
         $("changed-list").innerHTML = g.changed.map(function (c) { return '<p><strong>' + esc(c[0]) + '.</strong> ' + esc(c[1]) + '</p>'; }).join("");
         renderBurn(p, t);
@@ -160,6 +175,7 @@
             $("week-text").textContent = "Over the " + days.length + " days you logged: " + (p.plain ? avg("p") + " g of protein a day." : avg("k") + " calories a day, with " + avg("p") + " g protein, " + avg("c") + " g carbs and " + avg("f") + " g fat.");
         }
     }
+    $("guide-match").addEventListener("click", function () { var p = NU.profile(); if (p) { p.guide = "auto"; if (save("nu:profile", p)) { render(); } } });
     $("setup-btn").addEventListener("click", setup);
     $("edit-btn").addEventListener("click", setup);
     $("burn-body").addEventListener("click", function (e) {

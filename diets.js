@@ -8,7 +8,9 @@
      water    ounces a day; { m, f } when it depends on sex
      around   what to eat around a workout: [ when, what, note ]
      tips     short reminders
-     changed  where the app differs from the source, and why */
+     changed  where the app differs from the source, and why
+     why      the heading over that list, when there's no book behind it
+   DIET_FOR, further down, says which guide goes with which program when the choice is "Match my program". */
 window.DIETS = [
     {
         id: "ultimateppl", n: "Ultimate PPL", by: "Based on Jeff Nippard's push pull legs program",
@@ -27,6 +29,25 @@ window.DIETS = [
             ["Calories", "The book suggests eating 10 to 20% above maintenance, and 10 to 15% if you're experienced. For Build muscle, this uses 12.5%."],
             ["Protein", "The book gives 0.8 to 1 gram per pound. This uses about 0.9, or 1 if you're losing fat. At higher body weights it goes by a leaner weight, so it doesn't overshoot."],
             ["Meals and water", "The book doesn't cover meal timing or water, so those parts follow general guidelines."]
+        ]
+    },
+    {
+        id: "marco", n: "Made for Marco", by: "Put together for your 12-week program",
+        big: null, build: 1.1, protein: [2, 2.2], water: { m: 104, f: 72 }, why: "Where these numbers come from",
+        around: [
+            ["Before", "A normal meal 1 to 3 hours ahead", "Include some protein and carbs. Heavy squats, hinges and hip thrusts go badly on an empty stomach."],
+            ["After", "20–40 g protein", "At your next meal is fine. On walk and jog days, have some carbs with it too."]
+        ],
+        tips: [
+            "Glutes, biceps and forearms grow best with a little extra food. Build muscle adds 10%, which is plenty when you're not new to lifting.",
+            "Want to lose some fat first? Go slowly. Your lifts will still climb, just not as fast.",
+            "Eat more of your carbs around your two glute days and your walk and jogs. Your total for the day matters most.",
+            "If you use steps for your activity, your jogs are already in them. If you describe your day, count your lifting days as workouts and leave the jogs out."
+        ],
+        changed: [
+            ["Calories", "Your program says to eat a little above maintenance. For Build muscle, this adds 10%, the same as the Upper Lower guide, which is also built on heavy lifts."],
+            ["Protein", "Your program says 0.7 to 1 gram per pound. This uses about 0.9, or 1 if you're losing fat. At higher body weights it goes by a leaner weight, so it doesn't overshoot."],
+            ["Meals, carbs and water", "These follow general sports nutrition guidelines."]
         ]
     },
     {
@@ -156,6 +177,12 @@ window.DIETS = [
         tips: ["Spread protein over 3 to 5 meals.", "Fill about half your plate with vegetables and fruit.", "Keep added sugar low, and sodium under 2,300 mg a day."],
         changed: []
     }
+];
+/* "Match my program": which guide goes with each program, by the program's id. Programs with no food advice of their own get the
+   closest one (true): same author and goal, or heavy lifting for strength. Anything not listed gets Everyday. */
+window.DIET_FOR = [
+    [/^ppl$/, "ultimateppl"], [/^marco$/, "marco"], [/^pure2$/, "purebb"], [/^minmax$/, "minmax"], [/^men10$/, "men10"], [/^ul\d/, "upperlower"], [/^pb35$/, "powerbuilding"], [/^cbumchest$/, "cbumchest"],
+    [/^(?:bts|jefffav|fund|ml\d)/, "purebb", true], [/^ess/, "ultimateppl", true], [/^(?:dangreen|sbs)/, "powerbuilding", true]
 ];
 // Shown on the nutrition page with every guide: [ heading, [ [ name, details ], ... ], closing note ]
 window.DIET_MORE = [

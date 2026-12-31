@@ -126,7 +126,7 @@
             ["Bottom-half exercises", ["Some exercises are done only in the stretched half, for the whole set. They have their own names here, so their weights stay separate from your full reps.", "Start lighter than you think."]],
             ["Weak points", ["Choose one muscle that lags behind. Do one exercise from the first list, and one from the second if you're recovered.", "Biceps and triceps aren't on the list, because this day already trains them.", "Your pick carries over to later weeks. Skip both if you like, and the day still counts as done."]],
             ["Getting stronger on it", ["Add reps until every set hits the top of the range, then add a little weight.", "Miss the big barbell lifts? Bench, squat and deadlift are in the swaps. Do them for 3 to 6 reps if you want."]],
-            ["Eating for it", ["Pick the Pure Bodybuilding guide on the Food page. It's from the booklet that goes with this program."]],
+            ["Eating for it", ["On the Food page, Match my program gives you the advice from the booklet that goes with this program."]],
             ["After week 10", ["Take an easy week, then run it again or switch to something with heavier lifting, like Powerbuilding 3.0."]]
         ]
     });

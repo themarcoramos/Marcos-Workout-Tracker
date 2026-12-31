@@ -135,7 +135,7 @@
             ["Test week", ["Pick your test on the week 10 page.", "Use a spotter, and safeties on squat and bench. Don't test if you have joint pain, feel run down or have no spotter.", "You don't need to fail a rep. Stop when you couldn't get another with good form.", "Then put your new numbers in at the top of this page."]],
             ["What to expect", ["Most people with a few years behind them add 2.5 to 7.5% to a lift. Earlier on it can be 5 to 10%. Very advanced lifters might get 1 to 2.5%.", "Going by the program, that's about a quarter to half a pound of muscle a month, and about half that for women."]],
             ["Sore or worn out", ["A bit sore is fine. Warm up longer.", "Too sore to move fully? Skip that exercise and make it up later in the week.", "Getting weaker, sleeping badly, achy joints and no drive to train mean you need more rest. An extra day off won't set you back."]],
-            ["Eating and cardio", ["Finish any fat loss first if you can. Eat at maintenance or above. There's a Powerbuilding 3.0 guide on the Nutrition page.", "Keep cardio light: 1 to 4 easy sessions of 20 to 30 minutes a week. Hard intervals once or twice at most."]],
+            ["Eating and cardio", ["Finish any fat loss first if you can. Eat at maintenance or above. On the Food page, Match my program gives you this program's own advice.", "Keep cardio light: 1 to 4 easy sessions of 20 to 30 minutes a week. Hard intervals once or twice at most."]],
             ["After week 10", ["Go back to a program with more sets and less heavy weight for a while, then come back to this one."]]
         ]
     });

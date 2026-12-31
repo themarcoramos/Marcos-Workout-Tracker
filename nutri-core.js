@@ -9,7 +9,27 @@
     function n0(x) { return WK.commas(Math.round(x)); }
     function save(k, v) { var ok = v === null ? (WK.drop(k), true) : WK.put(k, JSON.stringify(v)), box = $("save-error"); if (box) { box.hidden = ok; } return ok; }
     function profile() { return F.clean(WK.readJSON("nu:profile")); }
-    function guide(id) { return window.DIETS.filter(function (d) { return d.id === id; })[0] || window.DIETS[0]; }
+    // ---------- which food advice you follow ----------
+    // The program behind a workout page: { id, n }. "extra" ones go alongside another program, so they don't count as the one you're on.
+    function programOf(page, label) {
+        var m = /^plan-day\.html\?p=([a-z0-9]+)/.exec(page), n = String(label || "").replace(/, Week \d.*$/, "");
+        if (m) { return { id: m[1], n: n || "your program", extra: m[1] === "cbumchest" }; }
+        return /day\d-[a-z]+\.html/.test(page) ? { id: "ppl", n: "Ultimate PPL" } : /^card/.test(page) ? { id: "card", n: "the C.A.R.D. Workout", extra: true } : { id: "own", n: "your own workouts", extra: true };
+    }
+    // The program you last ticked a set in, like the home page. After a one-off, it's the last full program from the past 4 weeks.
+    function current() {
+        var d = WK.readJSON("lastDay"), last = d && typeof d.href === "string" && d.href ? programOf(d.href, d.label) : null;
+        if (last && !last.extra) { return last; }
+        var full = WK.workouts().filter(function (r) { return r.t > Date.now() - 28 * 864e5; }).map(function (r) { return programOf(r.p || r.id, r.l); }).filter(function (p) { return !p.extra; });
+        return full.pop() || last;
+    }
+    function byId(id) { return window.DIETS.filter(function (d) { return d.id === id; })[0]; }
+    // { g: the guide, p: the program you're on or null, near: true when that program has no advice of its own }
+    function match() {
+        var p = current(), hit = p && window.DIET_FOR.filter(function (x) { return x[0].test(p.id); })[0];
+        return { g: byId(hit ? hit[1] : "everyday"), p: p, near: !!p && (!hit || !!hit[2]) };
+    }
+    function guide(id) { return id === "auto" ? match().g : byId(id) || window.DIETS[0]; }
     function dayAt(t) { return F.day(WK.readJSON(F.key(t))); }
     function putDay(t, d) { return save(F.key(t), d.items.length || d.water || d.big !== null ? d : null); }
     function planKey(t) { return F.key(t).replace("nu:day:", "nu:plan:"); }
@@ -310,6 +330,6 @@
         var left = goal - have, say = Math.abs(left) < 0.5 ? "Done" : left > 0 ? n0(left) + unit + " to go" : n0(-left) + unit + " over";
         return '<li class="nu-' + name.toLowerCase() + '"><span class="nu-top"><span>' + name + '</span><span><strong>' + n0(have) + '</strong> of ' + n0(goal) + unit + '</span></span><span class="nu-track"><span style="width:' + Math.min(100, goal ? have / goal * 100 : 0).toFixed(1) + '%"></span></span><small>' + say + '</small></li>';
     }
-    window.NU = { MEALS: MEALS, $: $, esc: esc, n0: n0, save: save, profile: profile, guide: guide, dayAt: dayAt, putDay: putDay, planAt: planAt, putPlan: putPlan, planKey: planKey, goalFor: goalFor, mealNow: mealNow, macros: macros, times: times, amount: amount, nice: nice,
+    window.NU = { MEALS: MEALS, $: $, esc: esc, n0: n0, save: save, profile: profile, guide: guide, match: match, dayAt: dayAt, putDay: putDay, planAt: planAt, putPlan: putPlan, planKey: planKey, goalFor: goalFor, mealNow: mealNow, macros: macros, times: times, amount: amount, nice: nice,
         sheet: sheet, mine: mine, keep: keep, meals: meals, keepMeal: keepMeal, log: log, fromOFF: fromOFF, valid: valid, longUPC: longUPC, byCode: byCode, search: search, portion: portion, scan: scan, picker: picker, bar: bar };
 })();

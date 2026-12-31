@@ -197,7 +197,7 @@
     // The version to show in a list: the one you're on, then one you've started, then 4 days a week.
     function pickOne(p) {
         var all = versions(p), last = WK.readJSON("lastDay"), m = /[?&]p=([a-z0-9]+)&/.exec(last && String(last.href) || "");
-        return all.filter(function (x) { return m && m[1] === x.id; })[0] || all.filter(function (x) { return WK.planLogged(x.id); })[0] || all.filter(function (x) { return x.group.days === 4; })[0];
+        return all.filter(function (x) { return m && m[1] === x.id; })[0] || all.filter(function (x) { return WK.planLogged(x.id); })[0] || all.filter(function (x) { return x.group.days === 4; })[0] || all[0];
     }
     function programTile(p) { return tile("plan.html?p=" + p.id, 'data-scope="plan" data-ref="' + p.id + '" data-days="' + (p.phases[0].days.length - (p.phases[0].opt ? 1 : 0)) + '"', p.group ? p.group.n : p.n, p.group && p.group.id !== "sbs" && !WK.planLogged(p.id) ? p.group.sub : p.sub); }
 
@@ -262,7 +262,7 @@
         }
         function like(v) { return (v === p ? 4 : 0) + (v.group.kind === g.kind ? 2 : 0) + (v.group.time === g.time ? 1 : 0); }
         var same = all.filter(function (v) { return v.group.days === g.days; });
-        return row("Days a week", "days", all) + row("Kind of week", "kind", same) + row("Time per workout", "time", same.filter(function (v) { return v.group.kind === g.kind; }));
+        return row("Days a week", "days", all) + row(g.ask || "Kind of week", "kind", same) + row("Time per workout", "time", same.filter(function (v) { return v.group.kind === g.kind; }));
     }
     function setTitle(t) { document.querySelector("[data-title]").textContent = t; document.title = t + " | Marco's Training"; }
     // ---------- your one-rep maxes ----------

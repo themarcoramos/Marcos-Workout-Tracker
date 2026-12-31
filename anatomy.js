@@ -80,8 +80,8 @@
             var g = p.group, sbs = g && g.id === "sbs", fam = sbs ? "sbs" : g ? g.id : p.id, weeks = [], w;
             if (p.id !== now && (p.mine || sbs && seen[g.key])) { return; }   // one version of each Stronger By Science program is plenty
             if (sbs) { seen[g.key] = true; }
-            var spare = !!(g && g.kind && p.id !== now && (seen[g.key] || window.PLANS.some(function (x) { return x.id === now && x.group && x.group.key === g.key; })));   // counts as having the exercise, but isn't compared
-            if (g && g.kind) { seen[g.key] = true; }
+            var spare = !!(g && g.time && p.id !== now && (seen[g.key] || window.PLANS.some(function (x) { return x.id === now && x.group && x.group.key === g.key; })));   // counts as having the exercise, but isn't compared
+            if (g && g.time) { seen[g.key] = true; }
             for (w = p.phases[0].from; w <= p.phases[p.phases.length - 1].to; w++) { weeks.push([].concat.apply([], window.PLAN.days(p.id, w)).map(work)); }
             programs.push({ id: p.id, n: p.n, fam: fam, sbs: sbs, spare: spare, mine: p.mine, weeks: weeks });
         });

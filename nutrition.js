@@ -12,6 +12,7 @@
 
     // ---------- your targets ----------
     function field(id, label, html) { return '<label class="nu-field" for="' + id + '"><span>' + label + '</span>' + html + '</label>'; }
+    function options(list) { return Object.keys(list).map(function (k) { return '<option value="' + k + '">' + list[k][0] + '</option>'; }).join(""); }
     function setup() {
         var p = WK.readJSON("nu:profile") || {}, w = weightNow() || p.lb || "", h = p.inches || 0;
         var d = sheet("Your targets", '<form id="nu-form" novalidate><p class="sheet-sub">Used to estimate what you need. Only saved on this device.</p><div class="nu-grid">' +
@@ -19,7 +20,9 @@
             field("f-age", "Age", '<input class="in" id="f-age" type="number" inputmode="numeric" min="18" max="110">') +
             '<div class="nu-field"><span id="h-label">Height</span><span class="nu-two" role="group" aria-labelledby="h-label"><input class="in" id="f-ft" type="number" inputmode="numeric" min="4" max="7" placeholder="ft" aria-label="Feet"><input class="in" id="f-in" type="number" inputmode="numeric" min="0" max="11" placeholder="in" aria-label="Inches"></span></div>' +
             field("f-lb", "Weight (lb)", '<input class="in" id="f-lb" type="number" inputmode="decimal" step="0.1">') + '</div>' +
-            field("f-job", "Your day, outside the gym", '<select class="in left" id="f-job">' + Object.keys(F.JOBS).map(function (j) { return '<option value="' + j + '">' + F.JOBS[j][0] + '</option>'; }).join("") + '</select>') +
+            '<div class="nu-field"><span id="day-label">Your day, outside the gym</span><div class="days-pick words" role="group" aria-labelledby="day-label"><button type="button" data-by="job">Describe it</button><button type="button" data-by="steps">Use my steps</button></div></div>' +
+            '<select class="in left nu-by" id="f-job" aria-label="Your day, outside the gym">' + options(F.JOBS) + '</select><select class="in left nu-by" id="f-steps" aria-label="Steps a day" hidden><option value="">Choose your steps a day</option>' + options(F.STEPS) + '</select>' +
+            '<p class="section-note" id="steps-say" hidden>Use your daily average from your phone or watch. Walks and runs are already in it, so only count lifting below. If your job is heavy physical work, describe your day instead.</p>' +
             field("f-wk", "Workouts a week", '<select class="in left" id="f-wk">' + F.WORKOUTS.map(function (w) { return '<option value="' + w[0] + '">' + w[1] + '</option>'; }).join("") + '</select>') +
             '<p class="section-note">Count what you do in a normal week, not what you plan to do.</p>' +
             field("f-goal", "Goal", '<select class="in left" id="f-goal">' + Object.keys(F.GOALS).map(function (g) { return '<option value="' + g + '">' + F.GOALS[g][0] + '</option>'; }).join("") + '</select>') + '<p class="section-note" id="goal-say" role="status"></p>' +
@@ -30,20 +33,28 @@
             '<p class="form-error" id="nu-error" role="alert"></p><div class="day-actions"><button type="submit" class="btn">Save</button></div>' +
             '<p class="section-note">These are estimates for healthy adults. If you\'re pregnant, or have kidney disease, diabetes, a history of an eating disorder or any condition that affects what you eat, get your targets from a doctor or dietitian.</p></form>', "Cancel");
         var was = p.act ? F.answers(p) : { job: "desk", wk: 5 };
-        var v = { "f-sex": p.sex || "", "f-age": p.age || "", "f-ft": h ? Math.floor(h / 12) : "", "f-in": h ? h % 12 : "", "f-lb": w, "f-job": was.job, "f-wk": was.wk, "f-goal": p.goal || "maintain", "f-guide": guide(p.guide).id, "f-k": p.kcal || "", "f-p": p.protein || "", "f-c": p.carbs || p.carbs === 0 ? p.carbs : "", "f-f": p.fat || "" };
+        var v = { "f-sex": p.sex || "", "f-age": p.age || "", "f-ft": h ? Math.floor(h / 12) : "", "f-in": h ? h % 12 : "", "f-lb": w, "f-job": F.STEPS[was.job] ? "desk" : was.job, "f-steps": F.STEPS[was.job] ? was.job : "", "f-wk": was.wk, "f-goal": p.goal || "maintain", "f-guide": guide(p.guide).id, "f-k": p.kcal || "", "f-p": p.protein || "", "f-c": p.carbs || p.carbs === 0 ? p.carbs : "", "f-f": p.fat || "" };
         Object.keys(v).forEach(function (k) { $(k).value = v[k]; });
         $("f-plain").checked = !!p.plain;
+        var steps = !!F.STEPS[was.job];
+        function by() {   // your day in words, or in steps
+            $("f-job").hidden = steps; $("f-steps").hidden = $("steps-say").hidden = !steps;
+            d.querySelector('label[for="f-wk"] > span').textContent = steps ? "Lifting workouts a week" : "Workouts a week";
+            d.querySelectorAll("[data-by]").forEach(function (b) { b.setAttribute("aria-pressed", String((b.getAttribute("data-by") === "steps") === steps)); });
+        }
+        d.querySelectorAll("[data-by]").forEach(function (b) { b.addEventListener("click", function () { steps = b.getAttribute("data-by") === "steps"; by(); }); }); by();
         function say() { $("goal-say").textContent = F.SAY[$("f-goal").value] || ""; }
         $("f-goal").addEventListener("change", say); say();
         $("nu-form").addEventListener("submit", function (e) {
             e.preventDefault();
             var ft = parseFloat($("f-ft").value), raw = {
-                sex: $("f-sex").value, age: $("f-age").value, inches: ft * 12 + (parseFloat($("f-in").value) || 0), lb: $("f-lb").value, job: $("f-job").value, wk: $("f-wk").value, goal: $("f-goal").value,
+                sex: $("f-sex").value, age: $("f-age").value, inches: ft * 12 + (parseFloat($("f-in").value) || 0), lb: $("f-lb").value, job: $(steps ? "f-steps" : "f-job").value, wk: $("f-wk").value, goal: $("f-goal").value,
                 guide: $("f-guide").value, plain: $("f-plain").checked, kcal: $("f-k").value, protein: $("f-p").value, carbs: $("f-c").value, fat: $("f-f").value
             };
-            // What you measured stands until your days change, because then you burn something else.
-            if (p.maint && +raw.wk === was.wk && raw.job === was.job) { raw.maint = p.maint; raw.mAt = p.mAt; }
+            // What you measured stands until your days change, because then you burn something else. Going from words to steps isn't a change.
+            if (p.maint && +raw.wk === was.wk && (raw.job === was.job || steps === !F.STEPS[was.job])) { raw.maint = p.maint; raw.mAt = p.mAt; }
             var c = F.clean(raw), err = $("nu-error");
+            if (steps && !raw.job) { err.textContent = "Choose your steps a day, or describe your day instead."; return; }
             if (!c) { err.textContent = "Fill in your sex, age, height and weight."; return; }
             if (raw.kcal && !c.kcal) { err.textContent = "Enter calories between 800 and 8,000, or leave it blank."; return; }
             if (raw.protein && !c.protein) { err.textContent = "Enter protein between 30 and 400 g, or leave it blank."; return; }

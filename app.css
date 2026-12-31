@@ -538,6 +538,10 @@ button.tile { width: 100%; border: 0; background: none; text-align: left; }
 .nu-grid.pad { margin: 0; padding: 0 16px 16px; }
 .nu-field { display: grid; gap: 5px; margin-top: 12px; color: var(--muted); font-size: 14px; }
 .nu-grid .nu-field { margin-top: 0; }
+.nu-field .days-pick { margin-top: 0; }
+.nu-field .days-pick button[aria-pressed="false"] { background: var(--fill); }
+.days-pick.words button { font-family: inherit; font-weight: 600; font-size: 16px; }
+.nu-by { margin-top: 8px; }
 .nu-two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .in.left { text-align: left; padding: 0 14px; font-size: 16px; text-overflow: ellipsis; }
 .detail .own .in { background: var(--fill-up); }

@@ -23,7 +23,7 @@ I used to log my workouts in my notes. Notes can store numbers, but they can't t
 - **Scheduled programs:** programs with set weeks, like Ultimate PPL, each with its own tile, progress ring, supersets, drop sets and cardio targets. **Made for Marco** is my own: 12 weeks with an optional extra day each week and a walk-to-run plan. The Stronger By Science programs change each lift's weight by how your last set went.
 - **Home page:** the program you're on, with a barbell that gains a plate for each workout you finish that week, and your next workout one tap away.
 - **Build a program:** answer a few questions and get weeks of workouts made for your goal, days, equipment and time, or mix days from any of the programs. Everything can be changed.
-- **Exercise library:** 337 exercises, each with a form video, filtered by muscle or equipment.
+- **Exercise library:** 383 exercises, each with a form video, filtered by muscle or equipment.
 - **Muscles:** a body map shaded by the sets you did this week. Tap a muscle for what it does, its parts, how to train it, its exercises, and how your programs compare.
 - **Ready-made programs:** Full Body Basics, Upper / Lower, Barbell Strength, Dumbbells Only, No Equipment and 30-Minute Express. Adding one copies its days into Your workouts, where you can change anything.
 - **Nutrition:** daily calorie, protein, carb, fat and water targets from your own numbers, a food log with USDA figures, and what to eat around a workout. Days you train the muscles your guide focuses on can get extra food. Estimates for healthy adults, not medical advice.
@@ -84,12 +84,13 @@ Videos open on YouTube and belong to the people who made them, including Jeff Ni
 - `build.html` and `build.js`: the Build a program page. `builder.js` chooses the exercises, sets and reps. `my-plans.js` turns saved programs into ones `plan.js` can run. `ppl.js`: the Ultimate PPL days as data, generated from its pages.
 - `powerbuilding.js`: Jeff Nippard's 10-week Powerbuilding 3.0, 5 days a week, with a choice of tests at the end.
 - `essentials.js`: Jeff Nippard's 12-week Essentials Program, 3 days a week.
+- `pure-bodybuilding.js`: Jeff Nippard's 10-week Pure Bodybuilding Program, Phase 2, 5 days a week.
 - `at-home.js`: At Home, No Equipment. 8 weeks of floor-only workouts that change when you pick what you have.
 - `comeback.js`: Jeff Nippard's 4-week Comeback Program, for 4 or 6 days a week.
 - `made-for-marco.js`: my own 12-week program for glutes, arms, strength and cardio, built from ideas in the others.
 - `card.html` and `cards.js`: the C.A.R.D. Workout, dealt from a shuffled deck.
 - `sbs.js`: the six Stronger By Science programs for 3 to 6 days a week, and the rules that move each lift's weight.
-- `plan.js`, `plan.html` and `plan-day.html`: show the programs in `plans.js`, `upper-lower.js`, `dan-green.js`, `powerbuilding.js`, `comeback.js`, `essentials.js`, `at-home.js`, `made-for-marco.js` and `sbs.js`.
+- `plan.js`, `plan.html` and `plan-day.html`: show the programs in `plans.js`, `upper-lower.js`, `dan-green.js`, `powerbuilding.js`, `comeback.js`, `essentials.js`, `pure-bodybuilding.js`, `at-home.js`, `made-for-marco.js` and `sbs.js`.
 - `records.html` and `records.js`: the Records page.
 - `history.js`: looking back at a finished workout and correcting it, for Progress and Records.
 - `backup.html` and `backup.js`: backup and restore.

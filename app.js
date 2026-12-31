@@ -50,6 +50,7 @@
         var opt = select.options[select.selectedIndex];
         var url = opt && opt.getAttribute("data-url");
         if (link && url) { link.href = url; }
+        if (opt) { select.classList.toggle("is-long", opt.text.length > 25); }   // smaller type, so long names fit
     };
 
     // The home page shows the program you last ticked a set in. Just looking at a workout doesn't change it.

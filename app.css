@@ -135,6 +135,7 @@ body > .page:first-child .hero { padding-top: 52px; }
     appearance: none; -webkit-appearance: none; width: 100%; min-height: 44px; background: transparent; border: 0; color: var(--text);
     font-family: var(--font-num); font-weight: 700; font-size: 23px; line-height: 1.25; letter-spacing: 0; padding: 2px 32px 2px 0; text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
 }
+.swap-dropdown.is-long { font-size: 17px; }
 .swap-dropdown option { font-size: 16px; background: var(--fill); color: #fff; }
 .swap::before, .swap::after {                        /* up-down chevrons, the iOS pop-up button */
     content: ""; position: absolute; right: 6px; top: 50%; width: 7px; height: 7px; pointer-events: none;

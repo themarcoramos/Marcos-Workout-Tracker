@@ -49,11 +49,11 @@
     var KIND = { big: "free", bar: "bar", hinge: "bar", mid: "free", small: "iso", calf: "iso" };
     // Each day: short name | kind | reps in weeks 1 to 5 | reps in weeks 6 to 8. "+" is a superset with the next one.
     var DAYS = {
-        d1: ["Upper body: first choices", ["press|big|8–10|6–8", "down|mid|10–12|8–10", "tbar|mid|8–10|6–8", "lateral|big|12–15|10–12", "bayes|mid|10–12|8–10", "over|mid|10–12|8–10", "wcurl|small|12–15|10–12+", "wext|small|12–15|12–15"]],
-        d2: ["Lower body: first choices", ["hack|big|8–10|6–8", "morning|hinge|8–10|8–10", "lunge|mid|10–12|8–10", "seated|mid|10–12|8–10", "calf|calf|10–12|8–10", "crunch|mid|10–12|8–10", "shrug|small|10–12|8–10"]],
-        d3: ["Upper body: backups", ["incline|big|8–10|6–8", "pull|mid|6–10|6–10", "pendlay|hinge|6–8|6–8", "lean|big|12–15|10–12", "skull|mid|10–12|8–10", "preach|mid|15–20|15–20", "roller|small|2–3|2–3"]],
-        d4: ["Lower body: backups", ["squat|bar|6–8|4–6", "rdl|hinge|8–10|6–8", "thrust|mid|10–12|8–10", "nordic|small|5–8|5–8", "toe|calf|12–15|10–12", "plate|mid|12–15|10–12", "wide|small|12–15|10–12"]],
-        d5: ["Extra day: fill the gaps", ["lateral|small|15–20|12–15", "bayes|small|12–15|12–15", "over|small|12–15|12–15", "ext|mid|12–15|10–12", "neckc|small|15–20|15–20", "necke|small|15–20|15–20"]]
+        d1: ["Upper body, first choices", ["press|big|8–10|6–8", "down|mid|10–12|8–10", "tbar|mid|8–10|6–8", "lateral|big|12–15|10–12", "bayes|mid|10–12|8–10", "over|mid|10–12|8–10", "wcurl|small|12–15|10–12+", "wext|small|12–15|12–15"]],
+        d2: ["Lower body, first choices", ["hack|big|8–10|6–8", "morning|hinge|8–10|8–10", "lunge|mid|10–12|8–10", "seated|mid|10–12|8–10", "calf|calf|10–12|8–10", "crunch|mid|10–12|8–10", "shrug|small|10–12|8–10"]],
+        d3: ["Upper body, backups", ["incline|big|8–10|6–8", "pull|mid|6–10|6–10", "pendlay|hinge|6–8|6–8", "lean|big|12–15|10–12", "skull|mid|10–12|8–10", "preach|mid|15–20|15–20", "roller|small|2–3|2–3"]],
+        d4: ["Lower body, backups", ["squat|bar|6–8|4–6", "rdl|hinge|8–10|6–8", "thrust|mid|10–12|8–10", "nordic|small|5–8|5–8", "toe|calf|12–15|10–12", "plate|mid|12–15|10–12", "wide|small|12–15|10–12"]],
+        d5: ["Extra day, fill the gaps", ["lateral|small|15–20|12–15", "bayes|small|12–15|12–15", "over|small|12–15|12–15", "ext|mid|12–15|10–12", "neckc|small|15–20|15–20", "necke|small|15–20|15–20"]]
     };
     function row(t) { var p = t.replace(/\+$/, "").split("|"); return { m: MOVES[p[0]], kind: p[1], reps: [p[2], p[3]], pair: /\+$/.test(t) }; }
     function exercise(list, x, w) {

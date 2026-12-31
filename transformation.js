@@ -111,7 +111,7 @@
     var REST = { "1–2": 120, "2–3": 180, "3–5": 240 };
     var END = { P: ["partial"], M: ["myo", "3–4", "5 sec between"], S: ["hold", "30s stretch", "Each calf", 30] };
     var FINISH = { P: " On the last set, keep going with half reps in the stretched part.", M: " After your last set, rest 5 seconds and do 3 or 4 more. Repeat until you can't get 3, and log the total.", S: " After your last set, stretch each calf for 30 seconds." };
-    var NAMES = ["Upper: strength focus", "Lower: strength focus", "Pull: size focus", "Push: size focus", "Legs: size focus"];
+    var NAMES = ["Upper, strength focus", "Lower, strength focus", "Pull, size focus", "Push, size focus", "Legs, size focus"];
     function exercise(text, stage) {
         var r = text.split("|"), w = r[4 + stage].split(":"), m = MOVES[r[0]], s = [["warm", r[1] + (r[1] === "1" ? " set" : " sets")]], k;
         for (k = 1; k <= +w[0]; k++) { s.push(["work", r[2], "RPE " + (k < +w[0] ? w[1] : w[2])]); }

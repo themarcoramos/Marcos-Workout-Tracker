@@ -11,7 +11,33 @@
     function find(id) { return PLANS.filter(function (p) { return p.id === id; })[0] || null; }
     function param(k) { var m = new RegExp("[?&]" + k + "=([a-z0-9]+)").exec(location.search); return m ? m[1] : ""; }
     function phaseOf(p, w) { return p.phases.filter(function (f) { return w >= f.from && w <= f.to; })[0] || null; }
-    function dayOf(p, w, d) { var f = phaseOf(p, w), k = f && f.days[d - 1]; var x = k ? p.days[k + "-" + w] || p.days[k] : null; if (x && x.alt && WK.get("pl:test:" + p.id) === "max") { x = x.alt; } return x && x.live ? live(p, w, d, x) : x; }   // "d1-4" is d1 in week 4, when weeks differ
+    function dayOf(p, w, d) { var f = phaseOf(p, w), k = f && f.days[d - 1]; var x = k ? p.days[k + "-" + w] || p.days[k] : null; if (x && x.alt && WK.get("pl:test:" + p.id) === "max") { x = x.alt; } if (x && x.fit) { return x.fit(gearFor(p, w, d)); } return x && x.live ? live(p, w, d, x) : x; }   // "d1-4" is d1 in week 4, when weeks differ
+    // ---------- programs that go by what you have at home ----------
+    function gearNow(p) { var g = WK.get("pl:gear:" + p.id) || ""; return p.gear.map(function (x) { return x[0]; }).filter(function (k) { return g.indexOf(k) >= 0; }).join(""); }
+    // A workout with something logged keeps the gear it was started with, saved as "=" and then the letters.
+    function gearFor(p, w, d) {
+        var at = base(p, w, d), was = WK.get(at + "gear");
+        if (was === null || was.charAt(0) !== "=") { return gearNow(p); }
+        for (var x = 1; x <= 12; x++) { for (var j = 1; j <= 4; j++) { for (var k = 0; k < 3; k++) { var v = WK.get(at + "ex" + x + "-work" + j + ["-done", "-reps", "-w"][k]); if (v && v !== "false") { return was.slice(1); } } } }
+        return gearNow(p);
+    }
+    function gearText(p, g) { return p.gear.filter(function (x) { return g.indexOf(x[0]) >= 0; }).map(function (x) { return x[1].toLowerCase(); }).join(", ") || "nothing, just floor space"; }
+    function gearForm(p) {
+        var g = gearNow(p), f = p.phases[0];
+        return '<div id="gear"><h2 class="section-title">What do you have?</h2><p class="section-note">Pick any you can use, or none.</p><div class="chip-row" role="group" aria-label="What do you have?">' + p.gear.map(function (x) { return '<button type="button" class="pick-chip" data-gear="' + x[0] + '" aria-pressed="' + (g.indexOf(x[0]) >= 0) + '">' + esc(x[1]) + '</button>'; }).join("") + '</div>' +
+            '<p class="section-note" role="status">Set up for: ' + esc(gearText(p, g)) + '.</p><div class="guide"><details class="own"><summary>See the exercises</summary>' + f.days.map(function (k, i) { var day = p.days[k + "-" + f.from].fit(g); return '<h3 class="gear-day">Day ' + (i + 1) + ": " + esc(day.n) + (f.opt === i + 1 ? " (optional)" : "") + '</h3><p class="section-note">' + day.ex.map(function (e) { return esc(e.n); }).join(", ") + '</p>'; }).join("") + '</details></div></div>';
+    }
+    function wireGear(p) {
+        document.getElementById("plan").addEventListener("click", function (e) {
+            var b = e.target.closest("[data-gear]"), k = b && b.getAttribute("data-gear"), g = gearNow(p), open;
+            if (!b) { return; }
+            WK.put("pl:gear:" + p.id, g.indexOf(k) >= 0 ? g.replace(k, "") : g + k);
+            open = document.querySelector("#gear details").open;
+            document.getElementById("gear").outerHTML = gearForm(p);
+            document.querySelector("#gear details").open = open;
+            document.querySelector('[data-gear="' + k + '"]').focus({ preventScroll: true });
+        });
+    }
     function base(p, w, d) { return "pl-" + p.id + "-w" + w + "-d" + d + "-"; }
     function href(p, w, d) { return "plan-day.html?p=" + p.id + "&w=" + w + "&d=" + d; }
     // [ [ field id without its ending, set ], ... ] for one exercise
@@ -278,7 +304,7 @@
         }
         if (p.group) { setTitle(p.group.n); }
         if (p.group && p.group.id === "sbs") { var out = document.querySelector(".back-link"); out.href = "programs.html?g=sbs"; out.lastChild.textContent = "Stronger By Science"; }
-        document.getElementById("plan").innerHTML = '' + (p.about ? '<p class="hero-lede">' + esc(p.about) + '</p>' : "") + (p.group ? '<h2 class="section-title">Days a week</h2><nav class="days-pick" aria-label="Days a week">' + versions(p).map(function (v) { return '<a href="plan.html?p=' + v.id + '"' + (v === p ? ' aria-current="page"' : "") + ' aria-label="' + v.group.days + ' days a week">' + v.group.days + '</a>'; }).join("") + '</nav>' : "") + (p.max ? maxForm(p) : "") +
+        document.getElementById("plan").innerHTML = '' + (p.about ? '<p class="hero-lede">' + esc(p.about) + '</p>' : "") + (p.group ? '<h2 class="section-title">Days a week</h2><nav class="days-pick" aria-label="Days a week">' + versions(p).map(function (v) { return '<a href="plan.html?p=' + v.id + '"' + (v === p ? ' aria-current="page"' : "") + ' aria-label="' + v.group.days + ' days a week">' + v.group.days + '</a>'; }).join("") + '</nav>' : "") + (p.max ? maxForm(p) : "") + (p.gear ? gearForm(p) : "") +
             p.phases.map(function (f) {
                 var html = "";
                 for (var w = f.from; w <= f.to; w++) {
@@ -291,6 +317,7 @@
             (p.note ? '<p class="section-note">' + esc(p.note) + '</p>' : "") +
             '<p class="section-note">' + (p.own ? esc(p.own) + '</p>' : (p.mine && !p.by ? "You built this one in the app. If you have pain or a health condition, check with a doctor before you start." : (p.mine ? "You built this one, with days from " : "Program by ") + esc(p.by) + '. This is an unofficial personal tracker, not affiliated with or endorsed by its creators.') + '</p>');
         if (p.max) { wireMaxes(); }
+        if (p.gear) { wireGear(p); }
         return;
     }
 
@@ -388,7 +415,11 @@
     setTitle(day.n);
     window.PLAN_EASY = p.easy ? new RegExp("^pl-" + p.id + "-w(?:" + p.easy.join("|") + ")-") : null;   // lighter weeks don't set the weight for the weeks after
     window.PLAN_RAMP = p.ramp || 0;   // the program has its own way of warming up
-    var html = (p.warm ? '<details class="own first-up"><summary>Warm up first' + (p.warmFor ? ' (' + esc(p.warmFor) + ')' : "") + '</summary>' + list(p.warm) + '<p class="section-note">Then do each exercise\'s own warm-up sets. The barbell button works out the weights.</p></details>' : "") + (day.twist ? '<section class="twist"><h2>Today\'s twist: ' + esc(day.twist[0]) + '</h2><p>' + esc(day.twist[2]) + '</p><ul>' + day.twist[3].map(function (n) { return '<li>' + esc(n) + '</li>'; }).join("") + '</ul><p class="twist-by">From ' + esc(day.twist[1]) + '</p></section>' : "") + '<main class="lifts">' + day.ex.map(lift).join("") + '</main>';
+    if (p.gear) {
+        window.PLAN_LOCK = function () { WK.put(base(p, w, d) + "gear", "=" + used); };
+        var used = gearFor(p, w, d), later = used !== gearNow(p);
+    }
+    var html = (p.gear ? '<p class="section-note gear-line">Set up for: ' + esc(gearText(p, used)) + '. ' + (later ? "You started this workout with that, so it stays. " : "") + '<a href="plan.html?p=' + p.id + '#gear">' + (later ? "See your setup" : "Change") + '</a></p>' : "") + (p.warm ? '<details class="own first-up"><summary>Warm up first' + (p.warmFor ? ' (' + esc(p.warmFor) + ')' : "") + '</summary>' + list(p.warm) + '<p class="section-note">Then do each exercise\'s own warm-up sets. The barbell button works out the weights.</p></details>' : "") + (day.twist ? '<section class="twist"><h2>Today\'s twist: ' + esc(day.twist[0]) + '</h2><p>' + esc(day.twist[2]) + '</p><ul>' + day.twist[3].map(function (n) { return '<li>' + esc(n) + '</li>'; }).join("") + '</ul><p class="twist-by">From ' + esc(day.twist[1]) + '</p></section>' : "") + '<main class="lifts">' + day.ex.map(lift).join("") + '</main>';
     html += cardioList(p, w, phase);
     document.getElementById("plan").innerHTML = html;
     if (p.max) { body.setAttribute("data-maxpage", "plan.html?p=" + p.id + "#maxes"); }

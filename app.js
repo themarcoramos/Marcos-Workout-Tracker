@@ -58,6 +58,7 @@
         store.set("lastDay", JSON.stringify({ href: document.body.dataset.resume || PAGE, label: document.body.dataset.label || "", t: Date.now() }));
     }
     window.saveData = function (el) {
+        if (window.PLAN_LOCK) { window.PLAN_LOCK(); }   // remembers what you had when you started (see gearFor in plan.js)
         var lift = el.closest(".lift"), set = el.closest(".set");
         if (el.type === "checkbox") {
             if (el.checked && set && set.classList.contains("work") && !hasWeight(lift, set)) { el.checked = false; return; }

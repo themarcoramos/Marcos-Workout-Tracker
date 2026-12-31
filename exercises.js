@@ -407,5 +407,17 @@ window.EXERCISE_LIBRARY = [
     {"id":"inverted-row","n":"Inverted Row","g":"Back","u":"https://www.youtube.com/watch?v=Ckq4AocVupo","s":3,"r":"8-15","p":"8-9","t":90,"q":"body"},
     {"id":"single-leg-hip-thrust","n":"Single-Leg Hip Thrust","g":"Hams & Glutes","u":"https://www.youtube.com/watch?v=zDDYguoMJTQ","s":3,"r":"10-15","p":"8-9","t":90,"q":"body"},
     {"id":"reverse-crunch","n":"Reverse Crunch","g":"Core","u":"https://www.youtube.com/watch?v=U01aKpf68T8","s":3,"r":"10-20","p":"8-9","t":60,"q":"body"},
-    {"id":"standing-db-shoulder-press","n":"Standing DB Shoulder Press","g":"Shoulders","u":"https://www.youtube.com/watch?v=6eDlfTDb7Po","s":3,"r":"8-12","p":"8-9","t":120,"q":"db"}
+    {"id":"standing-db-shoulder-press","n":"Standing DB Shoulder Press","g":"Shoulders","u":"https://www.youtube.com/watch?v=6eDlfTDb7Po","s":3,"r":"8-12","p":"8-9","t":120,"q":"db"},
+    {"id":"chest-to-bar-pull-up","n":"Chest-to-Bar Pull-Up","g":"Back","u":"https://www.youtube.com/watch?v=ifIz8HWI5U0","s":3,"r":"3-8","p":"7-8","t":120,"q":"body"},
+    {"id":"explosive-high-pull-up","n":"Explosive High Pull-Up","g":"Back","u":"https://www.youtube.com/watch?v=nhAfFiuVkQA","s":3,"r":"3-5","p":"7-8","t":180,"q":"body"},
+    {"id":"negative-pull-up","n":"Negative Pull-Up","g":"Back","u":"https://www.youtube.com/watch?v=gbPURTSxQLY","s":3,"r":"3-5","p":"","t":120,"q":"body"},
+    {"id":"band-assisted-pull-up","n":"Band-Assisted Pull-Up","g":"Back","u":"https://www.youtube.com/watch?v=XyRfFmOQLD4","s":3,"r":"6-12","p":"8-9","t":120,"q":"other"},
+    {"id":"scapular-pull-up","n":"Scapular Pull-Up","g":"Back","u":"https://www.youtube.com/watch?v=8FWdmFBUNP0","s":3,"r":"8-10","p":"","t":60,"q":"body"},
+    {"id":"straight-bar-dip","n":"Straight-Bar Dip","g":"Chest","u":"https://www.youtube.com/watch?v=XTDc47D1G_I","s":3,"r":"5-10","p":"7-8","t":120,"q":"body"},
+    {"id":"negative-muscle-up","n":"Negative Muscle-Up","g":"Back","u":"https://www.youtube.com/watch?v=wBLI1kaTay0&t=160","s":3,"r":"1-3","p":"","t":180,"q":"body"},
+    {"id":"kipping-muscle-up-drill","n":"Kipping Muscle-Up Drill","g":"Back","u":"https://www.youtube.com/watch?v=4krElU6iIC4","s":3,"r":"3-5","p":"7-8","t":120,"q":"body"},
+    {"id":"band-assisted-muscle-up","n":"Band-Assisted Muscle-Up","g":"Back","u":"https://www.youtube.com/watch?v=OTBQA-xpQx4","s":3,"r":"3-5","p":"7-8","t":180,"q":"other"},
+    {"id":"muscle-up","n":"Muscle-Up","g":"Back","u":"https://www.youtube.com/watch?v=OyRj1z3sNgs","s":3,"r":"1-3","p":"","t":180,"q":"body"},
+    {"id":"hollow-hold","n":"Hollow Hold","g":"Core","u":"https://www.youtube.com/watch?v=0yPin8hSc8o","s":3,"r":"20-60 sec","p":"","t":60,"q":"body"},
+    {"id":"l-sit","n":"L-Sit","g":"Core","u":"https://www.youtube.com/watch?v=vKbcOYQQNrQ","s":3,"r":"10-30 sec","p":"","t":60,"q":"body"}
 ];

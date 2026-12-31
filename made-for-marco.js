@@ -53,6 +53,14 @@
         zott: ["Zottman Curl", ["Modified Zottman Curl", "Hammer Curl"], "Palms up on the way up, palms down on the way down. Biceps and forearms in one.", 0, 75, "1–2"],
         s21: ["EZ-Bar Curl 21's", ["Cable Curl 21's", "DB Curl 21's"], "7 in the bottom half, 7 in the top half, then 7 full reps. Go about half as heavy as normal curls.", 0, 90, "1–2"],
         farmer: ["Farmer's Walk", ["Dead Hang"], "Heavy dumbbells, tall chest, short steps. Put your seconds in the Reps box.", 0, 90, "1–2"],
+        // toward a muscle-up, and abs in every workout. These start in week 2, so a week 1 that's already logged stays as it was.
+        dip: ["Dip", ["Incline DB Press", "Seated Dip Machine", "Straight-Bar Dip"], "Shoulders down to elbow height, no bounce. It covers your chest and triceps, and it's the top of a muscle-up. Leave the weight blank until you add some.", 1, 150, "2–3"],
+        bardip: ["Straight-Bar Dip", ["Dip", "Incline DB Press"], "On top of one bar, leaning forward over it. Lower until your chest touches, then press. This is how a muscle-up ends.", 1, 150, "2–3"],
+        c2b: ["Chest-to-Bar Pull-Up", ["Band-Assisted Pull-Up", "Neutral-Grip Lat Pulldown"], "Pull hard until your chest touches the bar. Can't reach it yet? Use a band and pull just as high.", 1, 180, "3"],
+        high: ["Explosive High Pull-Up", ["Chest-to-Bar Pull-Up", "Band-Assisted Pull-Up", "Neutral-Grip Lat Pulldown"], "As fast and as high as you can. Stop the set when a rep is lower than the first.", 1, 180, "3"],
+        knee: ["Hanging Knee Raise", ["Hanging Leg Raise", "Cable Crunch"], "Curl your hips up at the top, no swinging. Leave the weight blank.", 0, 60, "1"],
+        hollow: ["Hollow Hold", ["Plank", "Ab Wheel Rollout"], "Lower back pressed into the floor the whole time. Bend your knees to make it easier. Put your seconds in the Reps box.", 0, 60, "1"],
+        lsit: ["L-Sit", ["Hollow Hold", "Hanging Knee Raise"], "On the dip bars or the floor, arms straight. Tuck your knees at first, then straighten one leg at a time. Put your seconds in the Reps box.", 0, 60, "1"],
         pullups: ["Pull-Up", ["Chin-Up", "Neutral-Grip Pull-Up", "Lat Pulldown"], "", 0, 90, "1–2"],
         pushups: ["Push-Up", ["Incline Push-Up", "Kneeling Modified Push-Up"], "", 0, 90, "1–2"]
     };
@@ -69,26 +77,30 @@
     // Each day in blocks 1, 2 and 3: short name | job | reps. "+" is a superset with the next one.
     var DAYS = {
         d1: ["Glutes and squat", [
-            ["squat|main|6–8", "thrust|thrust|8–10", "split|pri|8–10", "legcurl|keep|10–12", "abduct|pri|12–15", "calf|keep|10–12", "pullups|skill|+", "pushups|skill|", "plank|extra|20–40 sec"],
-            ["squat|main|4–6", "thrust|thrust|6–8", "lunge|pri|10–12", "legcurl|keep|8–10", "abduct|pri|15–20", "calf|keep|8–10", "pullups|skill|+", "pushups|skill|", "bike|extra|10–12"],
-            ["squat|main|3–5", "thrust|thrust|10–12", "split|pri|10–12", "legcurl|keep|10–12", "abduct|pri|12–15", "calf|keep|12–15", "pullups|skill|+", "pushups|skill|", "legraise|extra|6–12"]]],
+            ["squat|main|6–8", "thrust|thrust|8–10", "split|pri|8–10", "legcurl|keep|10–12", "abduct|pri|12–15", "calf|keep|10–12", "pullups|skill|+", "pushups|skill|", "knee|abs|10–12"],
+            ["squat|main|4–6", "thrust|thrust|6–8", "lunge|pri|10–12", "legcurl|keep|8–10", "abduct|pri|15–20", "calf|keep|8–10", "pullups|skill|+", "pushups|skill|", "crunch|abs|8–10"],
+            ["squat|main|3–5", "thrust|thrust|10–12", "split|pri|10–12", "legcurl|keep|10–12", "abduct|pri|12–15", "calf|keep|12–15", "pullups|skill|+", "pushups|skill|", "legraise|abs|6–12"]]],
         d2: ["Bench, back and biceps", [
-            ["bench|main|6–8", "chin|keep|6–10", "row|keep|8–10", "lateral|keep|12–15", "preach|arm|8–10", "hammer|arm|10–12", "wcurl|keep|12–15+", "wext|keep|12–15"],
-            ["bench|main|4–6", "wchin|keep|5–8", "row|keep|8–10", "clateral|keep|12–15", "preach|arm|6–8", "phammer|arm|8–10", "wcurl|keep|10–12+", "wext|keep|12–15"],
-            ["bench|main|3–5", "wchin|keep|6–8", "row|keep|10–12", "clateral|keep|15–20", "preach|arm|10–12", "hammer|arm|8–10", "wcurl|keep|15–20+", "wext|keep|15–20"]]],
+            ["bench|main|6–8", "chin|keep|6–10", "row|keep|8–10", "lateral|keep|12–15", "preach|arm|8–10", "hammer|arm|10–12", "wcurl|keep|12–15+", "wext|keep|12–15", "hollow|abs|20–40 sec"],
+            ["bench|main|4–6", "wchin|keep|5–8", "row|keep|8–10", "clateral|keep|12–15", "preach|arm|6–8", "phammer|arm|8–10", "wcurl|keep|10–12+", "wext|keep|12–15", "hollow|abs|30–45 sec"],
+            ["bench|main|3–5", "wchin|keep|6–8", "row|keep|10–12", "clateral|keep|15–20", "preach|arm|10–12", "hammer|arm|8–10", "wcurl|keep|15–20+", "wext|keep|15–20", "hollow|abs|30–60 sec"]]],
         d3: ["Glutes and hinge", [
             ["rdl|main|6–8", "banded|pri|12–15", "press|keep|10–12", "hyper|pri|12–15", "kick|pri|12–15", "crunch|keep|10–12", "pullups|skill|+", "pushups|skill|", "toe|extra|10–12"],
             ["dead|main|4–6", "mthrust|pri|10–12", "press|keep|8–10", "hyper|pri|10–12", "kick|pri|10–12", "legraise|keep|8–12", "pullups|skill|+", "pushups|skill|", "toe|extra|8–10"],
             ["dead|main|3–5", "banded|pri|15–20", "press|keep|12–15", "hyper|pri|12–15", "kick|pri|15–20", "crunch|keep|12–15", "pullups|skill|+", "pushups|skill|", "toe|extra|12–15"]]],
         d4: ["Press, pull and arms", [
-            ["ohp|main|6–8", "pull|keep|8–10", "incline|keep|8–10", "face|keep|12–15", "inccurl|arm|10–12", "over|keep|10–12", "rcurl|arm|10–12", "hang|hang|Max seconds"],
-            ["ohp|main|4–6", "pull|keep|8–10", "incline|keep|8–10", "face|keep|12–15", "bayes|arm|8–10", "over|keep|10–12", "rcurl|arm|8–10", "hang|hang|Max seconds"],
-            ["ohp|main|4–6", "pull|keep|10–12", "incline|keep|10–12", "face|keep|15–20", "inccurl|arm|10–12", "over|keep|12–15", "rcurl|arm|12–15", "hang|hang|Max seconds"]]],
+            ["ohp|main|6–8", "pull|keep|8–10", "dip|keep|5–8", "face|keep|12–15", "inccurl|arm|10–12", "over|keep|10–12", "rcurl|arm|10–12", "hang|hang|Max seconds", "lsit|abs|10–20 sec"],
+            ["ohp|main|4–6", "c2b|power|3–5", "dip|keep|6–10", "face|keep|12–15", "bayes|arm|8–10", "over|keep|10–12", "rcurl|arm|8–10", "hang|hang|Max seconds", "lsit|abs|10–20 sec"],
+            ["ohp|main|4–6", "high|power|3–5", "bardip|keep|5–10", "face|keep|15–20", "inccurl|arm|10–12", "over|keep|12–15", "rcurl|arm|12–15", "hang|hang|Max seconds", "lsit|abs|15–30 sec"]]],
         d5: ["Extra arms and glutes", [
             ["through|keep|12–15", "cabduct|keep|12–15", "bayes|keep|10–12+", "push|keep|10–12", "zott|keep|10–12", "farmer|walk|30–60 sec"],
             ["through|keep|12–15", "cabduct|keep|12–15", "s21|keep|7+7+7", "push|keep|10–12", "zott|keep|10–12", "farmer|walk|30–60 sec"],
             ["through|keep|15–20", "cabduct|keep|15–20", "bayes|keep|12–15+", "push|keep|12–15", "zott|keep|12–15", "farmer|walk|30–60 sec"]]]
     };
+    // Week 1 keeps the exercises it had when this program came out. Its new ab work is optional, so a finished workout stays finished.
+    var FIRST = { d1: [[8, "plank|extra|20–40 sec"]], d2: [[8, "hollow|extra|20–30 sec"]], d4: [[2, "incline|keep|8–10"], [8, "lsit|extra|10–20 sec"]] };
+    // Week 12 tests your dips and knee raises, the other two parts of the entry test for the Muscle-Up program.
+    var LAST = { d1: [[8, "knee|test|"]], d4: [[2, "dip|test|"]] };
     // One method from another program each week, only on the smaller lifts. The first and lightest weeks of a block stay plain.
     var METHOD = { 2: "hold", 3: "climb", 5: "tempo", 6: "drop", 7: "pause", 9: "climb", 10: "myo", 11: "partial" };
     var SAY = {
@@ -124,6 +136,16 @@
             ex.c = "Use your heaviest week 3 weight and count your good reps. " + m[2];
             return ex;
         }
+        if (job === "test") {
+            s.push(["work", "AMRAP", "Your test"]); ex.free = true;
+            ex.c = (key === "dip" ? "One set, as many clean ones as you can. 10 passes the Muscle-Up entry test. " : "One set, as many as you can without swinging. 12 or more, and you're nearly there. ") + m[2];
+            return ex;
+        }
+        if (job === "power" || job === "abs") {
+            for (k = 0, n = i === 3 ? 2 : job === "abs" ? (b === 0 && i < 2 ? 2 : 3) : i === 2 ? 4 : 3; k < n; k++) { s.push(["work", reps, job === "power" ? "RPE 7" : /sec/.test(reps) ? "" : "RPE " + (i === 3 ? "7" : "8")]); }
+            if (job === "power" || key !== "crunch") { ex.free = true; }
+            return ex;
+        }
         if (job === "extra") {
             for (k = 0, n = i === 3 ? 1 : i === 2 ? 3 : 2; k < n; k++) { s.push(["work", reps, "RPE " + (i === 3 ? "7" : "8") + ", optional"]); }
             return ex;
@@ -148,7 +170,8 @@
     Object.keys(DAYS).forEach(function (d) {
         for (var w = 1; w <= 12; w++) {
             var how = METHOD[w], list = DAYS[d][1][w === 12 && d === "d3" ? 0 : Math.floor((w - 1) / 4)];   // week 12 goes back to Romanian deadlifts, to compare with week 3
-            if (w === 12) { list = list.filter(function (t) { return t.indexOf("|extra|") < 0; }); }   // and stays short
+            if (w === 1 || w === 12) { list = list.slice(); ((w === 1 ? FIRST : LAST)[d] || []).forEach(function (f) { list[f[0]] = f[1]; }); }
+            if (w === 12) { list = list.filter(function (t) { return !/\|(?:extra|abs)\|/.test(t); }); }   // and stays short
             var out = { n: DAYS[d][0], live: d === "d1" || d === "d3", ex: list.map(function (t, x) { return exercise(t, d, w, list, x); }) };
             if (how) { out.twist = SAY[how].concat([list.map(function (t) { return t.split("|")[0]; }).filter(function (k) { return ON[d].indexOf(k) >= 0; }).map(function (k) { return MOVES[k][0]; })]); }
             days[d + "-" + w] = out;
@@ -167,7 +190,7 @@
     window.PLANS.unshift({
         id: "marco", n: "Made for Marco", sub: "12 weeks, 4 or 5 days a week", by: "Marco", mix: 11, easy: [1, 4, 8, 12],
         own: "Made for this app, borrowing ideas from the other programs here by Jeff Nippard, Chris Bumstead, Dan Green and others. It isn't theirs, and they haven't endorsed it. If you have pain or a health condition, check with a doctor before you start.",
-        about: "Bigger glutes, biceps and forearms, strength that lasts, more pull-ups and push-ups, and cardio from square one. You never need to test a max: the weights come from what you've already logged.",
+        about: "Bigger glutes, biceps and forearms, abs in every workout, strength that lasts, the build-up to a muscle-up, and cardio from square one. You never need to test a max: the weights come from what you've already logged.",
         days: days, cardio: cardio, instead: ["card.html", "Bodyweight day: deal the cards", "Swap it in for any day you can't get to the gym, or for Day 5"], warmFor: "5 to 10 min",
         warm: ["5 minutes of easy cardio", "Lower days: leg swings, 10 slow bodyweight squats and 15 glute bridges with a squeeze at the top", "Upper days: arm circles, 15 band pull-aparts and a 20-second hang"],
         phases: [
@@ -176,7 +199,7 @@
             { n: "Weeks 5 to 7: strength", from: 5, to: 7, days: five, opt: 5, note: "Sets of 4 to 6 on the big lifts, and your heaviest hip thrusts." },
             { n: "Week 8: lighter", from: 8, to: 8, days: four, note: LIGHT },
             { n: "Weeks 9 to 11: growth", from: 9, to: 11, days: five, opt: 5, note: "One heavy set, then lighter ones. Glutes and arms get their most work of the program." },
-            { n: "Week 12: see how far you came", from: 12, to: 12, days: four, note: "Short days. Use your week 3 weights and see how many more reps you get, test your pull-ups and push-ups, then do your 30-minute run." }
+            { n: "Week 12: see how far you came", from: 12, to: 12, days: four, note: "Short days. Use your week 3 weights and see how many more reps you get, test your pull-ups, push-ups, dips and knee raises, then do your 30-minute run." }
         ],
         guide: [
             ["Your week", ["Monday: glutes and squat.", "Tuesday: bench, back and biceps, then walk and jog.", "Wednesday: easy cardio, or rest.", "Thursday: glutes and hinge.", "Friday: press, pull and arms, then walk and jog.", "Saturday: the optional day. Skip it whenever you want, and your week still counts as done.", "Sunday: rest."]],
@@ -185,13 +208,15 @@
             ["Good days and bad days", ["Decide while you warm up. If the weight moves fast, go for the top of the rep range.", "If it feels heavy, or you slept badly or you're stressed, stay at the bottom of the range. That's still a good workout.", "Getting weaker, sleeping badly and achy? Take an extra day off. It won't set you back.", "Just sore? Warm up a bit longer. If you can't move through the full range, skip that exercise today."]],
             ["Glutes", ["You'll hit them hard twice a week, and three times if you do the extra day.", "One lower day is heavy hip thrusts, the other is lighter with more reps. Squats, split squats and hinges work them in the stretch.", "Feel it in your lower back? Tuck your chin, keep your ribs down and use less weight."]],
             ["Biceps and forearms", ["Curls start stretched one day and squeezed the next. Hammer and reverse curls build the forearm and the side of your arm.", "Forearms are small and work on every pull, so keep wrist work light and controlled. If your elbows get sore, drop the reverse curls and wrist curls for a week.", "Do at least one hard deadlift or RDL set a week without straps, and never use them to warm up. That's free grip and forearm work.", "Chest and triceps get enough to hold what you've built."]],
-            ["Abs and calves", ["Each glute day ends with a few optional sets: abs on the first, calves on the second.", "They take about 5 minutes and get both muscles worked twice a week. Short on time? Leave them out, and your workout still counts as done.", "Both calf exercises are done with straight legs. In a 2023 study, standing raises grew calves far more than seated ones.", "Calves not growing? Try a month or two of only the bottom half of each rep."]],
+            ["Abs", ["All four main days work them: raises, weighted crunches, hollow holds and L-sits. It's about 5 minutes a day.", "Add reps or seconds first. On cable crunches, add weight.", "In week 1 the ab sets are optional. From week 2 they count toward your workout, but you can tap Skip on any day.", "How much they show depends mostly on body fat. Training makes them thicker, so they show sooner."]],
+            ["Your first muscle-up", ["It takes three things: a high pull, a lean over the bar, and a dip on top of it. This program builds the pull and the dip.", "Weeks 2 to 4 add dips on day 4. Weeks 5 to 7 add chest-to-bar pull-ups, and weeks 9 to 11 add fast, high pull-ups and straight-bar dips.", "The goal for week 12 is 10 strict pull-ups, 10 dips and 12 knee raises.", "Then switch to the Muscle-Up program. Take its week 8 test, and if you pass, start at week 9.", "Don't try full muscle-ups yet. Misses are hard on your elbows and don't teach you much.", "Your elbows get a lot of work here. If the inside of your elbow gets sore, swap back to pulldowns and skip the reverse curls for a week or two."]],
+            ["Calves", ["Your second glute day ends with a few optional calf sets.", "Both calf exercises are done with straight legs. In a 2023 study, standing raises grew calves far more than seated ones.", "Calves not growing? Try a month or two of only the bottom half of each rep."]],
             ["Gear that helps", ["You don't need any of it. Training and food matter far more.", "Chalk, or liquid chalk, stops the bar slipping. It makes the biggest difference on deadlifts.", "Deadlift in flat, hard shoes, not running shoes. For squats, a raised heel helps if you have trouble getting deep.", "A belt is for your hard sets on squats, deadlifts and overhead presses. Leave it off for light warm-ups.", "Knee sleeves can make squats feel steadier. Wrist wraps help if your wrists bend back when you bench."]],
-            ["Pull-ups and push-ups", ["You practice both on the two glute days, when your upper body is fresh.", "Weeks 1, 4, 8 and 12 start with a test. The app works out your practice reps from it, at about half to two thirds of your best.", "The practice sets should feel easy. Lots of clean reps build your numbers better than grinding to failure.", "Chin-ups on day 2 and pulldowns on day 4 help too.", "Can't get to the gym? The C.A.R.D. Workout is all bodyweight and dumbbells. Use it in place of a day, not on top of one."]],
+            ["Pull-ups and push-ups", ["You practice both on the two glute days, when your upper body is fresh.", "Weeks 1, 4, 8 and 12 start with a test. The app works out your practice reps from it, at about half to two thirds of your best.", "Count only clean reps in the test: dead hang, chin over the bar, no kick. If 7 are clean and you fight for 10, write down 7.", "The practice sets should feel easy. Lots of clean reps build your numbers better than grinding to failure.", "Chin-ups on day 2 and the pulls on day 4 help too.", "Can't get to the gym? The C.A.R.D. Workout is all bodyweight and dumbbells. Use it in place of a day, not on top of one."]],
             ["Cardio", ["Jog slowly enough to say a full sentence. If you can't, slow down or walk.", "If a week feels too hard, repeat it before moving on. There's no rush.", "Lift first, then jog. Or do it at another time of day.", "Knees or shins hurt? Do the same minutes on a bike instead.", "Stop and get help right away if you have chest pain, feel faint or can't catch your breath."]],
             ["Eating for it", ["Muscle needs food. Eat a little above maintenance, with 0.7 to 1 gram of protein per pound of body weight each day.", "On the Food page, set your goal and leave Food advice on Match my program. You'll get the numbers and tips made for this program."]],
             ["Is it working?", ["Getting stronger is the best sign. If your lifts are going up, you're on track.", "Take a photo every 4 to 6 weeks, in the same light and pose. It shows changes the mirror hides.", "Measure your arms, hips and waist on the same day. Arms and hips up with your waist about the same is mostly muscle."]],
-            ["What it borrows", Object.keys(SAY).map(function (k) { return SAY[k][0] + ", from " + SAY[k][1] + ". " + SAY[k][2]; }).concat("Hip thrusts more than once a week, some with a band, from Women's Foundations.", "One heavy set, then lighter ones, from Ultimate PPL.", "Abs and calves on two days a week, from the Fundamentals Program.", "Bayesian curls, cable lateral raises and straight-leg calf work, from Jeff Nippard's list of favorite exercises.", "The gear and strap advice, from the Get Ready Manual that goes with his powerbuilding program.", "Strict curls, a new swap for preacher curls, and going by how the day feels, from Powerbuilding 3.0.")]
+            ["What it borrows", Object.keys(SAY).map(function (k) { return SAY[k][0] + ", from " + SAY[k][1] + ". " + SAY[k][2]; }).concat("Hip thrusts more than once a week, some with a band, from Women's Foundations.", "One heavy set, then lighter ones, from Ultimate PPL.", "Extra calf sets, from the Fundamentals Program.", "The muscle-up entry test, and building height first, from THYMOS's free muscle-up guide. L-sits, from a 24-week muscle-up plan.", "Bayesian curls, cable lateral raises and straight-leg calf work, from Jeff Nippard's list of favorite exercises.", "The gear and strap advice, from the Get Ready Manual that goes with his powerbuilding program.", "Strict curls, a new swap for preacher curls, and going by how the day feels, from Powerbuilding 3.0.")]
         ]
     });
 })();

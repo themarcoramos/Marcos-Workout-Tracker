@@ -9,7 +9,7 @@
            hold = stretch hold (seconds instead of reps)
            A label like "RPE 9" sets the effort target. A fifth value is the share of weight kept on a drop set (0.8).
            Rest is optional: it defaults to the exercise's, and to none right before a drop set.
-     with  the exercise it's paired with. "first" means go straight to that one, "second" means rest after it.
+     with  the exercise it's paired with. "first" means go straight to that one, "second" means rest after it. A third value is how long to rest between them.
      tt    rest as the program words it ("1–2"), when that's a range
      p     tempo: seconds to lower, pause, lift and squeeze
      up    true when the weight climbs from set to set
@@ -19,7 +19,7 @@
    phases: which weeks do which days, a note, and that stretch's cardio: [ what, sessions a week ]. opt is the number of a day you can skip.
    cardio: on the program itself, cardio that changes every week: { week: [ [ what, sessions, details ] ] }
    easy:   on the program, its lighter weeks. On an exercise, the share of the usual weight to suggest (0.9).
-   group:  one of several versions of a program, like 3 to 6 days a week, with one tile and a switch between them. id "sbs" goes in the Stronger By Science folder. auto and ladder on an exercise: see sbs.js.
+   group:  one of several versions of a program, like 3 to 6 days a week, with one tile and a switch between them. kind and time add a second and third switch (see muscle-ladder.js). id "sbs" goes in the Stronger By Science folder. auto and ladder on an exercise: see sbs.js.
    ref:    on an exercise, the earlier week whose best set it shows. own: replaces the credit line at the bottom.
    guide:  short how-it-works topics. warm: the general warm-up, and warmFor how long it takes. ramp: its own warm-up (see warmups in lift.js).
    test:   the week you test in, when there are two ways to do it. The other way is alt on each of that week's days.

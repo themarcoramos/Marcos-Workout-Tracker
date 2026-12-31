@@ -249,6 +249,21 @@
         });
     }
     function list(lines) { return '<ul class="nu-tips">' + lines.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>'; }
+    // The buttons that move between versions of a program: days a week, and for some also the kind of split and the time it takes.
+    function switcher(p) {
+        var g = p.group, all = versions(p);
+        function values(list, k) { return list.map(function (v) { return v.group[k]; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).sort(); }
+        function row(title, k, list) {   // each button opens the version most like this one
+            var opts = values(list, k);
+            return opts.length < 2 ? "" : '<h2 class="section-title">' + title + '</h2><nav class="days-pick' + (k === "days" ? "" : " words") + '" aria-label="' + title + '">' + opts.map(function (x) {
+                var best = list.filter(function (v) { return v.group[k] === x; }).sort(function (a, b) { return like(b) - like(a); })[0];
+                return '<a href="plan.html?p=' + best.id + '"' + (x === g[k] ? ' aria-current="page"' : "") + (k === "days" ? ' aria-label="' + x + ' days a week"' : "") + '>' + esc(x) + '</a>';
+            }).join("") + '</nav>';
+        }
+        function like(v) { return (v === p ? 4 : 0) + (v.group.kind === g.kind ? 2 : 0) + (v.group.time === g.time ? 1 : 0); }
+        var same = all.filter(function (v) { return v.group.days === g.days; });
+        return row("Days a week", "days", all) + row("Kind of week", "kind", same) + row("Time per workout", "time", same.filter(function (v) { return v.group.kind === g.kind; }));
+    }
     function setTitle(t) { document.querySelector("[data-title]").textContent = t; document.title = t + " | Marco's Training"; }
     // ---------- your one-rep maxes ----------
     function maxForm(p) {
@@ -304,7 +319,7 @@
         }
         if (p.group) { setTitle(p.group.n); }
         if (p.group && p.group.id === "sbs") { var out = document.querySelector(".back-link"); out.href = "programs.html?g=sbs"; out.lastChild.textContent = "Stronger By Science"; }
-        document.getElementById("plan").innerHTML = '' + (p.about ? '<p class="hero-lede">' + esc(p.about) + '</p>' : "") + (p.group ? '<h2 class="section-title">Days a week</h2><nav class="days-pick" aria-label="Days a week">' + versions(p).map(function (v) { return '<a href="plan.html?p=' + v.id + '"' + (v === p ? ' aria-current="page"' : "") + ' aria-label="' + v.group.days + ' days a week">' + v.group.days + '</a>'; }).join("") + '</nav>' : "") + (p.max ? maxForm(p) : "") + (p.gear ? gearForm(p) : "") +
+        document.getElementById("plan").innerHTML = '' + (p.about ? '<p class="hero-lede">' + esc(p.about) + '</p>' : "") + (p.group ? switcher(p) : "") + (p.max ? maxForm(p) : "") + (p.gear ? gearForm(p) : "") +
             p.phases.map(function (f) {
                 var html = "";
                 for (var w = f.from; w <= f.to; w++) {
@@ -360,7 +375,7 @@
     }
     function row(r, i, all, ex) {
         var id = r[0], s = r[1], kind = s[0], next = all[i + 1] && all[i + 1][1][0], num = MARK[kind] || String(i + 1 - all.slice(0, i).filter(function (x) { return x[1][0] === "warm"; }).length);
-        var rest = s[3] !== undefined ? s[3] : next === "drop" || next === "myo" || next === "partial" ? 0 : next === "pause" ? 30 : ex["with"] && ex["with"][0] === "first" ? 0 : ex.t, rpe = /^RPE ([\d.–-]+)(?:, optional)?$/.exec(s[2] || ""), pct = /^([\d.]+)% of max(?:, optional)?$/.exec(s[2] || "");
+        var rest = s[3] !== undefined ? s[3] : next === "drop" || next === "myo" || next === "partial" ? 0 : next === "pause" ? 30 : ex["with"] && ex["with"][0] === "first" && !ex["with"][2] ? 0 : ex.t, rpe = /^RPE ([\d.–-]+)(?:, optional)?$/.exec(s[2] || ""), pct = /^([\d.]+)% of max(?:, optional)?$/.exec(s[2] || "");
         if (s[5]) { pct = [0, s[5].pct]; rpe = s[5].rpe ? [0, s[5].rpe] : null; }   // sets whose label says something else
         var reps = s[1] || WORDS[kind][0], name = kind === "warm" ? "Warm-up " + r[2] : kind === "work" || kind === "cluster" ? "Set " + num : WORDS[kind][1] + " " + r[2];
         var head = '<span class="set-num">' + num + '</span><div class="target"><span class="reps">' + esc(/^[\d–+]+$/.test(reps) ? reps + (reps === "1" ? " rep" : " reps") : reps) + '</span><span class="goal">' + esc(s[2] || WORDS[kind][1]) + '</span></div>';
@@ -398,7 +413,7 @@
             (ex.groups ? '<option value="' + esc(ex.n) + '" data-url="">' + esc(ex.pick) + '</option>' + ex.groups.map(function (g) { return '<optgroup label="' + esc(g[0]) + '">' + g[1].map(option).join("") + '</optgroup>'; }).join("") : opts.map(option).join("")) + '</select></div></div>' +
             '<div class="lift-meta"><span class="chip">' + (pair && pair[0] === "first" && !ex.tt ? "No rest" : "Rest ~" + (ex.tt ? ex.tt + (/[a-z]/.test(ex.tt) ? "" : " min") : restText(ex.t))) + '</span><span class="chip last" hidden></span>' +
             '<a href="#" target="_blank" rel="noopener" class="yt-btn" id="' + id + '-link"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Form</a></div>' +
-            (pair ? '<p class="pair">' + esc(pair[0] === "first" ? "Superset: after each set, go straight to " + pair[1] + "." : "Superset: do each set right after " + pair[1] + ", then rest.") + '</p>' : "") +
+            (pair ? '<p class="pair">' + esc(pair[2] ? "Superset: after each set, rest " + pair[2] + ", then " + (pair[0] === "first" ? "do " : "go back to ") + pair[1] + "." : pair[0] === "first" ? "Superset: after each set, go straight to " + pair[1] + "." : "Superset: do each set right after " + pair[1] + ", then rest.") + '</p>' : "") +
             (ex.p ? '<p class="tempo"><strong>Tempo ' + esc(ex.p) + '</strong> ' + esc(tempo(ex.p)) + '</p>' : "") +
             (ex.groups ? '<p class="tempo" data-tips="' + esc(JSON.stringify(ex.tips)) + '" hidden></p>' : "") +
             (past ? '<p class="pair" data-past="' + esc(now) + '">' + esc(past) + '</p>' : "") + (ex.c ? '<p class="lift-note">' + esc(ex.c) + '</p>' : "") + '<div class="sets" role="group" aria-label="Sets">' +

@@ -80,8 +80,10 @@
             var g = p.group, sbs = g && g.id === "sbs", fam = sbs ? "sbs" : g ? g.id : p.id, weeks = [], w;
             if (p.id !== now && (p.mine || sbs && seen[g.key])) { return; }   // one version of each Stronger By Science program is plenty
             if (sbs) { seen[g.key] = true; }
+            var spare = !!(g && g.kind && p.id !== now && (seen[g.key] || window.PLANS.some(function (x) { return x.id === now && x.group && x.group.key === g.key; })));   // counts as having the exercise, but isn't compared
+            if (g && g.kind) { seen[g.key] = true; }
             for (w = p.phases[0].from; w <= p.phases[p.phases.length - 1].to; w++) { weeks.push([].concat.apply([], window.PLAN.days(p.id, w)).map(work)); }
-            programs.push({ id: p.id, n: p.n, fam: fam, sbs: sbs, mine: p.mine, weeks: weeks });
+            programs.push({ id: p.id, n: p.n, fam: fam, sbs: sbs, spare: spare, mine: p.mine, weeks: weeks });
         });
         return programs;
     }
@@ -115,7 +117,7 @@
         var now = done(0)[one.id], was = done(1)[one.id], id = one.id, cur = lastProgram(), views = ["front", "back"].filter(function (v) { return B[v][id]; });
         document.querySelector("[data-title]").textContent = one.n; document.title = one.n + " | Marco's Training";
         var up = document.querySelector(".back-link"); up.href = "muscles.html"; up.lastChild.textContent = "Muscles";
-        var plans = load().filter(function (p) { return !p.sbs || p.id === cur; }).map(function (p) { return { n: p.n, now: p.id === cur, s: weekly(p, id) }; }).sort(function (a, b) { return b.s - a.s; }), none = plans.filter(function (p) { return !p.s && !p.now; }).length;
+        var plans = load().filter(function (p) { return !p.spare && (!p.sbs || p.id === cur); }).map(function (p) { return { n: p.n, now: p.id === cur, s: weekly(p, id) }; }).sort(function (a, b) { return b.s - a.s; }), none = plans.filter(function (p) { return !p.s && !p.now; }).length;
         var most = Math.max.apply(null, [1].concat(plans.map(function (p) { return p.s; }))), mine = plans.filter(function (p) { return p.now; })[0];
         rows = exercises();
         var tabs = [["all", "All"]].concat(one.parts.map(function (p, i) { return [String(i), p[0]]; }).filter(function (p) { return rows.some(function (r) { return String(r.p) === p[0]; }); }));
@@ -132,7 +134,7 @@
             '<h2 class="section-title">Exercises</h2>' + (tabs.length > 1 ? chips("part", "Part of the muscle", tabs, part) : "") + '<div id="moves"></div>' +
             '<div class="guide"><details class="own"><summary>How your programs compare</summary><div class="plan-box"><ul class="bars plan-bars">' + plans.filter(function (p) { return p.s || p.now; }).map(function (p) {
                 return '<li' + (p.now ? ' class="is-now"' : "") + '><span>' + esc(p.n) + (p.now ? "<small>Your current program</small>" : "") + '</span><span class="track">' + (p.s ? '<span style="width:' + (p.s / most * 100).toFixed(1) + '%"></span>' : "") + '</span><strong>' + p.s + '</strong></li>';
-            }).join("") + '</ul>' + (none ? '<p class="section-note">' + plural(none, "other program") + (none === 1 ? " has" : " have") + ' none.</p>' : "") + '<p class="section-note">Sets in an average week, counted the same way as above. Warm-ups, drop sets and optional days are left out.' + (cur && mine && window.PLANS.some(function (p) { return p.id === cur && p.group && p.group.id === "sbs"; }) ? "" : " Stronger By Science isn’t listed, because it has so many versions.") + '</p></div></details></div>';
+            }).join("") + '</ul>' + (none ? '<p class="section-note">' + plural(none, "other program") + (none === 1 ? " has" : " have") + ' none.</p>' : "") + '<p class="section-note">Sets in an average week, counted the same way as above. Warm-ups, drop sets and optional days are left out. The Muscle Ladder comes in 13 versions, so only one is shown.' + (cur && mine && window.PLANS.some(function (p) { return p.id === cur && p.group && p.group.id === "sbs"; }) ? "" : " Stronger By Science isn’t listed, because it has so many versions.") + '</p></div></details></div>';
         // Zoom the drawing in on the muscle.
         page.querySelectorAll(".body-map").forEach(function (s) {
             var b = s.querySelector('[data-m="' + id + '"]').getBBox(), r = views.length > 1 ? 1 : 1.5, full = B.box[s.getAttribute("data-view")].split(" ").map(Number);

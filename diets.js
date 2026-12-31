@@ -51,6 +51,26 @@ window.DIETS = [
         ]
     },
     {
+        id: "fitmodel", n: "Fit Model Program", by: "Put together for the 12-week program",
+        big: null, build: 1.05, lose: 1, protein: [2, 2], water: { m: 104, f: 72 }, why: "Where these numbers come from",
+        around: [
+            ["Before", "A normal meal 1 to 3 hours ahead", "Include carbs and some protein. Don't lift or do cardio on an empty stomach."],
+            ["After", "20–40 g protein with some carbs", "At your next meal is fine."]
+        ],
+        tips: [
+            "For a body recomp, pick Same weight: build muscle, lose fat. Your shape changes while the scale mostly stays put.",
+            "Ready to grow? Build muscle adds only 5%, so it stays slow and steady.",
+            "This guide never cuts your calories. Your body needs enough food to stay healthy, keep your cycle regular and fill your glutes back out.",
+            "Don't cut out carbs or fat. Carbs fuel your lifting and running, and fat helps your hormones.",
+            "Period missing or changing? Eat more, ease off the training and see your doctor. A sports dietitian can help a lot after a show."
+        ],
+        changed: [
+            ["Calories", "Kept at about what you burn, or 5% more if you pick Build muscle. If you pick Lose fat slowly, the app keeps you at what you burn instead."],
+            ["Protein", "About 0.9 grams per pound, in line with research on physique athletes recovering after a show."],
+            ["Water", "The app's usual amount. Drink more on hot days and when you run."]
+        ]
+    },
+    {
         id: "purebb", n: "Pure Bodybuilding", by: "Based on Jeff Nippard's Pure Bodybuilding nutrition booklet",
         big: null, build: 1.1, lose: 0.9, protein: [1.9, 2.2], water: { m: 104, f: 72 },
         around: [
@@ -181,7 +201,7 @@ window.DIETS = [
 /* "Match my program": which guide goes with each program, by the program's id. Programs with no food advice of their own get the
    closest one (true): same author and goal, or heavy lifting for strength. Anything not listed gets Everyday. */
 window.DIET_FOR = [
-    [/^ppl$/, "ultimateppl"], [/^marco$/, "marco"], [/^pure2$/, "purebb"], [/^minmax$/, "minmax"], [/^men10$/, "men10"], [/^ul\d/, "upperlower"], [/^pb35$/, "powerbuilding"], [/^cbumchest$/, "cbumchest"],
+    [/^ppl$/, "ultimateppl"], [/^marco$/, "marco"], [/^fitmodel$/, "fitmodel"], [/^pure2$/, "purebb"], [/^minmax$/, "minmax"], [/^men10$/, "men10"], [/^ul\d/, "upperlower"], [/^pb35$/, "powerbuilding"], [/^cbumchest$/, "cbumchest"],
     [/^(?:bts|jefffav|fund|ml\d)/, "purebb", true], [/^ess/, "ultimateppl", true], [/^(?:dangreen|sbs)/, "powerbuilding", true]
 ];
 // Shown on the nutrition page with every guide: [ heading, [ [ name, details ], ... ], closing note ]

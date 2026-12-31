@@ -38,6 +38,10 @@
             goal = "maintain";
             notes.push("At your height and weight, losing more could work against you, so these targets keep you where you are. A doctor or dietitian can help if you want to change that.");
         }
+        if (goal === "lose" && guide.lose === 1) {
+            goal = "maintain";
+            notes.push("This program is for building, so these targets keep you at about what you burn instead of cutting.");
+        }
         if (bmi < 18.5) { notes.push("Your weight is low for your height. It's worth talking to a doctor or dietitian."); }
         var base = p.maint || rest * p.act;   // what you burn in a day: measured from your own logs, or the formula's guess
         var k = Math.max(rest, goal === "build" && guide.plus ? base + guide.plus : base * (goal === "build" && guide.build || goal === "lose" && guide.lose || GOALS[goal][1]));

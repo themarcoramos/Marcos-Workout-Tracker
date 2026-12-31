@@ -516,7 +516,7 @@ button.tile { width: 100%; border: 0; background: none; text-align: left; }
 /* ---------- scheduled programs (plans.js) ---------- */
 .pair { margin-top: 6px; color: var(--text); font-size: 15px; font-weight: 500; }
 .set[data-kind="drop"] .set-num, .set[data-kind="pause"] .set-num, .set[data-kind="back"] .set-num, .set[data-kind="hold"] .set-num { color: var(--text); font-size: 14px; }
-.cardio .done { margin: -4px -8px -4px 0; }
+.cardio .done { flex: none; margin: -4px -8px -4px 0; }
 
 /* ---------- nutrition ---------- */
 .tile-icon.orange { background: var(--orange); color: #000; }

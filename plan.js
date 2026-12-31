@@ -231,13 +231,14 @@
     if (!p) { lost(); return; }
     function cardio(f) { return (f.cardio || []).map(function (c) { return c[1] + "\u00a0×\u00a0" + c[0]; }).join(", plus "); }
     // This week's cardio, with a box to check for each session. It's the same list on every workout that week.
-    function cardioList(p, w, phase) {
+    function cardioList(p, w, phase, d) {   // d: on a workout page, sessions that go with other days are left out
         var n = 0, all = p.cardio && p.cardio[w] || phase.cardio;
-        return !all ? "" : '<h2 class="section-title">Cardio this week</h2><ul class="log-list cardio">' + all.map(function (c) {
+        return !all ? "" : '<h2 class="section-title">' + (!p.after ? "Cardio this week" : d ? "After you lift" : "Cardio and stretching this week") + '</h2><ul class="log-list cardio">' + all.map(function (c) {
             var li = "";
             for (var i = 1; i <= c[1]; i++) {
                 n++;
-                li += '<li><span class="row-main"><span class="log-name">' + esc(c[0] + (c[2] && c[1] > 1 ? " " + i : "")) + '</span>' + (c[2] ? '<span class="row-sub">' + esc(c[2]) + '</span>' : "") + '</span><label class="done"><input type="checkbox" class="cardio-box" id="' + base(p, w, 1) + 'cardio' + n + '-done" aria-label="' + (c[2] ? esc(c[0]) + " " + i : "Cardio " + n) + ' done"><span class="done-box">' + CHECK + '</span></label></li>';
+                if (c[3] && d && c[3][i - 1] !== d) { continue; }
+                li += '<li><span class="row-main"><span class="log-name">' + esc(c[0] + (c[2] && c[1] > 1 && !(c[3] && d) ? " " + i : "")) + '</span>' + (c[2] ? '<span class="row-sub">' + esc(c[2]) + '</span>' : "") + '</span><label class="done"><input type="checkbox" class="cardio-box" id="' + base(p, w, 1) + 'cardio' + n + '-done" aria-label="' + (c[2] ? esc(c[0]) + " " + i : "Cardio " + n) + ' done"><span class="done-box">' + CHECK + '</span></label></li>';
             }
             return li;
         }).join("") + '</ul>';
@@ -435,7 +436,7 @@
         var used = gearFor(p, w, d), later = used !== gearNow(p);
     }
     var html = (p.gear ? '<p class="section-note gear-line">Set up for: ' + esc(gearText(p, used)) + '. ' + (later ? "You started this workout with that, so it stays. " : "") + '<a href="plan.html?p=' + p.id + '#gear">' + (later ? "See your setup" : "Change") + '</a></p>' : "") + (p.warm ? '<details class="own first-up"><summary>Warm up first' + (p.warmFor ? ' (' + esc(p.warmFor) + ')' : "") + '</summary>' + list(p.warm) + '<p class="section-note">Then do each exercise\'s own warm-up sets. The barbell button works out the weights.</p></details>' : "") + (day.twist ? '<section class="twist"><h2>Today\'s twist: ' + esc(day.twist[0]) + '</h2><p>' + esc(day.twist[2]) + '</p><ul>' + day.twist[3].map(function (n) { return '<li>' + esc(n) + '</li>'; }).join("") + '</ul><p class="twist-by">From ' + esc(day.twist[1]) + '</p></section>' : "") + '<main class="lifts">' + day.ex.map(lift).join("") + '</main>';
-    html += cardioList(p, w, phase);
+    html += cardioList(p, w, phase, d);
     document.getElementById("plan").innerHTML = html;
     if (p.max) { body.setAttribute("data-maxpage", "plan.html?p=" + p.id + "#maxes"); }
     document.querySelectorAll("[data-tips]").forEach(function (tip) {   // how to do the weak point exercise you chose

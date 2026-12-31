@@ -92,9 +92,10 @@ Videos open on YouTube and belong to the people who made them, including Jeff Ni
 - `comeback.js`: Jeff Nippard's 4-week Comeback Program, for 4 or 6 days a week.
 - `made-for-marco.js`: my own 12-week program for glutes, arms, strength and cardio, built from ideas in the others.
 - `favorites.js`: Jeff's Favorites, 8 weeks built from Jeff Nippard's first choice and backup exercise for each muscle.
+- `fit-model.js`: the Fit Model Program, 12 weeks of off-season upper/lower training with extra lat and glute work, and cardio that builds to a 5K.
 - `card.html` and `cards.js`: the C.A.R.D. Workout, dealt from a shuffled deck.
 - `sbs.js`: the six Stronger By Science programs for 3 to 6 days a week, and the rules that move each lift's weight.
-- `plan.js`, `plan.html` and `plan-day.html`: show the programs in `plans.js`, `upper-lower.js`, `dan-green.js`, `powerbuilding.js`, `comeback.js`, `essentials.js`, `fundamentals.js`, `pure-bodybuilding.js`, `transformation.js`, `muscle-ladder.js`, `at-home.js`, `made-for-marco.js`, `favorites.js` and `sbs.js`.
+- `plan.js`, `plan.html` and `plan-day.html`: show the programs in `plans.js`, `upper-lower.js`, `dan-green.js`, `powerbuilding.js`, `comeback.js`, `essentials.js`, `fundamentals.js`, `pure-bodybuilding.js`, `transformation.js`, `muscle-ladder.js`, `at-home.js`, `made-for-marco.js`, `favorites.js`, `fit-model.js` and `sbs.js`.
 - `records.html` and `records.js`: the Records page.
 - `history.js`: looking back at a finished workout and correcting it, for Progress and Records.
 - `backup.html` and `backup.js`: backup and restore.

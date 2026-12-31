@@ -17,7 +17,8 @@
      free  true when you pick the weight yourself, with no suggestion, like testing a max
      v     the program's own video, when it isn't the library's
    phases: which weeks do which days, a note, and that stretch's cardio: [ what, sessions a week ]. opt is the number of a day you can skip.
-   cardio: on the program itself, cardio that changes every week: { week: [ [ what, sessions, details ] ] }
+   cardio: on the program itself, cardio that changes every week: { week: [ [ what, sessions, details, the day each session goes with ] ] }.
+           after: true when it's done right after lifting
    easy:   on the program, its lighter weeks. On an exercise, the share of the usual weight to suggest (0.9).
    group:  one of several versions of a program, like 3 to 6 days a week, with one tile and a switch between them. kind and time add a second and third switch (see muscle-ladder.js), and ask is the title above the kind switch. id "sbs" goes in the Stronger By Science folder. auto and ladder on an exercise: see sbs.js.
    ref:    on an exercise, the earlier week whose best set it shows. own: replaces the credit line at the bottom.
